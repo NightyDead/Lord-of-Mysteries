@@ -56,6 +56,16 @@ public class ModEntities {
                     .build("lava_octopus")
             );
 
+    /** 玩家失控死亡时生成，不参与自然刷怪。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<LostControlEntity>> LOST_CONTROL =
+            ENTITY_TYPES.register("lost_control", () -> EntityType.Builder.<LostControlEntity>of(
+                            LostControlEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(8)
+                    .build("lost_control")
+            );
+
     /**
      * 将实体类型注册表绑定到模组事件总线
      *

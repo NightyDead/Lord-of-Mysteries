@@ -8,6 +8,8 @@ import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.entity.IndestructibleItemEntity;
+import com.nightydead.lordofmysteries.entity.LostControlEntity;
+import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
@@ -16,17 +18,15 @@ import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
 import com.nightydead.lordofmysteries.pathway.impl.fool.Seq9Seer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,13 +36,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import com.nightydead.lordofmysteries.network.SyncVisionPacket;
 import com.nightydead.lordofmysteries.network.SyncLearnedRecipesPacket;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * 模组事件处理器类
@@ -218,64 +219,30 @@ public class ModEventHandlers {
     }
 
     /**
-     * 玩家死亡事件 - 处理失控倒计时触发的疯狂怪物生成
-     * 失控死亡时，非凡特性优先绑定在失控僵尸身上（非和平模式）
-     * 和平模式下僵尸无法生成，特性直接掉落
-     *
-     * @param event 生物死亡事件
-     */
-    @SubscribeEvent
-    public static void onPlayerDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Player player && !player.level().isClientSide()) {
-            player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
-                if (data.getSdcTicks() == -2) {
-                    var history = data.getAbsorbedCharacteristics();
-                    if (history != null && !history.isEmpty()) {
-                        Zombie zombie = spawnMadnessMonster(player);
-                        if (zombie != null) {
-                            // 非和平模式：特性存入僵尸，击杀后才掉落
-                            String joined = String.join(";", history);
-                            zombie.getPersistentData().putBoolean("lordofmysteries.madness", true);
-                            zombie.getPersistentData().putString("lordofmysteries.chars", joined);
-                            // 清除玩家特性记录，防止 onPlayerDrops 重复掉落
-                            data.getAbsorbedCharacteristics().clear();
-                            ModMysticalMechanics.invokeOnRemoved(player, data.getCurrentPathway(), data.getCurrentSequence());
-                            data.reset();
-                            player.displayClientMessage(Component.translatable("message.lordofmysteries.characteristic.dropped"), true);
-                        }
-                        // 和平模式（zombie == null）：不清理特性，留给 onPlayerDrops 直接掉落
-                    } else {
-                        spawnMadnessMonster(player);
-                    }
-                    data.setSdcTicks(-1);
-                }
-            });
-        }
-    }
-
-    /**
-     * 玩家掉落物事件 - 玩家死亡时析出已吸收的非凡特性为聚合特性物品
-     * 失控死亡时特性已转移至僵尸，此处跳过（history 已被清空）
-     *
-     * @param event 生物掉落物事件
+     * 失控死亡时将特性移交给失控者。生成失败或普通死亡时直接析出特性。
      */
     @SubscribeEvent
     public static void onPlayerDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide() || player.isAlive()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isAlive()) return;
 
         var data = player.getData(ModAttachments.PLAYER_DATA.get());
         var history = data.getAbsorbedCharacteristics();
+        boolean lostControl = data.getSdcTicks() == -2;
+        boolean hasCharacteristics = !history.isEmpty();
+        if (!lostControl && !hasCharacteristics) return;
 
-        if (history == null || history.isEmpty()) return;
-
-        ItemStack aggregatedStack = new ItemStack(ModItems.AGGREGATED_CHARACTERISTIC.get());
-        aggregatedStack.set(ModDataComponents.AGGREGATED_FEATURES.get(), new ArrayList<>(history));
-
-        event.getDrops().add(new ItemEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(), aggregatedStack));
-        // 特性析出前触发序列移除回调（回退灵性上限、剥离被动能力等）
+        boolean transferred = lostControl && spawnLostControlMob(player, history);
+        if (hasCharacteristics && !transferred) {
+            dropCharacteristics(event, history);
+        }
         ModMysticalMechanics.invokeOnRemoved(player, data.getCurrentPathway(), data.getCurrentSequence());
-        data.reset(); // 特性析出后彻底归凡
-        player.displayClientMessage(Component.translatable("message.lordofmysteries.characteristic.dropped"), true);
+        data.reset();
+        if (hasCharacteristics) {
+            String message = transferred
+                    ? "message.lordofmysteries.characteristic.transferred"
+                    : "message.lordofmysteries.characteristic.dropped";
+            player.displayClientMessage(Component.translatable(message), true);
+        }
     }
 
     /**
@@ -380,52 +347,57 @@ public class ModEventHandlers {
     }
 
     /**
-     * 失控僵尸死亡掉落事件 - 僵尸被击杀时掉落其携带的聚合非凡特性
-     * 特性数据存储于僵尸的 persistentData 中，服务器重启后依然有效
+     * 生物死亡掉落事件 - 将失控者携带的非凡特性以聚合特性物品形式掉落
+     * 同时兼容旧存档中仍携带特性的失控僵尸。
      *
-     * @param event 生物掉落物事件
+     * @param event 生物掉落事件
      */
     @SubscribeEvent
-    public static void onMadnessZombieDrops(LivingDropsEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
-        if (!(event.getEntity() instanceof Zombie zombie)) return;
-
-        CompoundTag persistentData = zombie.getPersistentData();
-        if (!persistentData.getBoolean("lordofmysteries.madness")) return;
-
-        String joined = persistentData.getString("lordofmysteries.chars");
-        if (joined.isEmpty()) return;
-
-        java.util.List<String> characteristics = new ArrayList<>();
-        for (String s : joined.split(";")) {
-            if (!s.isEmpty()) characteristics.add(s);
+    public static void onMadnessDrops(LivingDropsEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide()) return;
+        if (entity instanceof LostControlEntity lostControl) {
+            dropCharacteristics(event, lostControl.getCharacteristics());
+        } else if (entity instanceof Zombie zombie && zombie.getPersistentData().getBoolean("lordofmysteries.madness")) {
+            // 兼容旧存档中仍携带特性的失控僵尸。
+            String joined = zombie.getPersistentData().getString("lordofmysteries.chars");
+            dropCharacteristics(event, Arrays.stream(joined.split(";")).filter(s -> !s.isEmpty()).toList());
         }
-        if (characteristics.isEmpty()) return;
-
-        ItemStack stack = new ItemStack(ModItems.AGGREGATED_CHARACTERISTIC.get());
-        stack.set(ModDataComponents.AGGREGATED_FEATURES.get(), characteristics);
-        event.getDrops().add(new ItemEntity(zombie.level(), zombie.getX(), zombie.getY() + 0.5, zombie.getZ(), stack));
     }
 
     /**
-     * 生成疯狂怪物 - 玩家失控倒计时归零后在玩家位置生成强化僵尸
-     * 怪物拥有力量提升和速度提升的永久效果，设置不消失，并显示玩家名称
+     * 将一组非凡特性条目打包为聚合特性物品并加入掉落列表
      *
-     * @param player 失控的玩家
-     * @return 生成的僵尸实体，失败时返回 null
+     * @param event           生物掉落事件
+     * @param characteristics 特性条目列表（格式 "途径:序列"）
      */
-    private static Zombie spawnMadnessMonster(Player player) {
-        Level level = player.level();
-        Zombie zombie = EntityType.ZOMBIE.create(level);
-        if (zombie != null) {
-            zombie.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
-            zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,99999,1));
-            zombie.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,99999,0));
-            zombie.setCustomName(Component.translatable("entity.lordofmysteries.madness_zombie", player.getGameProfile().getName()));
-            zombie.setCustomNameVisible(true);
-            zombie.setPersistenceRequired();
-            level.addFreshEntity(zombie);
-        }
-        return zombie;
+    private static void dropCharacteristics(LivingDropsEvent event, List<String> characteristics) {
+        if (characteristics.isEmpty()) return;
+
+        LivingEntity entity = event.getEntity();
+        ItemStack stack = new ItemStack(ModItems.AGGREGATED_CHARACTERISTIC.get());
+        stack.set(ModDataComponents.AGGREGATED_FEATURES.get(), List.copyOf(characteristics));
+        event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY() + 0.5, entity.getZ(), stack));
+    }
+
+    /**
+     * 在玩家死亡位置生成携带其特性的失控者
+     * 复制玩家皮肤档案与名称，并写入特性列表供击杀后归还。
+     *
+     * @param player          死亡玩家
+     * @param characteristics 玩家吸收过的特性列表
+     * @return 生成成功返回 true
+     */
+    private static boolean spawnLostControlMob(ServerPlayer player, List<String> characteristics) {
+        var level = player.serverLevel();
+        LostControlEntity mob = ModEntities.LOST_CONTROL.get().create(level);
+        if (mob == null) return false;
+
+        mob.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        mob.setSourceProfile(player.getGameProfile());
+        mob.setCharacteristics(characteristics);
+        mob.setCustomName(Component.translatable("entity.lordofmysteries.lost_control.named", player.getGameProfile().getName()));
+        mob.setCustomNameVisible(true);
+        return level.addFreshEntity(mob);
     }
 }
