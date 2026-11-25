@@ -20,12 +20,17 @@ import java.util.List;
  */
 public record S2CStructureListPacket(List<StructureInfo> structures) implements CustomPacketPayload {
 
+    /** 数据包唯一标识 ID */
     public static final Type<S2CStructureListPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "s2c_structure_list"));
 
+    /** 流式编解码器：结构列表逐条编码 */
     public static final StreamCodec<FriendlyByteBuf, S2CStructureListPacket> STREAM_CODEC =
             StreamCodec.of(S2CStructureListPacket::encode, S2CStructureListPacket::decode);
 
+    /**
+     * 编码：先写条目数，再逐条写入结构 ID、显示名与标签列表
+     */
     private static void encode(FriendlyByteBuf buf, S2CStructureListPacket packet) {
         buf.writeVarInt(packet.structures.size());
         for (StructureInfo info : packet.structures) {
@@ -38,6 +43,9 @@ public record S2CStructureListPacket(List<StructureInfo> structures) implements 
         }
     }
 
+    /**
+     * 解码：按与 encode 相反的顺序还原结构列表
+     */
     private static S2CStructureListPacket decode(FriendlyByteBuf buf) {
         int count = buf.readVarInt();
         List<StructureInfo> list = new ArrayList<>(count);
@@ -59,19 +67,27 @@ public record S2CStructureListPacket(List<StructureInfo> structures) implements 
         return TYPE;
     }
 
+    /**
+     * 注册数据包到网络通道（服务端 → 客户端方向）
+     */
     public static void register(PayloadRegistrar registrar) {
         registrar.playToClient(TYPE, STREAM_CODEC, S2CStructureListPacket::handle);
     }
 
+    /**
+     * 客户端接收处理：将结构列表写入结构占卜界面的静态接收缓冲区
+     */
     public static void handle(final S2CStructureListPacket packet, final IPayloadContext context) {
-        context.enqueueWork(() -> {
-            // 将服务端发来的结构列表写入 StructureDivinationScreen 的静态接收缓冲区
-            com.nightydead.lordofmysteries.client.gui.StructureDivinationScreen.receiveStructureList(packet.structures());
-        });
+        context.enqueueWork(() ->
+                com.nightydead.lordofmysteries.client.gui.StructureDivinationScreen.receiveStructureList(packet.structures()));
     }
 
     /**
      * 单个结构条目信息
+     *
+     * @param key         结构注册 ID
+     * @param displayName 显示名称（已本地化或格式化）
+     * @param tags        结构标签列表
      */
     public record StructureInfo(ResourceLocation key, String displayName, List<String> tags) {}
 }

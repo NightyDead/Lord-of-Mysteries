@@ -57,6 +57,9 @@ public class RitualAltarBlock extends Block implements EntityBlock {
             Shapes.box(0, 13.0 / 16, 0, 1, 1, 1)
     );
 
+    /**
+     * 构造祭坛方块（硬度与爆炸抗性等同黑曜石）
+     */
     public RitualAltarBlock() {
         super(BlockBehaviour.Properties.of()
                 .strength(50.0F, 1200.0F)   // 黑曜石级硬度，需要钻石镐
@@ -64,6 +67,9 @@ public class RitualAltarBlock extends Block implements EntityBlock {
                 .sound(SoundType.STONE));
     }
 
+    /**
+     * 返回沙漏型碰撞箱
+     */
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
@@ -297,6 +303,9 @@ public class RitualAltarBlock extends Block implements EntityBlock {
 
     // ==================== EntityBlock 接口 ====================
 
+    /**
+     * 创建祭坛对应的方块实体
+     */
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

@@ -15,7 +15,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * 物品标签数据提供者
  * 负责为模组物品生成物品标签 JSON 文件
- * 当前为空实现，后续可在此添加物品标签分组（如 forge:ores、minecraft:planks 等）
+ * 当前为空实现，后续可在此添加物品标签分组（如 c:ores、minecraft:planks 等）
  */
 public class ModItemTagsProvider extends ItemTagsProvider {
 

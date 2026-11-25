@@ -20,6 +20,7 @@ public class PotionRecipeRegistry {
 
     /** pathway:sequence → 完整配方数据 */
     private static Map<String, PotionRecipeData> recipes = new HashMap<>();
+    /** 内置配方是否已加载过（避免重复扫描类路径） */
     private static boolean loaded = false;
 
     /** 由数据包重载监听器调用，更新已加载的配方数据 */

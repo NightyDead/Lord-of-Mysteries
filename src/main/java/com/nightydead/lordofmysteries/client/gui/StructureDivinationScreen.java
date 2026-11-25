@@ -22,9 +22,13 @@ import java.util.stream.Collectors;
  */
 public class StructureDivinationScreen extends Screen {
 
+    /** 列表区域顶部 Y 坐标 */
     private static final int LIST_TOP = 45;
+    /** 列表区域底部距窗口底边的距离 */
     private static final int LIST_BOTTOM_OFFSET = 30;
+    /** 每个结构条目的行高 */
     private static final int ENTRY_HEIGHT = 22;
+    /** 滚动条宽度 */
     private static final int SCROLL_BAR_WIDTH = 6;
 
     // ==================== 静态接收缓冲区 ====================
@@ -45,15 +49,22 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 实例字段 ====================
 
+    /** 全部结构条目（按显示名称排序） */
     private List<StructureEntry> allStructures;
+    /** 当前搜索过滤后的结构条目 */
     private List<StructureEntry> filteredStructures;
+    /** 搜索输入框 */
     private EditBox searchBox;
+    /** 当前选中索引（-1 为未选中） */
     private int selectedIndex = -1;
+    /** 列表滚动偏移（像素） */
     private int scrollOffset = 0;
+    /** 是否正在拖动滚动条 */
     private boolean isScrolling = false;
     /** 是否已从静态缓冲区加载过列表 */
     private boolean loaded = false;
 
+    /** 构造界面并立即向服务端请求结构列表 */
     public StructureDivinationScreen() {
         super(Component.translatable("screen.lordofmysteries.structure_divination"));
         this.allStructures = List.of();
@@ -64,6 +75,7 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 初始化 ====================
 
+    /** 初始化搜索框并默认聚焦 */
     @Override
     protected void init() {
         super.init();
@@ -77,6 +89,7 @@ public class StructureDivinationScreen extends Screen {
         this.setInitialFocus(this.searchBox);
     }
 
+    /** 搜索框内容变化时按名称/ID/标签过滤列表并重置选中与滚动 */
     private void onSearchChanged(String text) {
         String query = text.toLowerCase(Locale.ROOT).trim();
         if (query.isEmpty()) {
@@ -92,6 +105,7 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 输入处理 ====================
 
+    /** 键盘处理：Esc 关闭，回车确认，上下方向键移动选中项 */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -121,6 +135,7 @@ public class StructureDivinationScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** 鼠标点击：左键点击滚动条开始拖动，点击列表条目直接确认 */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!loaded) return super.mouseClicked(mouseX, mouseY, button);
@@ -142,6 +157,7 @@ public class StructureDivinationScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** 鼠标松开时结束滚动条拖动 */
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -150,6 +166,7 @@ public class StructureDivinationScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    /** 拖动滚动条时根据鼠标 Y 坐标更新滚动位置 */
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (isScrolling && loaded) {
@@ -159,6 +176,7 @@ public class StructureDivinationScreen extends Screen {
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
+    /** 滚轮滚动列表，按条目高度步进并限幅 */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (!loaded) return true;
@@ -169,6 +187,7 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 渲染 ====================
 
+    /** 主渲染：处理服务端列表到达、绘制标题/列表/底部提示与计数 */
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 检查是否有服务器传来的新列表
@@ -203,6 +222,7 @@ public class StructureDivinationScreen extends Screen {
         }
     }
 
+    /** 将静态缓冲区中的服务端结构列表转换为条目并按名称排序 */
     private void loadFromPending() {
         List<StructureEntry> entries = new ArrayList<>();
         for (var info : pendingStructures) {
@@ -214,6 +234,7 @@ public class StructureDivinationScreen extends Screen {
         this.loaded = true;
     }
 
+    /** 绘制可见范围内的结构条目（选中高亮、悬停高亮）与右侧滚动条 */
     private void renderStructureList(GuiGraphics graphics, int mouseX, int mouseY, int listLeft, int listBottom) {
         int listHeight = getListHeight();
         int maxScroll = Math.max(0, filteredStructures.size() * ENTRY_HEIGHT - listHeight);
@@ -256,10 +277,12 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 滚动辅助 ====================
 
+    /** 列表可视区域高度 */
     private int getListHeight() {
         return height - LIST_BOTTOM_OFFSET - LIST_TOP;
     }
 
+    /** 根据鼠标坐标换算列表条目索引；不在列表区域内返回 -1 */
     private int getEntryAt(double mouseX, double mouseY) {
         int listLeft = width / 2 - 150;
         int listBottom = height - LIST_BOTTOM_OFFSET;
@@ -270,6 +293,7 @@ public class StructureDivinationScreen extends Screen {
         return (index >= 0 && index < filteredStructures.size()) ? index : -1;
     }
 
+    /** 调整滚动位置使指定索引的条目完整可见 */
     private void ensureVisible(int index) {
         int y = index * ENTRY_HEIGHT;
         int listHeight = getListHeight();
@@ -280,6 +304,7 @@ public class StructureDivinationScreen extends Screen {
         }
     }
 
+    /** 将鼠标 Y 坐标按轨道比例换算为滚动偏移 */
     private void updateScrollFromMouse(double mouseY) {
         int trackTop = LIST_TOP;
         int trackBottom = height - LIST_BOTTOM_OFFSET;
@@ -293,6 +318,7 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 确认选择 ====================
 
+    /** 确认当前选中条目：发送结构占卜请求并关闭界面 */
     private void confirmSelection() {
         if (selectedIndex >= 0 && selectedIndex < filteredStructures.size()) {
             StructureEntry entry = filteredStructures.get(selectedIndex);
@@ -301,6 +327,7 @@ public class StructureDivinationScreen extends Screen {
         onClose();
     }
 
+    /** 打开界面时不暂停游戏 */
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -308,8 +335,16 @@ public class StructureDivinationScreen extends Screen {
 
     // ==================== 结构条目 ====================
 
+    /**
+     * 结构条目：封装结构注册键、显示名称、标签列表
+     *
+     * @param key         结构注册 ID
+     * @param displayName 显示名称
+     * @param tags        结构标签列表
+     */
     public record StructureEntry(ResourceLocation key, String displayName, List<String> tags) {
 
+        /** 检查结构是否匹配搜索词：比对显示名称、注册键与标签 */
         public boolean matches(String query) {
             if (displayName.toLowerCase(Locale.ROOT).contains(query)) return true;
             if (key.toString().toLowerCase(Locale.ROOT).contains(query)) return true;

@@ -21,6 +21,9 @@ import net.minecraft.world.level.Level;
  */
 public class RitualDaggerItem extends SwordItem {
 
+    /**
+     * 构造仪式匕首（铁级材质 + 自定义属性修饰）
+     */
     public RitualDaggerItem() {
         super(Tiers.IRON, new Properties().attributes(createAttributes()));
     }

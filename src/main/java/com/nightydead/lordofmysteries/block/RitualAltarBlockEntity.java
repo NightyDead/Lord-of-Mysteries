@@ -26,6 +26,10 @@ public class RitualAltarBlockEntity extends BlockEntity {
     /** 祭坛上放置的物品列表（按放入顺序排列） */
     private final List<ItemStack> items = new ArrayList<>();
 
+    /**
+     * @param pos   方块位置
+     * @param state 方块状态
+     */
     public RitualAltarBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RITUAL_ALTAR.get(), pos, state);
     }
@@ -102,6 +106,9 @@ public class RitualAltarBlockEntity extends BlockEntity {
 
     // ==================== NBT 序列化 ====================
 
+    /**
+     * 保存物品列表到区块 NBT
+     */
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -113,6 +120,9 @@ public class RitualAltarBlockEntity extends BlockEntity {
         tag.put("Items", itemList);
     }
 
+    /**
+     * 从区块 NBT 读取物品列表（跳过解析失败的条目）
+     */
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
@@ -129,6 +139,9 @@ public class RitualAltarBlockEntity extends BlockEntity {
 
     // ==================== 客户端同步 ====================
 
+    /**
+     * 构造客户端初次加载时的方块实体同步数据
+     */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
@@ -140,6 +153,9 @@ public class RitualAltarBlockEntity extends BlockEntity {
         return tag;
     }
 
+    /**
+     * 构造方块实体更新包（基于 {@link #getUpdateTag}）
+     */
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);

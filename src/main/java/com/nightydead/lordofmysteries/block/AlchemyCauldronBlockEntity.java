@@ -1,4 +1,4 @@
-    package com.nightydead.lordofmysteries.block;
+package com.nightydead.lordofmysteries.block;
 
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
@@ -69,6 +69,10 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
     /** 失败酿造产物中是否包含魔药主材条目（显示名称） */
     private boolean failedHasMainMaterials = false;
 
+    /**
+     * @param pos   方块位置
+     * @param state 方块状态
+     */
     public AlchemyCauldronBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ALCHEMY_CAULDRON.get(), pos, state);
     }
@@ -404,6 +408,9 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
 
     // ==================== 数据序列化 ====================
 
+    /**
+     * 保存物品栏、酿造状态与失败主材信息到区块 NBT
+     */
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -433,6 +440,9 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
         tag.putBoolean("FailedHasMainMaterials", failedHasMainMaterials);
     }
 
+    /**
+     * 从区块 NBT 读取物品栏、酿造状态与失败主材信息
+     */
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
@@ -467,6 +477,9 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
 
     // ==================== 客户端同步 ====================
 
+    /**
+     * 构造客户端初次加载时的同步数据（状态 + 结果 + 物品列表）
+     */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
@@ -483,6 +496,9 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
         return tag;
     }
 
+    /**
+     * 构造方块实体更新包（基于 {@link #getUpdateTag}）
+     */
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);

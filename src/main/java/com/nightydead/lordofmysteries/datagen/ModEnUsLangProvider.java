@@ -297,7 +297,10 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.madness.failed", "§4Your sanity completely collapsed. You became a victim of loss of control.");
         add("message.lordofmysteries.potion.consumed", "§d[Divine Resonance] §fThe %s Pathway · Sequence %d potion surges within you. From now on, you walk the path of the Beyonder!");
         add("message.lordofmysteries.characteristic.dropped", "§e[Characteristic Precipitated] §fYour Beyonder characteristics have precipitated into an aggregated mass...");
+        add("message.lordofmysteries.characteristic.transferred", "§e[Beyonder Characteristics] §fThe Aberration now carries your characteristics. Defeat it to recover them.");
         add("message.lordofmysteries.characteristic.stack", "§6[Resonance] §fYou successfully integrated an additional Sequence %d characteristic. Your abilities are enhanced!");
+        add("entity.lordofmysteries.lost_control", "Aberration");
+        add("entity.lordofmysteries.lost_control.named", "§4Aberrant %s");
         add("entity.lordofmysteries.madness_zombie", "§4Lost Control: %s");
         add("message.lordofmysteries.ritual.checking", "§d[Ritual Checking] §fYou are attempting to contain the divinity of %s Pathway · Sequence %d. The law is verifying the surrounding environment...");
         add("message.lordofmysteries.ritual.failed.bizarro_sorcerer", "§c[Ritual Failed] §4The number of 'spectators' (living entities) around you is only %d/15! Failed to weave a grand drama capable of deceiving the laws, ritual unestablished!");

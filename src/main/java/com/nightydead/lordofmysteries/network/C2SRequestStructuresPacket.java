@@ -27,9 +27,11 @@ import java.util.stream.Collectors;
  */
 public record C2SRequestStructuresPacket() implements CustomPacketPayload {
 
+    /** 数据包唯一标识 ID */
     public static final Type<C2SRequestStructuresPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "c2s_request_structures"));
 
+    /** 流式编解码器：无字段数据包，使用 unit 编解码器 */
     public static final StreamCodec<FriendlyByteBuf, C2SRequestStructuresPacket> STREAM_CODEC =
             StreamCodec.unit(new C2SRequestStructuresPacket());
 
@@ -38,10 +40,17 @@ public record C2SRequestStructuresPacket() implements CustomPacketPayload {
         return TYPE;
     }
 
+    /**
+     * 注册数据包到网络通道（客户端 → 服务端方向）
+     */
     public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(TYPE, STREAM_CODEC, C2SRequestStructuresPacket::handle);
     }
 
+    /**
+     * 服务端接收处理：收集结构注册表中的全部结构（ID、本地化名称、标签），
+     * 并回发 {@link S2CStructureListPacket} 给请求玩家。
+     */
     public static void handle(final C2SRequestStructuresPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;

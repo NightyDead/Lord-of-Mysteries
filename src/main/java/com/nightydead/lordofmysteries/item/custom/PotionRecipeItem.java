@@ -28,14 +28,25 @@ import java.util.List;
  */
 public class PotionRecipeItem extends Item {
 
+    /**
+     * 使用配方纸默认属性构造
+     */
     public PotionRecipeItem() {
         this(createDefaultProperties());
     }
 
+    /**
+     * @param properties 自定义物品属性
+     */
     public PotionRecipeItem(Properties properties) {
         super(properties);
     }
 
+    /**
+     * 创建配方纸的默认属性：不可堆叠、罕见（UNCOMMON）品质
+     *
+     * @return 配置好的物品属性
+     */
     public static Properties createDefaultProperties() {
         return new Item.Properties()
                 .stacksTo(1)

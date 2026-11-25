@@ -15,6 +15,9 @@ import java.util.List;
  */
 public class PureWaterItem extends PotionItem {
 
+    /**
+     * @param properties 物品属性
+     */
     public PureWaterItem(Properties properties) {
         super(properties);
     }
@@ -30,6 +33,9 @@ public class PureWaterItem extends PotionItem {
                 .stacksTo(1);
     }
 
+    /**
+     * 添加悬停提示：显示纯水说明
+     */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.pure_water.desc")

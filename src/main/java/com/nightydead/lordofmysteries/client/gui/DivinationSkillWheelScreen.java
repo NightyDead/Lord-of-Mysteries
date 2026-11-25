@@ -36,21 +36,39 @@ import java.util.List;
 /** 按住轮盘键选择技能。松开保存选择，使用键或左键施放，Esc 取消。 */
 public class DivinationSkillWheelScreen extends Screen {
 
+    /** 一整圈对应的弧度（2π） */
     private static final double FULL_TURN = 2 * Math.PI;
+    /** 轮盘外半径上限 */
     private static final int MAX_RADIUS = 68;
+    /** 轮盘主背景色 */
     private static final int PANEL = 0xF5181421;
+    /** 金色强调色（选中高亮与标题） */
     private static final int GOLD = 0xFFD9B66B;
+    /** 次要/弱化文字色 */
     private static final int MUTED = 0xFFAA9FB8;
+    /** 正文文字色 */
     private static final int TEXT = 0xFFE9DFD5;
 
+    /** 可选技能列表 */
     private final List<SkillEntry> skills;
+    /** 当前选中的扇区索引，-1 表示无选中 */
     private int selectedSector = -1;
+    /** 轮盘中心 X 坐标 */
     private int centerX;
+    /** 轮盘中心 Y 坐标 */
     private int centerY;
+    /** 轮盘外半径 */
     private int outerRadius;
+    /** 轮盘内半径（中心空白区） */
     private int innerRadius;
+    /** 底部操作提示的换行文本 */
     private List<FormattedCharSequence> controls = List.of();
 
+    /**
+     * 构造技能轮盘界面
+     *
+     * @param skills 可选技能列表；只有一个技能时自动选中，否则恢复上次选择的技能
+     */
     public DivinationSkillWheelScreen(List<SkillEntry> skills) {
         super(Component.translatable("skill.lordofmysteries.wheel.title"));
         this.skills = List.copyOf(skills);
@@ -66,6 +84,7 @@ public class DivinationSkillWheelScreen extends Screen {
         }
     }
 
+    /** 初始化轮盘尺寸与位置，按窗口大小自适应计算半径 */
     @Override
     protected void init() {
         controls = skills.isEmpty() ? List.of() : controlLines();
@@ -79,11 +98,13 @@ public class DivinationSkillWheelScreen extends Screen {
         innerRadius = Math.max(1, Math.round(outerRadius * 0.43F));
     }
 
+    /** 打开轮盘时不暂停游戏 */
     @Override
     public boolean isPauseScreen() {
         return false;
     }
 
+    /** 键盘处理：Esc 由父类关闭，轮盘键拦截，施放键执行选中技能 */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -100,6 +121,7 @@ public class DivinationSkillWheelScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** 松开轮盘键时保存选择并关闭界面 */
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         if (ModKeyMappings.SKILL_WHEEL_KEY.matches(keyCode, scanCode)) {
@@ -110,11 +132,16 @@ public class DivinationSkillWheelScreen extends Screen {
         return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
+    /** 鼠标移动时根据指针位置更新选中扇区 */
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
         selectSector(mouseX, mouseY);
     }
 
+    /**
+     * 鼠标松开处理：松开轮盘键则保存并关闭；
+     * 左键或施放键则在选中位置直接施放技能
+     */
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (ModKeyMappings.SKILL_WHEEL_KEY.matchesMouse(button)) {
@@ -132,6 +159,7 @@ public class DivinationSkillWheelScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    /** 主渲染：选中扇区跟随鼠标，依次绘制遮罩、标题、轮盘、图标、中心文字与提示 */
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         selectSector(mouseX, mouseY);
@@ -143,6 +171,7 @@ public class DivinationSkillWheelScreen extends Screen {
         renderControls(graphics);
     }
 
+    /** 根据鼠标相对轮盘中心的角度计算选中扇区；指针在内圈空白区内时不改变选择 */
     private void selectSector(double mouseX, double mouseY) {
         double dx = mouseX - centerX;
         double dy = mouseY - centerY;
@@ -154,6 +183,7 @@ public class DivinationSkillWheelScreen extends Screen {
         selectedSector = Math.min(skills.size() - 1, (int) (angle * skills.size() / FULL_TURN));
     }
 
+    /** 绘制轮盘底盘：外圈阴影、主盘、边框、内圈与各扇区（选中扇区高亮） */
     private void renderDial(GuiGraphics graphics) {
         graphics.flush();
         Matrix4f pose = graphics.pose().last().pose();
@@ -185,6 +215,7 @@ public class DivinationSkillWheelScreen extends Screen {
         RenderSystem.enableDepthTest();
     }
 
+    /** 在各扇区中心绘制技能图标，选中扇区的框体为金色 */
     private void renderSkillIcons(GuiGraphics graphics) {
         double radius = (outerRadius + innerRadius) / 2.0;
         int halfSlot = Math.clamp((outerRadius - innerRadius - 3) / 2, 3, 11);
@@ -205,6 +236,7 @@ public class DivinationSkillWheelScreen extends Screen {
         }
     }
 
+    /** 在轮盘中心绘制选中技能名称；无选中或无技能时绘制提示文本 */
     private void renderCenter(GuiGraphics graphics) {
         Component label = hasSelection() ? skills.get(selectedSector).name() : Component.translatable(skills.isEmpty()
                 ? "skill.lordofmysteries.wheel.mortal_hint" : "skill.lordofmysteries.wheel.choose");
@@ -217,6 +249,7 @@ public class DivinationSkillWheelScreen extends Screen {
         }
     }
 
+    /** 生成底部操作提示文本（保存/施放键位），过长时自动换行 */
     private List<FormattedCharSequence> controlLines() {
         int maxWidth = Math.max(20, width - 30);
         Component save = Component.translatable("skill.lordofmysteries.wheel.save",
@@ -244,6 +277,7 @@ public class DivinationSkillWheelScreen extends Screen {
         return lines;
     }
 
+    /** 绘制底部操作提示面板 */
     private void renderControls(GuiGraphics graphics) {
         if (controls.isEmpty()) {
             return;
@@ -263,16 +297,19 @@ public class DivinationSkillWheelScreen extends Screen {
         }
     }
 
+    /** 是否已选中有效扇区 */
     private boolean hasSelection() {
         return selectedSector >= 0 && selectedSector < skills.size();
     }
 
+    /** 将当前选中技能 ID 写入客户端缓存（跨界面保持） */
     private void saveSelection() {
         if (hasSelection()) {
             ClientDataCache.setSelectedSkillId(skills.get(selectedSector).id());
         }
     }
 
+    /** 保存选择、关闭轮盘并执行当前选中的可用技能 */
     private void executeAndClose() {
         saveSelection();
         SkillEntry skill = hasSelection() ? ClientDataCache.getAvailableSelectedSkill() : null;
@@ -524,6 +561,17 @@ public class DivinationSkillWheelScreen extends Screen {
         return false;
     }
 
+    /**
+     * 向顶点缓冲区添加一段圆环扇区（三角网格）
+     *
+     * @param mesh  目标顶点缓冲
+     * @param pose  当前变换矩阵
+     * @param inner 内半径
+     * @param outer 外半径
+     * @param start 起始弧度
+     * @param end   结束弧度
+     * @param color 颜色（ARGB）
+     */
     private void addArc(BufferBuilder mesh, Matrix4f pose, double inner, double outer,
                         double start, double end, int color) {
         if (inner >= outer || start >= end) {
@@ -548,6 +596,7 @@ public class DivinationSkillWheelScreen extends Screen {
         }
     }
 
+    /** 将极坐标顶点转换为屏幕坐标后写入缓冲区 */
     private void vertex(BufferBuilder mesh, Matrix4f pose, double x, double y, double radius, int color) {
         mesh.addVertex(pose, (float) (centerX + x * radius), (float) (centerY + y * radius), 0).setColor(color);
     }

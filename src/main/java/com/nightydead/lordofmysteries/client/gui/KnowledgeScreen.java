@@ -31,45 +31,79 @@ import java.util.TreeSet;
 /** 知识之书。标题固定在顶部，身份、技能与配方在同一视口内滚动。 */
 public class KnowledgeScreen extends Screen {
 
+    /** 界面标题本地化键 */
     private static final String TEXT_KEY = "screen.lordofmysteries.knowledge";
+    /** 主面板背景色（深紫黑） */
     private static final int PANEL = 0xFF181421;
+    /** 页眉与滚动条槽背景色 */
     private static final int HEADER = 0xFF231B2E;
+    /** 卡片背景色 */
     private static final int CARD = 0xFF241E30;
+    /** 描边色 */
     private static final int BORDER = 0xFF483C51;
+    /** 金色强调色（标题与高亮） */
     private static final int GOLD = 0xFFD9B66B;
+    /** 正文文字色 */
     private static final int BODY = 0xFFE9DFD5;
+    /** 次要/弱化文字色 */
     private static final int MUTED = 0xFFAA9FB8;
+    /** 面板内边距 */
     private static final int PANEL_PADDING = 10;
+    /** 卡片内边距 */
     private static final int CARD_PADDING = 7;
+    /** 卡片之间的垂直间距 */
     private static final int CARD_GAP = 5;
+    /** 滚动条滑块宽度 */
     private static final int THUMB_WIDTH = 5;
+    /** 图标标准尺寸 */
     private static final int ICON_SIZE = 16;
 
+    /** 页眉展示的知识之书图标 */
     private final ItemStack bookIcon = new ItemStack(ModItems.KNOWLEDGE_VESSEL.get());
+    /** 当前布局解析出的全部行（标题、卡片等），用于滚动渲染 */
     private final List<BookRow> rows = new ArrayList<>();
+    /** 页眉标题的换行结果 */
     private List<FormattedCharSequence> headerLines = List.of();
+    /** 缓存的已学习配方集合，用于判断内容是否需要重建 */
     private Set<String> cachedLearned;
+    /** 缓存的上次构建时的途径 */
     private String cachedPathway;
+    /** 缓存的上次构建时的序列号 */
     private int cachedSequence;
 
+    /** 面板左边缘 X 坐标 */
     private int left;
+    /** 面板上边缘 Y 坐标 */
     private int top;
+    /** 面板右边缘 X 坐标 */
     private int right;
+    /** 面板下边缘 Y 坐标 */
     private int bottom;
+    /** 滚动内容区左边界 */
     private int contentLeft;
+    /** 滚动内容区上边界 */
     private int contentTop;
+    /** 滚动内容区右边界（不含滚动条） */
     private int contentRight;
+    /** 滚动内容区下边界 */
     private int contentBottom;
+    /** 滚动条 X 坐标 */
     private int scrollBarX;
+    /** 全部内容的总高度 */
     private int contentHeight;
+    /** 最大可滚动距离（0 表示无需滚动） */
     private int maxScroll;
+    /** 当前滚动偏移（像素） */
     private double scrollOffset;
+    /** 拖动滚动条时鼠标相对滑块顶部的偏移，-1 表示未拖动 */
     private double scrollGrabOffset = -1;
 
+    /** 构造知识之书界面，使用本地化标题 */
     public KnowledgeScreen() {
         super(Component.translatable(TEXT_KEY));
     }
 
+    /** 初始化界面尺寸与位置，按窗口大小自适应计算面板布局 */
     @Override
     protected void init() {
         int margin = Math.min(12, Math.min(width, height) / 16);
@@ -94,11 +128,13 @@ public class KnowledgeScreen extends Screen {
         refreshRows();
     }
 
+    /** 打开界面时不暂停游戏 */
     @Override
     public boolean isPauseScreen() {
         return false;
     }
 
+    /** 绘制面板背景、页眉、内容行与滚动条 */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
@@ -139,6 +175,7 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
+    /** 绘制单行内容：卡片行绘制背景/强调条/图标，随后逐行输出文本 */
     private void drawRow(GuiGraphics graphics, BookRow row, int y) {
         int x = contentLeft;
         int textY = y;
@@ -161,6 +198,7 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
+    /** 重建行布局；数据未变化时直接复用缓存，避免每帧重复构建 */
     private void refreshRows() {
         String pathway = ClientDataCache.getPathway();
         int sequence = ClientDataCache.getSequence();
@@ -191,6 +229,7 @@ public class KnowledgeScreen extends Screen {
         if (maxScroll == 0) scrollGrabOffset = -1;
     }
 
+    /** 添加"当前身份"区块：序列名称卡片 + 身份描述 */
     private void addIdentity(String pathway, int sequence) {
         String normalizedPathway = pathway.toLowerCase(Locale.ROOT);
         addHeading(Component.translatable(TEXT_KEY + ".current_identity"), GOLD);
@@ -201,6 +240,7 @@ public class KnowledgeScreen extends Screen {
                 List.of(new Paragraph(identity, MUTED)));
     }
 
+    /** 添加"已掌握技能"区块，按可用技能逐个生成卡片 */
     private void addSkills(String pathway, int sequence) {
         var skills = ModSkills.getAvailableSkills(pathway, sequence);
         if (skills.isEmpty()) return;
@@ -211,6 +251,7 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
+    /** 添加当前途径相关的魔药配方（当前序列与上一序列），并登记到去重集合 */
     private void addPathwayRecipes(String pathway, int sequence, Set<RecipeKey> shown) {
         var current = PotionRecipeRegistry.get(pathway, sequence);
         var previous = sequence < 9 ? PotionRecipeRegistry.get(pathway, sequence + 1) : null;
@@ -229,6 +270,7 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
+    /** 添加已学习但未在上方展示的配方，按途径分组、序列升序排列 */
     private void addLearnedRecipes(Set<String> learned, Set<RecipeKey> shown) {
         var grouped = new TreeMap<String, TreeSet<Integer>>();
         for (String value : learned) {
@@ -256,6 +298,7 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
+    /** 添加单条配方卡片：显示序列名、魔药图标、主/辅材料与获取方式 */
     private void addRecipe(RecipeKey key, PotionRecipeData data) {
         Component name = Component.translatable("tooltip.lordofmysteries.recipe.sequence",
                 key.sequence(), sequenceName(key.pathway(), key.sequence()));
@@ -272,6 +315,7 @@ public class KnowledgeScreen extends Screen {
         addCard(name, stackOf(potion != null ? potion : ModItems.POTION_RECIPE.get()), GOLD, detail);
     }
 
+    /** 将材料 ID 列表拼接成一行文本段落追加到详情中 */
     private void addMaterials(List<Paragraph> detail, String label, List<String> ids) {
         if (ids == null || ids.isEmpty()) return;
         MutableComponent text = Component.translatable(TEXT_KEY + "." + label).append(" ");
@@ -282,6 +326,7 @@ public class KnowledgeScreen extends Screen {
         detail.add(new Paragraph(text, BODY));
     }
 
+    /** 解析材料 ID 的本地化名称，依次尝试主材料键、辅材料键、纯水专用键，均不存在时回退为原始 ID */
     private static Component materialName(String id) {
         String prefix = "item." + LordofMysteries.MODID + ".";
         String mainKey = prefix + "main_material." + id;
@@ -292,18 +337,22 @@ public class KnowledgeScreen extends Screen {
         return Component.literal(id);
     }
 
+    /** 构造途径名的本地化文本 */
     private static Component pathwayName(String pathway) {
         return Component.translatable("pathway." + LordofMysteries.MODID + "." + pathway);
     }
 
+    /** 构造"途径 + 序列"名称的本地化文本 */
     private static Component sequenceName(String pathway, int sequence) {
         return Component.translatable("sequence." + LordofMysteries.MODID + "." + pathway + "." + sequence);
     }
 
+    /** 将物品包装为物品栈；null 时返回空栈 */
     private static ItemStack stackOf(Item item) {
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
 
+    /** 添加标题行（无卡片背景），自动换行并按行高累计内容高度 */
     private void addHeading(Component text, int color) {
         var lines = new ArrayList<BookLine>();
         wrap(lines, text, color, contentRight - contentLeft);
@@ -313,6 +362,7 @@ public class KnowledgeScreen extends Screen {
         contentHeight += height + 2;
     }
 
+    /** 添加卡片行：标题加若干详情段落，带图标与左侧强调条 */
     private void addCard(Component title, ItemStack icon, int accent, List<Paragraph> details) {
         var lines = new ArrayList<BookLine>();
         int textWidth = contentRight - contentLeft - 2 * CARD_PADDING - (icon.isEmpty() ? 0 : ICON_SIZE + 6);
@@ -325,16 +375,19 @@ public class KnowledgeScreen extends Screen {
         contentHeight += height + CARD_GAP;
     }
 
+    /** 按给定宽度将文本拆分为多行并追加到行列表 */
     private void wrap(List<BookLine> lines, Component text, int color, int width) {
         for (var line : font.split(text, Math.max(1, width))) {
             lines.add(new BookLine(line, color));
         }
     }
 
+    /** 单行文字的行高（字体行高 + 行间距） */
     private int lineHeight() {
         return font.lineHeight + 3;
     }
 
+    /** 键盘处理：再次按下快捷键关闭界面，方向键/翻页键/Home/End 滚动内容 */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (ModKeyMappings.KNOWLEDGE_PANEL_KEY.matches(keyCode, scanCode)) {
@@ -360,6 +413,7 @@ public class KnowledgeScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** 鼠标滚轮滚动内容区 */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (maxScroll > 0 && mouseX >= left && mouseX < right && mouseY >= contentTop && mouseY < contentBottom) {
@@ -369,6 +423,7 @@ public class KnowledgeScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    /** 鼠标点击：快捷键关闭界面；左键点击滚动条开始拖动或跳转到对应位置 */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (ModKeyMappings.KNOWLEDGE_PANEL_KEY.matchesMouse(button)) {
@@ -389,6 +444,7 @@ public class KnowledgeScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** 鼠标松开时结束滚动条拖动 */
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && scrollGrabOffset >= 0) {
@@ -398,6 +454,7 @@ public class KnowledgeScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    /** 拖动滚动条时按鼠标位置更新滚动偏移 */
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && scrollGrabOffset >= 0) {
@@ -407,14 +464,17 @@ public class KnowledgeScreen extends Screen {
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
+    /** 判断鼠标是否位于滚动条区域内（含少量容差） */
     private boolean overScrollBar(double x, double y) {
         return x >= scrollBarX - 2 && x < scrollBarX + THUMB_WIDTH + 2 && y >= contentTop && y < contentBottom;
     }
 
+    /** 将滚动偏移限制在 [0, maxScroll] 范围内 */
     private void scrollTo(double offset) {
         scrollOffset = Math.clamp(offset, 0.0, maxScroll);
     }
 
+    /** 计算滚动条滑块高度，内容越多滑块越短 */
     private int thumbHeight() {
         int view = contentBottom - contentTop;
         int maxThumb = Math.max(1, view - 1);
@@ -422,10 +482,12 @@ public class KnowledgeScreen extends Screen {
                 Math.min(13, maxThumb), maxThumb);
     }
 
+    /** 计算滚动条滑块的顶部 Y 坐标 */
     private int thumbTop() {
         return contentTop + (int) Math.round(scrollOffset / maxScroll * (contentBottom - contentTop - thumbHeight()));
     }
 
+    /** 根据鼠标 Y 坐标拖动滑块并换算为滚动偏移 */
     private void dragThumbTo(double mouseY) {
         int travel = contentBottom - contentTop - thumbHeight();
         if (travel > 0) {
@@ -433,21 +495,37 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
+    /** 卡片内的一个文本段落（文本 + 颜色） */
     private record Paragraph(Component text, int color) {}
 
+    /** 已换行的一段绘制文本（字符序列 + 颜色） */
     private record BookLine(FormattedCharSequence text, int color) {}
 
+    /**
+     * 布局中的一行
+     *
+     * @param top    相对内容顶部的偏移
+     * @param height 行高
+     * @param lines  该行包含的绘制文本行
+     * @param card   是否为卡片样式
+     * @param accent 强调色（卡片左侧竖条 / 标题色）
+     * @param icon   行图标（无图标为空栈）
+     */
     private record BookRow(int top, int height, List<BookLine> lines, boolean card, int accent, ItemStack icon) {}
 
+    /** 配方唯一标识：途径 + 序列（用于已展示去重） */
     private record RecipeKey(String pathway, int sequence) {}
 
+    /** 右上角关闭按钮，悬停时高亮显示 × 符号 */
     private final class CloseButton extends Button {
+        /** 在指定坐标创建关闭按钮 */
         private CloseButton(int x, int y) {
             super(x, y, ICON_SIZE, ICON_SIZE, Component.translatable("gui.back"),
                     ignored -> KnowledgeScreen.this.onClose(), DEFAULT_NARRATION);
             setTooltip(Tooltip.create(getMessage()));
         }
 
+        /** 绘制按钮：背景 + 描边 + 居中 × 符号，悬停时使用金色高亮 */
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             boolean highlighted = isHoveredOrFocused();

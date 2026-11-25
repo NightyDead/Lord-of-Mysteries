@@ -106,6 +106,12 @@ public class ClientDataCache {
     /** 获取当前选中的技能 ID（null 表示未选中） */
     public static String getSelectedSkillId() { return selectedSkillId; }
 
+    /**
+     * 获取当前选中且在玩家现有途径/序列下可用的技能
+     * 若未选中、技能不存在或尚未解锁，则返回 null。
+     *
+     * @return 可用的技能条目，不可用时为 null
+     */
     public static ModSkills.SkillEntry getAvailableSelectedSkill() {
         var skill = ModSkills.getEntry(selectedSkillId);
         return skill != null && ModSkills.getAvailableSkills(pathway, sequence).contains(skill) ? skill : null;

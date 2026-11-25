@@ -66,6 +66,13 @@ public class EntityLootModifier extends LootModifier {
         this.chance = chance;
     }
 
+    /**
+     * 应用掉落逻辑：读取击杀者武器的抢夺等级，按“基础概率 × 抢夺加成”抽取额外掉落
+     *
+     * @param generatedLoot 原版已生成的战利品列表
+     * @param context       战利品上下文
+     * @return 追加额外掉落后的战利品列表
+     */
     @Override
     protected @NotNull ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
         // 获取抢夺附魔等级
@@ -99,6 +106,7 @@ public class EntityLootModifier extends LootModifier {
         return generatedLoot;
     }
 
+    /** 返回该修饰器的注册序列化器 */
     @Override
     public @NotNull MapCodec<? extends IGlobalLootModifier> codec() {
         return CODEC.get();

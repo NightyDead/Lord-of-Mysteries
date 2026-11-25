@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
  * 注册名为 "lordofmysteries:fool"
  * <p>
  * 在 registerSequences() 中注册该途径下的所有序列实现，
- * 目前已实现序列 9（占卜家），后续可扩展序列 8~0
+ * 目前已实现序列 9（占卜家）与序列 8（小丑），后续可扩展序列 7~0
  */
 public class FoolPathway extends AbstractPathway {
 

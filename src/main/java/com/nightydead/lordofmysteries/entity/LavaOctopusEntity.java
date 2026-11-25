@@ -21,7 +21,7 @@ import java.util.EnumSet;
 
 /**
  * 拉瓦章鱼（Lava Octopus）
- * 继承荧光鱿鱼，生活在下方岩浆湖中。
+ * 继承荧光鱿鱼，生活在下界岩浆湖中。
  * 沿用荧光鱿鱼的模型和游泳动画，在岩浆中自主游动并免疫火焰。
  * 仅在大型岩浆湖中生成。
  * 会主动浮向岩浆表面以便玩家发现和狩猎。
@@ -36,10 +36,17 @@ public class LavaOctopusEntity extends GlowSquid {
     /** 上浮检测深度：距离岩浆表面超过此距离时触发上浮 */
     private static final int SURFACE_DETECT_DEPTH = 5;
 
+    /**
+     * @param entityType 实体类型
+     * @param level      所在世界
+     */
     public LavaOctopusEntity(EntityType<? extends GlowSquid> entityType, Level level) {
         super(entityType, level);
     }
 
+    /**
+     * 注册 AI：仅使用自定义的章鱼游泳目标（代替原版鱿鱼游动）
+     */
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new OctopusSwimGoal());
@@ -110,22 +117,34 @@ public class LavaOctopusEntity extends GlowSquid {
 
     /** 保留鱿鱼的脉冲式推进，由同一个目标选择巡游、上浮和逃跑方向。 */
     private final class OctopusSwimGoal extends Goal {
+        /** 巡游速度 */
         private static final float SWIM_SPEED = 0.22F;
+        /** 逃跑速度（受击后短暂提速） */
         private static final float FLEE_SPEED = 0.32F;
+        /** 流体检测的前置探测距离（方块） */
         private static final double LOOK_AHEAD = 1.5;
+        /** 当前游动方向 */
         private Vec3 direction = Vec3.ZERO;
+        /** 距下次重新选向的剩余 tick */
         private int ticksUntilTurn;
+        /** 上一刻是否处于逃跑状态（状态切换时立即重选方向） */
         private boolean wasFleeing;
 
         private OctopusSwimGoal() {
             this.setFlags(EnumSet.of(Goal.Flag.MOVE));
         }
 
+        /**
+         * 存活且处于水/岩浆中时才启用
+         */
         @Override
         public boolean canUse() {
             return isAlive() && isInWaterOrBubble();
         }
 
+        /**
+         * 停止时清空方向与计时状态
+         */
         @Override
         public void stop() {
             direction = Vec3.ZERO;
@@ -134,11 +153,15 @@ public class LavaOctopusEntity extends GlowSquid {
             setMovementVector(0, 0, 0);
         }
 
+        /** 需要每 tick 更新以维持推进力 */
         @Override
         public boolean requiresUpdateEveryTick() {
             return true;
         }
 
+        /**
+         * 每 tick 推进：检测受击逃跑状态，必要时重选方向，并按速度设置移动向量
+         */
         @Override
         public void tick() {
             boolean inLava = level().getFluidState(blockPosition()).is(FluidTags.LAVA);
@@ -155,6 +178,16 @@ public class LavaOctopusEntity extends GlowSquid {
             setMovementVector((float) movement.x, (float) movement.y, (float) movement.z);
         }
 
+        /**
+         * 选择新的游动方向
+         * 被攻击时优先远离攻击者；处于岩浆深处时倾向向上浮；
+         * 否则在水平面上随机选向，多次尝试保证前路仍在流体中。
+         *
+         * @param fluid    当前所在流体类型
+         * @param inLava   是否在岩浆中
+         * @param attacker 当前攻击者（无则为 null）
+         * @return 选定的方向向量
+         */
         private Vec3 chooseDirection(TagKey<Fluid> fluid, boolean inLava, LivingEntity attacker) {
             if (attacker != null) {
                 Vec3 away = position().subtract(attacker.position()).normalize();
@@ -176,6 +209,13 @@ public class LavaOctopusEntity extends GlowSquid {
             return shouldSurface && staysInFluid(up, fluid) ? up : Vec3.ZERO;
         }
 
+        /**
+         * 判断沿指定方向前进是否仍停留在同类流体中（避免撞出液面/撞墙）
+         *
+         * @param direction 待检测方向
+         * @param fluid     目标流体类型
+         * @return 中点和终点均处于该流体时返回 true
+         */
         private boolean staysInFluid(Vec3 direction, TagKey<Fluid> fluid) {
             if (direction.lengthSqr() == 0.0) {
                 return false;
@@ -186,6 +226,11 @@ public class LavaOctopusEntity extends GlowSquid {
                     && level().getFluidState(BlockPos.containing(ahead)).is(fluid);
         }
 
+        /**
+         * 判断是否深入岩浆（上方 SURFACE_DETECT_DEPTH 格仍是岩浆）
+         *
+         * @return 需要上浮时返回 true
+         */
         private boolean isDeepInLava() {
             BlockPos.MutableBlockPos above = blockPosition().mutable();
             for (int depth = 0; depth < SURFACE_DETECT_DEPTH; depth++) {
@@ -197,22 +242,27 @@ public class LavaOctopusEntity extends GlowSquid {
         }
     }
 
-    /**
-     * 生成规则检测：仿照原版炽足兽（Strider）的生成逻辑
-     * <p>
-     * 炽足兽的 checkStriderSpawnRules 逻辑：从生成位置向上穿越岩浆层，
-     * 直到找到非岩浆方块，验证该方块是否为空气。此方法沿用相同策略，
-     * 确保与炽足兽在相同的岩浆湖中均能生成。
-     * <p>
-     * 附加条件：水平方向的岩浆面积至少达到 MIN_LAVA_BLOCK_COUNT，
-     * 避免在极小的岩浆池（如单格岩浆源）中生成。
-     */
     /** 调试计数器：限制 spawn rules 日志刷屏频率 */
     private static int debugCallCount = 0;
+    /** 调试计数器：被拒绝的生成检查次数 */
     private static int debugRejectCount = 0;
+    /** 调试计数器：通过生成检查的次数 */
     private static int debugPassCount = 0;
+    /** 调试日志输出上限（超过后不再打印） */
     private static final int MAX_DEBUG_LOGS = 50;
 
+    /**
+     * 拉瓦章鱼的生成规则检测
+     * 仿照炽足兽：从生成位置向上穿越岩浆层，岩浆上方必须为空气，
+     * 且水平方向岩浆面积达到 {@link #MIN_LAVA_BLOCK_COUNT} 才允许生成。
+     *
+     * @param lavaOctopus 实体类型
+     * @param level       生成所在世界
+     * @param spawnType   生成类型
+     * @param pos         生成位置
+     * @param random      随机源
+     * @return 允许生成返回 true
+     */
     public static boolean checkLavaOctopusSpawnRules(
         EntityType<? extends LivingEntity> lavaOctopus,
         ServerLevelAccessor level,

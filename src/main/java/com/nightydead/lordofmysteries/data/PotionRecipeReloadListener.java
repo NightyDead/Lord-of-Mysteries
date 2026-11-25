@@ -20,13 +20,17 @@ import java.util.Map;
  */
 public class PotionRecipeReloadListener extends SimpleJsonResourceReloadListener {
 
+    /** JSON 解析器（供父类定位与解析资源文件） */
     private static final Gson GSON = new GsonBuilder().create();
+    /** 数据包内的配方目录（相对 data/<namespace>/） */
     private static final String FOLDER = "lordofmysteries/potion_recipes";
 
+    /** 创建监听器，绑定 JSON 解析器与配方目录 */
     public PotionRecipeReloadListener() {
         super(GSON, FOLDER);
     }
 
+    /** 数据包重载回调：解析全部配方文件并写入静态注册表 */
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> map, ResourceManager resourceManager, ProfilerFiller profiler) {
         LordofMysteries.LOGGER.info("[PotionRecipe] Loading {} potion recipe(s) from datapacks...", map.size());
@@ -54,6 +58,7 @@ public class PotionRecipeReloadListener extends SimpleJsonResourceReloadListener
         LordofMysteries.LOGGER.info("[PotionRecipe] Successfully loaded {} potion recipes.", loaded.size());
     }
 
+    /** 监听器名称（调试信息用） */
     @Override
     public String getName() {
         return "Potion Recipe Loader";

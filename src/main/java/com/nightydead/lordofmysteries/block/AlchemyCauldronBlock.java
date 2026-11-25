@@ -50,11 +50,17 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
             Block.box(0, 4, 14, 16, 16, 16)   // 南墙
     );
 
+    /**
+     * @param properties 方块属性
+     */
     public AlchemyCauldronBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(BREW_STATE, 0));
     }
 
+    /**
+     * 注册方块状态：仅包含酿造状态属性
+     */
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BREW_STATE);
@@ -289,6 +295,9 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
 
     // ==================== EntityBlock 接口 ====================
 
+    /**
+     * 创建炼药锅对应的方块实体
+     */
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

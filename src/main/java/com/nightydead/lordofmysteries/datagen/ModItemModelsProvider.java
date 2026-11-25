@@ -31,7 +31,6 @@ public class ModItemModelsProvider extends ItemModelProvider {
 
     /**
      * 注册所有物品的模型
-     * 注释掉的物品表示纹理文件尚未准备就绪，待添加纹理后取消注释即可
      */
     @Override
     protected void registerModels() {
@@ -96,7 +95,11 @@ public class ModItemModelsProvider extends ItemModelProvider {
         makeBlockItemModel("golden_cloak_grass");
     }
 
-    // 辅助方法：生成 BlockItem 使用的扁平生成的物品模型
+    /**
+     * 辅助方法：生成 BlockItem 使用的扁平生成的物品模型
+     *
+     * @param name 方块注册名（同时作为纹理路径）
+     */
     private void makeBlockItemModel(String name) {
         withExistingParent(name, mcLoc("item/generated"))
                 .texture("layer0", modLoc("block/" + name));

@@ -17,14 +17,18 @@ import net.neoforged.neoforge.common.EffectCure;
  * 失去效果：灵性上限回退至 20（凡人水平）
  */
 public class Seq9Seer implements ISequence {
+    /** 占卜家专属夜视的解除标记，用于将被动夜视与药水夜视区分开 */
     private static final EffectCure SEER_NIGHT_VISION = EffectCure.get("lordofmysteries:seer_night_vision");
+    /** 单次授予夜视的持续时间（tick） */
     private static final int NIGHT_VISION_DURATION = 600;
     // 原版夜视剩余 200 tick 以下会闪烁，预留一个环境检查周期。
     private static final int NIGHT_VISION_REFRESH_THRESHOLD = 220;
 
+    /** 序列号：9（最低序列） */
     @Override
     public int getSequenceNumber() { return 9; }
 
+    /** 本地化键：占卜家序列名称 */
     @Override
     public String getTranslationKey() { return "sequence.lordofmysteries.fool.9"; }
 
@@ -51,6 +55,7 @@ public class Seq9Seer implements ISequence {
         }
     }
 
+    /** 每 tick 被动逻辑：仅服务端每 20 tick 检查一次环境，夜晚或身处地底/室内时续期夜视，白天露天则移除 */
     @Override
     public void tick(Player player) {
         Level level = player.level();
@@ -69,10 +74,12 @@ public class Seq9Seer implements ISequence {
         }
     }
 
+    /** 判断指定效果是否为占卜家被动授予的夜视（带专属解除标记） */
     public static boolean isSeerNightVision(MobEffectInstance effect) {
         return effect != null && effect.is(MobEffects.NIGHT_VISION) && effect.getCures().contains(SEER_NIGHT_VISION);
     }
 
+    /** 若玩家身上的夜视来自占卜家被动，则将其移除 */
     public static void removeNightVision(Player player) {
         if (isSeerNightVision(player.getEffect(MobEffects.NIGHT_VISION))) {
             player.removeEffect(MobEffects.NIGHT_VISION);

@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 /**
  * 全局战利品修饰器注册类
  * 负责注册模组自定义的战利品修饰器序列化器
- * 包括实体掉落修饰器和方块掉落修饰器
+ * 包括实体掉落、方块掉落与结构宝箱战利品修饰器
  */
 public class ModLootModifiers {
 

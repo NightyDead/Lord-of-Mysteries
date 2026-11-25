@@ -36,10 +36,12 @@ public class ModItems {
     public static final Map<String, Map<Integer, Supplier<Item>>> POTION_MAP = new HashMap<>();
 
     // ==================== 聚合非凡特性 ====================
+    /** 聚合非凡特性 - 多份非凡特性合并后的产物，可被仪式祭坛分离还原 */
     public static final DeferredItem<Item> AGGREGATED_CHARACTERISTIC =
             ITEMS.register("characteristic/aggregated_characteristic", () -> new CharacteristicItem());
 
     // ==================== 魔药配方纸 ====================
+    /** 魔药配方纸 - 右键学习配方，学习后可在知识面板查看 */
     public static final DeferredItem<Item> POTION_RECIPE =
             ITEMS.register("potion_recipe", () -> new PotionRecipeItem());
     // ==================== 占卜家途径主材料 ====================
@@ -48,14 +50,17 @@ public class ModItems {
     /** 星水晶 - 占卜家途径序列 9 魔药主材 */
     public static final DeferredItem<Item> STAR_CRYSTAL = registerMainMaterial("star_crystal", "fool", 9);
 
-    // ==================== 纯水（炼药基底溶剂） ====================
+    // ==================== 纯水 ====================
+    /** 纯水 - 炼药锅的基础溶剂 */
     public static final DeferredItem<Item> PURE_WATER = registerPureWater("pure_water");
 
     // ==================== 仪式匕首 ====================
+    /** 仪式匕首 - 普通人也能注入灵性触发酿造的特殊武器 */
     public static final DeferredItem<Item> RITUAL_DAGGER =
             ITEMS.register("ritual_dagger", RitualDaggerItem::new);
 
-    // ==================== 神秘粉尘（仪式合成材料） ====================
+    // ==================== 神秘粉尘 ====================
+    /** 神秘粉尘 - 分离仪式消耗材料，右键仪式祭坛触发分离 */
     public static final DeferredItem<Item> MYSTIC_DUST =
             ITEMS.register("mystic_dust", () -> new Item(new Item.Properties()));
 
@@ -70,6 +75,7 @@ public class ModItems {
             ITEMS.register("citrine_pendulum", () -> new Item(new Item.Properties()));
 
     // ==================== 知识载体（神秘知识容器） ====================
+    /** 知识载体 - 与魔药主材组合可占卜出对应魔药配方纸 */
     public static final DeferredItem<Item> KNOWLEDGE_VESSEL =
             ITEMS.register("knowledge_vessel", () -> new Item(new Item.Properties()));
 
@@ -85,8 +91,13 @@ public class ModItems {
     // ==================== 途径物品数据表 ====================
     /** 途径数据定义：途径ID + 序列9~0英文名数组 + 序列9~0中文名数组 */
     public record PathwayDef(String pathwayId, String[] engNames, String[] zhNames) {
+        /** 各序列对应的灵性上限（索引 0 对应序列 9，索引 9 对应序列 0） */
         public static final int[] SPIRITUALITY = {50, 100, 200, 350, 500, 1000, 2000, 5000, 10000, 15000};
 
+        /**
+         * 注册该途径序列 9~0 的全部非凡特性与魔药
+         * （序列 0 为真神位阶，不注册非凡特性）
+         */
         void registerAll() {
             for (int seq = 9; seq >= 0; seq--) {
                 int idx = 9 - seq;

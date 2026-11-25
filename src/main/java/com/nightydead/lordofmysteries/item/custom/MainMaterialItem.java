@@ -16,10 +16,16 @@ import java.util.List;
  */
 public class MainMaterialItem extends Item {
 
+    /**
+     * @param customProperties 自定义物品属性
+     */
     public MainMaterialItem(Item.Properties customProperties) {
         super(customProperties);
     }
 
+    /**
+     * 使用主材默认属性构造
+     */
     public MainMaterialItem() {
         super(createDefaultProperties());
     }

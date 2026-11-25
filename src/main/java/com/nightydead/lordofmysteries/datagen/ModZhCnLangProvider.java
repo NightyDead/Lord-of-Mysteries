@@ -296,7 +296,10 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.madness.failed", "§4你的理智彻底崩溃，你成为了失控的牺牲品。");
         add("message.lordofmysteries.potion.consumed", "§d[神性共鸣] §f%s途径 · 序列 %d 的魔药在你体内激荡，从此你将踏足非凡！");
         add("message.lordofmysteries.characteristic.dropped", "§e[特性析出] §f你的非凡特性已经析出为一团聚合体...");
+        add("message.lordofmysteries.characteristic.transferred", "§e[非凡特性] §f失控者继承了你的非凡特性，击杀它后可取回。");
         add("message.lordofmysteries.characteristic.stack", "§6[同序列共鸣] §f你成功容纳了额外的序列 %d 特性，能力得到增强！");
+        add("entity.lordofmysteries.lost_control", "失控者");
+        add("entity.lordofmysteries.lost_control.named", "§4失控的 %s");
         add("entity.lordofmysteries.madness_zombie", "§4失控的 %s");
         add("message.lordofmysteries.ritual.checking", "§d[仪式检查] §f你正在试图容纳 %s途径 · 序列 %d 的神性，法则正在审核周围的环境...");
         add("message.lordofmysteries.ritual.failed.bizarro_sorcerer", "§c[仪式失败] §4你周围的\"观众\"（活体生物）数量仅有 %d/15 个！无法交织出足以欺骗规律的盛大戏剧，仪式未成立！");

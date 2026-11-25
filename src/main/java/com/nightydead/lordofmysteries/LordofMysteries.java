@@ -5,6 +5,7 @@ import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.entity.LavaOctopusEntity;
+import com.nightydead.lordofmysteries.entity.LostControlEntity;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.item.ModCreativeModeTabs;
 import com.nightydead.lordofmysteries.item.ModItems;
@@ -76,11 +77,12 @@ public class LordofMysteries {
         ModEntities.register(modEventBus);
         // 注册模组网络数据包（理智、灵性、消化度、途径同步）
         ModMessages.register(modEventBus);
+        // 注册模组战利品表修改器（方块额外掉落：玫瑰丛→人脸玫瑰、紫水晶簇→星水晶；结构宝箱→配方纸；实体额外掉落）
         ModLootModifiers.register(modEventBus);
         // 注册模组配方类型（魔药酿造配方）
         ModRecipes.register(modEventBus);
 
-        // 注册实体属性创建事件（拉瓦章鱼）
+        // 注册生物基础属性
         modEventBus.addListener(this::registerEntityAttributes);
         // 注册实体生成规则事件（拉瓦章鱼：IN_LAVA + 岩浆湖范围检测）
         modEventBus.addListener(this::registerSpawnPlacements);
@@ -138,6 +140,7 @@ public class LordofMysteries {
      * 为拉瓦章鱼设置基础属性（与原版荧光鱿鱼相同：最大生命值10）
      */
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(ModEntities.LOST_CONTROL.get(), LostControlEntity.createAttributes().build());
         event.put(ModEntities.LAVA_OCTOPUS.get(),
                 net.minecraft.world.entity.Mob.createMobAttributes()
                         .add(Attributes.MAX_HEALTH, 10.0D)

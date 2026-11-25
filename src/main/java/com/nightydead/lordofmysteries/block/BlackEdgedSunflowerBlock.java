@@ -14,13 +14,13 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /**
  * 黑边太阳花 - 小丑魔药辅材来源
  * <p>
  * 与原版向日葵一致的双格植物：下半格为茎叶，上半格为带黑边的花头。
  * 触碰时对生物施加状态效果（与原 HerbBlock 草药行为一致），并支持骨粉繁殖扩散。
- * 放置下半格后由 {@link DoublePlantBlock#onPlace} 自动补齐上半格。
  */
 public class BlackEdgedSunflowerBlock extends DoublePlantBlock implements BonemealableBlock {
 
@@ -70,26 +70,24 @@ public class BlackEdgedSunflowerBlock extends DoublePlantBlock implements Boneme
     }
 
     /**
-     * 骨粉繁殖：在植株周围 3×3 水平范围（含上下 1 格）内随机扩散 1~3 株同种草药
-     * 双格植物要求目标位置与上方一格均为空气且满足生存条件，
-     * 放置下半格后由 DoublePlantBlock 的 onPlace 自动补齐上半格
+     * 从植株根部向周围尝试扩散，在同层或低一格的空位放置整株植物。
      */
     @Override
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        BlockPos root = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        BlockState lowerState = defaultBlockState();
         int count = 1 + random.nextInt(3);
         for (int i = 0; i < count; i++) {
-            BlockPos target = pos.offset(
+            BlockPos target = root.offset(
                     random.nextInt(3) - 1,
                     random.nextInt(2) - 1,
                     random.nextInt(3) - 1
             );
-            if (target.equals(pos)
-                    || !level.getBlockState(target).isAir()
-                    || !level.getBlockState(target.above()).isAir()) {
-                continue;
-            }
-            if (defaultBlockState().canSurvive(level, target)) {
-                level.setBlock(target, defaultBlockState(), 3);
+            BlockPos upper = target.above();
+            if (!level.isOutsideBuildHeight(target) && !level.isOutsideBuildHeight(upper)
+                    && level.isEmptyBlock(target) && level.isEmptyBlock(upper)
+                    && lowerState.canSurvive(level, target)) {
+                DoublePlantBlock.placeAt(level, lowerState, target, UPDATE_CLIENTS);
             }
         }
     }

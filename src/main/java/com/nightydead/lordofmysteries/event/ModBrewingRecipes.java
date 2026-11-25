@@ -26,7 +26,9 @@ import java.util.List;
 @EventBusSubscriber(modid = LordofMysteries.MODID)
 public class ModBrewingRecipes {
 
+    /** JSON 解析器 */
     private static final Gson GSON = new Gson();
+    /** 配方 JSON 在 jar 内的资源路径 */
     private static final String RECIPES_PATH = "/data/lordofmysteries/lordofmysteries/brewing_recipes.json";
 
     /**

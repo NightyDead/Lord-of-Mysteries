@@ -24,13 +24,18 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public record C2SStructureDivinationPacket(ResourceLocation structureKey) implements CustomPacketPayload {
 
+    /** 数据包唯一标识 ID */
     public static final Type<C2SStructureDivinationPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "c2s_structure_divination"));
 
+    /** 单次占卜的基础灵性消耗 */
     private static final int SPIRITUALITY_COST = 20;
+    /** 基础搜索半径（方块） */
     private static final int SEARCH_RADIUS = 6000;
+    /** 占卜失败时损失的理智值 */
     private static final int SANITY_LOSS = 5;
 
+    /** 流式编解码器：仅包含目标结构 ID */
     public static final StreamCodec<FriendlyByteBuf, C2SStructureDivinationPacket> STREAM_CODEC =
             StreamCodec.composite(
                     ResourceLocation.STREAM_CODEC,
@@ -43,10 +48,17 @@ public record C2SStructureDivinationPacket(ResourceLocation structureKey) implem
         return TYPE;
     }
 
+    /**
+     * 注册数据包到网络通道（客户端 → 服务端方向）
+     */
     public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(TYPE, STREAM_CODEC, C2SStructureDivinationPacket::handle);
     }
 
+    /**
+     * 服务端接收处理：校验途径与灵性 -> 扣除灵性 -> 搜索最近结构 ->
+     * 命中则生成指引并增加消化度，未命中则损失理智。
+     */
     public static void handle(final C2SStructureDivinationPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;

@@ -29,9 +29,11 @@ public class Seq8Clown implements ISequence {
     private static final ResourceLocation ATTACK_MODIFIER_ID =
             ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "clown_attack");
 
+    /** 序列号：8 */
     @Override
     public int getSequenceNumber() { return 8; }
 
+    /** 本地化键：小丑序列名称 */
     @Override
     public String getTranslationKey() { return "sequence.lordofmysteries.fool.8"; }
 

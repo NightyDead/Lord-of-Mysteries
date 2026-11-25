@@ -22,10 +22,16 @@ import java.util.List;
  */
 public class ModPotionItem extends Item {
 
+    /**
+     * @param customProperties 自定义物品属性
+     */
     public ModPotionItem(Properties customProperties) {
         super(customProperties);
     }
 
+    /**
+     * 使用魔药默认属性构造
+     */
     public ModPotionItem() {
         this(createDefaultProperties());
     }

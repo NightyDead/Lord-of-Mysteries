@@ -36,6 +36,13 @@ public class ModVillagerTrades {
      */
     private record RecipeTradeListing(int sequence, int price, int maxUses, int xp) implements VillagerTrades.ItemListing {
 
+        /**
+         * 生成一次交易报价：从已加载配方中筛选目标序列并随机选取一张
+         *
+         * @param entity 发起交易的实体
+         * @param random 随机源
+         * @return 交易报价；该序列暂无配方时返回 null（不显示此交易）
+         */
         @Override
         public @Nullable MerchantOffer getOffer(Entity entity, RandomSource random) {
             // 从注册表筛选该序列的所有已加载配方（可能包含多个途径）
@@ -47,7 +54,6 @@ public class ModVillagerTrades {
                 return null;
             }
 
-            // 随机选取一张该序列的配方纸
             String key = keys.get(random.nextInt(keys.size()));
             PotionRecipeData data = PotionRecipeRegistry.get(key.split(":")[0], sequence);
             if (data == null) {

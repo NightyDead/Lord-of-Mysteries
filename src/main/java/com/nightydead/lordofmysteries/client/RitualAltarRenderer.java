@@ -19,9 +19,16 @@ import java.util.List;
  */
 public class RitualAltarRenderer implements BlockEntityRenderer<RitualAltarBlockEntity> {
 
+    /**
+     * @param context 渲染器上下文（祭坛渲染无需额外模型资源）
+     */
     public RitualAltarRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    /**
+     * 渲染祭坛内所有悬浮物品
+     * 单物品时居中悬浮，多物品时按环形均匀分布并整体公转。
+     */
     @Override
     public void render(RitualAltarBlockEntity blockEntity, float partialTick,
                        PoseStack poseStack, MultiBufferSource bufferSource,

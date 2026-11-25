@@ -25,9 +25,13 @@ import java.util.stream.Collectors;
  */
 public class BiomeDivinationScreen extends Screen {
 
+    /** 列表区域顶部 Y 坐标 */
     private static final int LIST_TOP = 45;
+    /** 列表区域底部距窗口底边的距离 */
     private static final int LIST_BOTTOM_OFFSET = 30;
+    /** 每个群系条目的行高 */
     private static final int ENTRY_HEIGHT = 22;
+    /** 滚动条宽度 */
     private static final int SCROLL_BAR_WIDTH = 6;
 
     /** 所有已注册群系的缓存列表 */
@@ -43,6 +47,7 @@ public class BiomeDivinationScreen extends Screen {
     /** 是否正在拖动滚动条 */
     private boolean isScrolling = false;
 
+    /** 构造界面：构建群系列表并初始化过滤结果 */
     public BiomeDivinationScreen() {
         super(Component.translatable("screen.lordofmysteries.biome_divination"));
         this.allBiomes = buildBiomeList();
@@ -96,6 +101,7 @@ public class BiomeDivinationScreen extends Screen {
         this.setInitialFocus(this.searchBox);
     }
 
+    /** 搜索框内容变化时按名称/ID/标签过滤列表并重置选中与滚动 */
     private void onSearchChanged(String text) {
         String query = text.toLowerCase(Locale.ROOT).trim();
         if (query.isEmpty()) {
@@ -111,6 +117,7 @@ public class BiomeDivinationScreen extends Screen {
 
     // ==================== 输入处理 ====================
 
+    /** 键盘处理：Esc 关闭，回车确认，上下方向键移动选中项 */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -138,6 +145,7 @@ public class BiomeDivinationScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** 鼠标点击：左键点击滚动条开始拖动，点击列表条目直接确认 */
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -160,6 +168,7 @@ public class BiomeDivinationScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** 鼠标松开时结束滚动条拖动 */
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -168,6 +177,7 @@ public class BiomeDivinationScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
+    /** 拖动滚动条时根据鼠标 Y 坐标更新滚动位置 */
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (isScrolling) {
@@ -177,6 +187,7 @@ public class BiomeDivinationScreen extends Screen {
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
+    /** 滚轮滚动列表，按条目高度步进并限幅 */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         scrollOffset = Math.clamp(scrollOffset - (int) scrollY * ENTRY_HEIGHT,
@@ -186,6 +197,7 @@ public class BiomeDivinationScreen extends Screen {
 
     // ==================== 渲染 ====================
 
+    /** 主渲染：绘制标题、列表背景、群系列表、底部提示与计数 */
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -211,6 +223,7 @@ public class BiomeDivinationScreen extends Screen {
         graphics.drawString(font, count, width / 2 + 152, height - 20, 0xFF666666);
     }
 
+    /** 绘制可见范围内的群系条目（选中/悬停高亮）与右侧滚动条 */
     private void renderBiomeList(GuiGraphics graphics, int mouseX, int mouseY, int listLeft, int listBottom) {
         int listHeight = getListHeight();
         int maxScroll = Math.max(0, filteredBiomes.size() * ENTRY_HEIGHT - listHeight);
@@ -258,10 +271,12 @@ public class BiomeDivinationScreen extends Screen {
 
     // ==================== 滚动辅助 ====================
 
+    /** 列表可视区域高度 */
     private int getListHeight() {
         return height - LIST_BOTTOM_OFFSET - LIST_TOP;
     }
 
+    /** 根据鼠标坐标换算列表条目索引；不在列表区域内返回 -1 */
     private int getEntryAt(double mouseX, double mouseY) {
         int listLeft = width / 2 - 150;
         int listBottom = height - LIST_BOTTOM_OFFSET;
@@ -273,6 +288,7 @@ public class BiomeDivinationScreen extends Screen {
         return (index >= 0 && index < filteredBiomes.size()) ? index : -1;
     }
 
+    /** 调整滚动位置使指定索引的条目完整可见 */
     private void ensureVisible(int index) {
         int y = index * ENTRY_HEIGHT;
         int listHeight = getListHeight();
@@ -283,6 +299,7 @@ public class BiomeDivinationScreen extends Screen {
         }
     }
 
+    /** 将鼠标 Y 坐标按轨道比例换算为滚动偏移 */
     private void updateScrollFromMouse(double mouseY) {
         int trackTop = LIST_TOP;
         int trackBottom = height - LIST_BOTTOM_OFFSET;
@@ -296,6 +313,7 @@ public class BiomeDivinationScreen extends Screen {
 
     // ==================== 确认选择 ====================
 
+    /** 确认当前选中条目：发送群系占卜请求并关闭界面 */
     private void confirmSelection() {
         if (selectedIndex >= 0 && selectedIndex < filteredBiomes.size()) {
             BiomeEntry entry = filteredBiomes.get(selectedIndex);
@@ -304,6 +322,7 @@ public class BiomeDivinationScreen extends Screen {
         onClose();
     }
 
+    /** 打开界面时不暂停游戏 */
     @Override
     public boolean isPauseScreen() {
         return false;

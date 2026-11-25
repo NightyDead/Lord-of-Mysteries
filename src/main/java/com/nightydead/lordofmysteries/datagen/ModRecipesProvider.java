@@ -36,7 +36,8 @@ public class ModRecipesProvider extends RecipeProvider implements IConditionBuil
 
     /**
      * 注册所有合成配方
-     * 当前包含草药分解为对应材料的无形状配方和纯水烧制配方
+     * 当前包含：草药分解为材料的无形状配方、纯水烧制配方，
+     * 以及仪式匕首 / 炼药锅 / 神秘粉尘 / 知识载体 / 黄水晶灵摆 / 仪式祭坛配方
      *
      * @param recipeOutput 配方输出接口，用于保存生成的配方
      */
@@ -66,7 +67,7 @@ public class ModRecipesProvider extends RecipeProvider implements IConditionBuil
                 .unlockedBy("has_golden_cloak_grass", has(ModBlocks.GOLDEN_CLOAK_GRASS.get()))
                 .save(recipeOutput, "lordofmysteries:golden_cloak_grass_powder_from_herb");
 
-        // 水瓶 → 纯水（熔炉烧制，200 tick）
+        // 任意药水（Items.POTION，含水瓶）→ 纯水（熔炉烧制，200 tick）
         SimpleCookingRecipeBuilder.smelting(
                         Ingredient.of(Items.POTION),
                         RecipeCategory.MISC,
@@ -76,7 +77,7 @@ public class ModRecipesProvider extends RecipeProvider implements IConditionBuil
                 .unlockedBy("has_water_bottle", has(Items.POTION))
                 .save(recipeOutput, "lordofmysteries:pure_water_from_smelting");
 
-        // 水瓶 → 纯水（烟熏炉烧制，100 tick）
+        // 任意药水（Items.POTION，含水瓶）→ 纯水（烟熏炉烧制，100 tick）
         SimpleCookingRecipeBuilder.smoking(
                         Ingredient.of(Items.POTION),
                         RecipeCategory.MISC,

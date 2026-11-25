@@ -22,6 +22,7 @@ public class LearnedRecipesData {
                     data -> new ArrayList<>(data.getAll())
             );
 
+    /** 已学习配方集合，元素格式 "pathway:sequence" */
     private final Set<String> learned = new HashSet<>();
 
     /** 检查是否已学习指定途径序列的配方 */

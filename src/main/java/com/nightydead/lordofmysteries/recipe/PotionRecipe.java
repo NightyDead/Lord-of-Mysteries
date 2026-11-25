@@ -87,10 +87,16 @@ public class PotionRecipe implements Recipe<SingleRecipeInput> {
     /** 获取配方对应的序列号 */
     public int getSequence() { return sequence; }
 
+    /** 魔药配方不走原版合成台匹配逻辑（由炼药锅自行校验），恒返回 false */
     @Override public boolean matches(@NotNull SingleRecipeInput input, @NotNull Level level) { return false; }
+    /** 原版合成台无产物（魔药由炼药锅产出），返回空物品栈 */
     @Override public @NotNull ItemStack assemble(@NotNull SingleRecipeInput input, @NotNull HolderLookup.Provider registries) { return ItemStack.EMPTY; }
+    /** 任意尺寸均可合成（占位实现） */
     @Override public boolean canCraftInDimensions(int width, int height) { return true; }
+    /** 原版合成台无展示产物，返回空物品栈 */
     @Override public @NotNull ItemStack getResultItem(@NotNull HolderLookup.Provider registries) { return ItemStack.EMPTY; }
+    /** 返回本配方的序列化器 */
     @Override public @NotNull RecipeSerializer<?> getSerializer() { return SERIALIZER; }
+    /** 返回本配方的类型（potion_brewing） */
     @Override public @NotNull RecipeType<?> getType() { return ModRecipes.POTION_BREWING_TYPE.get(); }
 }

@@ -48,7 +48,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.NEEDS_DIAMOND_TOOL)
                 .add(ModBlocks.RITUAL_ALTAR.get());
 
-        // 添加各种神秘学草药到小花标签，允许它们种植在泥土、草方块上
+        // 注册到原版小花标签（供蜜蜂授粉等花朵判定识别）；能否种植在泥土/草方块由 HerbBlock 继承的 FlowerBlock 生存规则决定
         tag(BlockTags.SMALL_FLOWERS)
                 .add(ModBlocks.NIGHT_PERFUME_HERB.get())
                 .add(ModBlocks.GOLD_MINT_HERB.get())

@@ -49,6 +49,13 @@ public class ChestLootModifier extends LootModifier {
         this.chance = chance;
     }
 
+    /**
+     * 应用掉落逻辑：概率抽取一个已加载的魔药配方并注入箱子战利品
+     *
+     * @param generatedLoot 原版已生成的战利品列表
+     * @param context       战利品上下文
+     * @return 追加配方纸后的战利品列表
+     */
     @Override
     protected @NotNull ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
         // 检查是否有可用配方
@@ -75,6 +82,7 @@ public class ChestLootModifier extends LootModifier {
         return generatedLoot;
     }
 
+    /** 返回该修饰器的注册序列化器 */
     @Override
     public @NotNull MapCodec<? extends IGlobalLootModifier> codec() {
         return CODEC.get();

@@ -19,9 +19,17 @@ import java.util.List;
  */
 public class AlchemyCauldronRenderer implements BlockEntityRenderer<AlchemyCauldronBlockEntity> {
 
+    /**
+     * @param context 渲染器上下文（炼药锅渲染无需额外模型资源）
+     */
     public AlchemyCauldronRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    /**
+     * 渲染锅内所有悬浮物品
+     * 酿造完成后不显示悬浮物品（由液体颜色表现结果）；
+     * 单物品时居中悬浮，多物品时按环形均匀分布。
+     */
     @Override
     public void render(AlchemyCauldronBlockEntity blockEntity, float partialTick,
                        PoseStack poseStack, MultiBufferSource bufferSource,
@@ -30,7 +38,6 @@ public class AlchemyCauldronRenderer implements BlockEntityRenderer<AlchemyCauld
         List<ItemStack> items = blockEntity.getItems();
         if (items.isEmpty()) return;
 
-        // 酿造完成（成功/失败）后不再显示悬浮物品，液体已代替视觉效果
         if (blockEntity.isBrewed()) return;
 
         ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();

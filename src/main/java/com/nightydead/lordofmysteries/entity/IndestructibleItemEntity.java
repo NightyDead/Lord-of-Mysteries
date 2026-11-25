@@ -22,7 +22,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public class IndestructibleItemEntity extends ItemEntity {
 
+    /** 岩浆中漂浮的浸没深度（流体高度阈值） */
     private static final double LAVA_FLOAT_DEPTH = 0.12;
+    /** 岩浆中最大上浮速度 */
     private static final double MAX_LAVA_RISE_SPEED = 0.12;
 
     /** 是否正在进行维度转移的标志位，防止重复触发 */
@@ -65,6 +67,10 @@ public class IndestructibleItemEntity extends ItemEntity {
         this.setUnlimitedLifetime();
     }
 
+    /**
+     * 设置携带物品
+     * 除魔药以外的物品（特性/主材）设为无敌；魔药则保留可受伤以支持碎裂机制。
+     */
     @Override
     public void setItem(ItemStack stack) {
         super.setItem(stack);
@@ -117,11 +123,24 @@ public class IndestructibleItemEntity extends ItemEntity {
         }
     }
 
+    /**
+     * 仅非魔药物品（特性/主材）免疫火焰伤害；
+     * 魔药不免疫，以便火焰/岩浆伤害触发碎裂析出特性
+     */
     @Override
     public boolean fireImmune() {
         return !(this.getItem().getItem() instanceof ModPotionItem) || super.fireImmune();
     }
 
+    /**
+     * 受伤处理
+     * 特性/主材：仅允许“掉出世界”伤害（用于触发虚空打捞，悬浮在出生点上方时不响应），其余伤害全部免疫；
+     * 魔药：来自创造模式玩家的伤害直接销毁；其他伤害触发魔药碎裂逻辑后销毁实体。
+     *
+     * @param damageSource 伤害来源
+     * @param damage       伤害数值
+     * @return 是否成功造成伤害
+     */
     @Override
     public boolean hurt(@NotNull DamageSource damageSource, float damage) {
         if (!(this.getItem().getItem() instanceof ModPotionItem potion)) {
@@ -140,6 +159,10 @@ public class IndestructibleItemEntity extends ItemEntity {
         return true;
     }
 
+    /**
+     * 同步数据更新钩子
+     * 若物品处于悬浮状态且位于主世界出生点，立即锁定其物理状态。
+     */
     @Override
     public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
@@ -148,6 +171,12 @@ public class IndestructibleItemEntity extends ItemEntity {
         }
     }
 
+    /**
+     * 每刻更新
+     * 1. 悬浮物品离开出生点则取消悬浮，否则锁定物理状态；
+     * 2. 接近岩浆表面时减慢上浮，使物品漂浮在液面附近；
+     * 3. 定期刷新无限生命周期，保证实体永不自然消失。
+     */
     @Override
     public void tick() {
         if (this.isAbsoluteHovering()) {
@@ -158,7 +187,6 @@ public class IndestructibleItemEntity extends ItemEntity {
             }
         }
 
-        // 接近岩浆表面时减慢上浮，让物品在液面附近漂浮。
         double lavaDepth = this.getFluidTypeHeight(NeoForgeMod.LAVA_TYPE.value());
         if (lavaDepth > LAVA_FLOAT_DEPTH) {
             Vec3 motion = this.getDeltaMovement();
@@ -175,7 +203,7 @@ public class IndestructibleItemEntity extends ItemEntity {
         }
 
         if (!this.level().isClientSide() && this.tickCount % 20 == 0) {
-            this.setUnlimitedLifetime(); // 定期保活不灭
+            this.setUnlimitedLifetime();
         }
     }
 
@@ -200,6 +228,11 @@ public class IndestructibleItemEntity extends ItemEntity {
                 && Math.abs(this.getZ() - (spawnPos.getZ() + 0.5)) < 2.0;
     }
 
+    /**
+     * 虚空打捞逻辑
+     * 实体跌落到世界底部以下时，将其传送到主世界出生点上方并永久悬浮展示；
+     * 若当前不在主世界，则先执行跨维度转移。
+     */
     @Override
     public void checkBelowWorld() {
         if (this.isTransferringDimension || this.getY() >= (double)(this.level().getMinBuildHeight() - 20)) return;

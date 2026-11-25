@@ -25,6 +25,7 @@ public record PotionRecipeData(
         List<String> auxiliaryMaterials,
         String acquisition
 ) {
+    /** JSON/NBT 编解码器（数据包加载与组件持久化共用） */
     public static final Codec<PotionRecipeData> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     Codec.STRING.fieldOf("pathway").forGetter(PotionRecipeData::pathway),
@@ -35,6 +36,7 @@ public record PotionRecipeData(
             ).apply(instance, PotionRecipeData::new)
     );
 
+    /** 网络流编解码器（数据组件同步用） */
     public static final StreamCodec<ByteBuf, PotionRecipeData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, PotionRecipeData::pathway,
             ByteBufCodecs.VAR_INT, PotionRecipeData::sequence,

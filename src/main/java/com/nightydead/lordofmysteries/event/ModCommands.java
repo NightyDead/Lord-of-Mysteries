@@ -43,6 +43,11 @@ public class ModCommands {
                 return builder.buildFuture();
             };
 
+    /**
+     * 注册全部 /lom 指令树（含 set / clear / info 三个子命令）
+     *
+     * @param event 指令注册事件
+     */
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();

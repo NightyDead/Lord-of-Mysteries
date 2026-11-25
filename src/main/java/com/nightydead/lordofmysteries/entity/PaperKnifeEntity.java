@@ -30,10 +30,23 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
     /** 命中伤害 */
     private static final float DAMAGE = 5.0F;
 
+    /**
+     * 反序列化构造器
+     *
+     * @param type  实体类型
+     * @param level 所在世界
+     */
     public PaperKnifeEntity(EntityType<? extends PaperKnifeEntity> type, Level level) {
         super(type, level);
     }
 
+    /**
+     * 由发射者创建纸刀（仅绑定发射者，初速度由调用方 shootFromRotation 设置）
+     *
+     * @param type    实体类型
+     * @param shooter 发射者
+     * @param level   所在世界
+     */
     public PaperKnifeEntity(EntityType<? extends PaperKnifeEntity> type, LivingEntity shooter, Level level) {
         super(type, shooter, level);
     }

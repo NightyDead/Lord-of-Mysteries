@@ -52,7 +52,8 @@ public class ModBlockLootTablesProvider extends BlockLootSubProvider {
 
     /**
      * 注册所有方块的战利品表
-     * 当前所有方块均使用 dropSelf 策略（破坏后直接掉落自身）
+     * 除黑边太阳花（仅下半格掉落自身）与黄水晶簇（碎片 + 时运/精准采集分支）使用自定义表外，
+     * 其余方块均使用 dropSelf 策略（破坏后直接掉落自身）
      */
     @Override
     protected void generate() {
