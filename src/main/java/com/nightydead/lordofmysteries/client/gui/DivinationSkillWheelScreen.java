@@ -1,8 +1,14 @@
 package com.nightydead.lordofmysteries.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nightydead.lordofmysteries.client.ClientDataCache;
+import com.nightydead.lordofmysteries.client.ModKeyMappings;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.network.C2SDivinationPacket;
@@ -17,51 +23,60 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 技能轮盘 Screen —— 按住 X 键弹出的径向选择菜单，C 键使用选中技能
- * <p>
- * <b>扇区角度系统</b>：0° 为屏幕右侧，顺时针递增。
- * 扇区 i 覆盖 [i·2π/N, (i+1)·2π/N)，此设计使得 N=2 时天然产生水平分割线（上半=扇区1，下半=扇区0）。
- * <p>
- * <b>交互规则</b>：
- * <ul>
- *   <li>鼠标位于任意方向（不限轮盘范围）→ 按方向选中对应扇区，中心显示技能名</li>
- *   <li>松开 X 键 → 关闭轮盘并记住当前选中（不执行），右下角 HUD 常驻显示</li>
- *   <li>按 C 键或松开鼠标左键 → 执行选中技能并关闭</li>
- *   <li>ESC → 取消关闭，不触发技能</li>
- * </ul>
- */
+/** 按住轮盘键选择技能。松开保存选择，使用键或左键施放，Esc 取消。 */
 public class DivinationSkillWheelScreen extends Screen {
 
-    private static final int OUTER_RADIUS = 55;
-    private static final int INNER_RADIUS = 14;
-    private static final int ARC_SEGMENTS = 32;
+    private static final double FULL_TURN = 2 * Math.PI;
+    private static final int MAX_RADIUS = 68;
+    private static final int PANEL = 0xF5181421;
+    private static final int GOLD = 0xFFD9B66B;
+    private static final int MUTED = 0xFFAA9FB8;
+    private static final int TEXT = 0xFFE9DFD5;
 
     private final List<SkillEntry> skills;
     private int selectedSector = -1;
     private int centerX;
     private int centerY;
+    private int outerRadius;
+    private int innerRadius;
+    private List<FormattedCharSequence> controls = List.of();
 
     public DivinationSkillWheelScreen(List<SkillEntry> skills) {
-        super(Component.empty());
-        this.skills = skills;
-        // 默认选中上次使用的技能（若仍可用），实现"X 打开即可直接按 C 使用"
+        super(Component.translatable("skill.lordofmysteries.wheel.title"));
+        this.skills = List.copyOf(skills);
+        if (skills.size() == 1) {
+            selectedSector = 0;
+        }
         String last = ClientDataCache.getSelectedSkillId();
-        if (last != null) {
-            for (int i = 0; i < skills.size(); i++) {
-                if (skills.get(i).id().equals(last)) {
-                    this.selectedSector = i;
-                    break;
-                }
+        for (int i = 0; i < skills.size(); i++) {
+            if (skills.get(i).id().equals(last)) {
+                selectedSector = i;
+                break;
             }
         }
+    }
+
+    @Override
+    protected void init() {
+        controls = skills.isEmpty() ? List.of() : controlLines();
+        int bottomSpace = controls.isEmpty() ? 12 : controls.size() * font.lineHeight + 24;
+        int topSpace = 26;
+        int wheelHeight = Math.max(2, height - topSpace - bottomSpace);
+        centerX = width / 2;
+        centerY = topSpace + wheelHeight / 2;
+        outerRadius = Math.max(1, Math.min(skills.isEmpty() ? 46 : MAX_RADIUS,
+                Math.min((width - 16) / 2, wheelHeight / 2)));
+        innerRadius = Math.max(1, Math.round(outerRadius * 0.43F));
     }
 
     @Override
@@ -69,14 +84,16 @@ public class DivinationSkillWheelScreen extends Screen {
         return false;
     }
 
-    // ==================== 输入 ====================
-
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // 按 C：执行当前选中的技能并关闭轮盘
-        // 轮盘打开期间键盘事件由 Screen 接管（KeyMapping 不计数），
-        // 与 ModKeyMappings 中 C 键的 consumeClick 检测天然互斥，不会重复触发
-        if (keyCode == GLFW.GLFW_KEY_C) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        InputConstants.Key input = InputConstants.getKey(keyCode, scanCode);
+        if (ModKeyMappings.SKILL_WHEEL_KEY.isActiveAndMatches(input)) {
+            return true;
+        }
+        if (ModKeyMappings.USE_SKILL_KEY.isActiveAndMatches(input)) {
             executeAndClose();
             return true;
         }
@@ -85,12 +102,8 @@ public class DivinationSkillWheelScreen extends Screen {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        // 松开 X：关闭轮盘并记住选中（不执行），由 C 键或下次打开时使用
-        if (keyCode == GLFW.GLFW_KEY_X) {
-            onClose();
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (ModKeyMappings.SKILL_WHEEL_KEY.matches(keyCode, scanCode)) {
+            saveSelection();
             onClose();
             return true;
         }
@@ -98,122 +111,175 @@ public class DivinationSkillWheelScreen extends Screen {
     }
 
     @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        selectSector(mouseX, mouseY);
+    }
+
+    @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (ModKeyMappings.SKILL_WHEEL_KEY.matchesMouse(button)) {
+            selectSector(mouseX, mouseY);
+            saveSelection();
+            onClose();
+            return true;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                || ModKeyMappings.USE_SKILL_KEY.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(button))) {
+            selectSector(mouseX, mouseY);
             executeAndClose();
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    // ==================== 渲染 ====================
-
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        centerX = width / 2;
-        centerY = height / 2;
-        // 方向选中不限于轮盘范围：鼠标在中心内圆之外任意位置均按方向选中；
-        // 鼠标落回中心区域时保留当前选中，避免误清除上次选择
-        int detected = detectSector(mouseX, mouseY);
-        if (detected >= 0) {
-            selectedSector = detected;
-        }
-
-        // 全屏半透明遮罩
-        graphics.fill(0, 0, width, height, 0x44000000);
-
-        if (skills.isEmpty()) {
-            renderEmptyWheel(graphics);
-        } else {
-            renderWheel(graphics);
-            renderCenterLabel(graphics);
-        }
+        selectSector(mouseX, mouseY);
+        graphics.fill(0, 0, width, height, 0x770D0A13);
+        graphics.drawCenteredString(font, title, centerX, centerY - outerRadius - 17, GOLD);
+        renderDial(graphics);
+        renderSkillIcons(graphics);
+        renderCenter(graphics);
+        renderControls(graphics);
     }
 
-    // ==================== 扇区检测 ====================
-
-    private int detectSector(int mx, int my) {
-        double dx = mx - centerX;
-        double dy = my - centerY;
-        double dist = Math.sqrt(dx * dx + dy * dy);
-        // 仅内圆内不选中；外圈不限范围，鼠标在任何方向都能选中对应扇区
-        if (dist < INNER_RADIUS) return -1;
-
-        // 0°=右，顺时针。N=2 时：扇区0=下半, 扇区1=上半
-        double raw = Math.atan2(dy, dx);
-        double norm = (raw + 2 * Math.PI) % (2 * Math.PI);
-        return (int) (norm * skills.size() / (2 * Math.PI));
-    }
-
-    // ==================== 空轮盘 ====================
-
-    private void renderEmptyWheel(GuiGraphics g) {
-        drawFilledCircle(centerX, centerY, OUTER_RADIUS, 0x88000000);
-        drawCircleOutline(centerX, centerY, OUTER_RADIUS, 0xFF555555);
-        drawCircleOutline(centerX, centerY, INNER_RADIUS, 0xFF444444);
-
-        Component hint = Component.translatable("skill.lordofmysteries.wheel.mortal_hint");
-        int tw = font.width(hint);
-        g.drawString(font, hint, centerX - tw / 2, centerY - font.lineHeight / 2, 0xFF888888, true);
-    }
-
-    // ==================== 有技能轮盘 ====================
-
-    private void renderWheel(GuiGraphics g) {
-        int n = skills.size();
-
-        for (int i = 0; i < n; i++) {
-            double sa = i * 2 * Math.PI / n;
-            double ea = (i + 1) * 2 * Math.PI / n;
-            boolean active = (i == selectedSector);
-            int fill = active
-                    ? brighten(skills.get(i).color(), 0.30F)
-                    : dim(skills.get(i).color(), 0.22F);
-
-            drawPieSector(centerX, centerY, OUTER_RADIUS, sa, ea, fill);
-
-            // 分界线（从内圆边缘到外缘）
-            double ir = INNER_RADIUS + 1;
-            drawLine(
-                    centerX + Math.cos(sa) * ir, centerY + Math.sin(sa) * ir,
-                    centerX + Math.cos(sa) * OUTER_RADIUS, centerY + Math.sin(sa) * OUTER_RADIUS,
-                    0xAA000000);
+    private void selectSector(double mouseX, double mouseY) {
+        double dx = mouseX - centerX;
+        double dy = mouseY - centerY;
+        if (skills.isEmpty() || dx * dx + dy * dy < innerRadius * innerRadius) {
+            return;
         }
+        // 从右侧顺时针编号。两个技能时，第一个在下半环，第二个在上半环。
+        double angle = (Math.atan2(dy, dx) + FULL_TURN) % FULL_TURN;
+        selectedSector = Math.min(skills.size() - 1, (int) (angle * skills.size() / FULL_TURN));
+    }
 
-        drawCircleOutline(centerX, centerY, OUTER_RADIUS, 0xDD000000);
-        drawFilledCircle(centerX, centerY, INNER_RADIUS, 0xFF1A1A2E);
-        drawCircleOutline(centerX, centerY, INNER_RADIUS, 0xFF444466);
+    private void renderDial(GuiGraphics graphics) {
+        graphics.flush();
+        Matrix4f pose = graphics.pose().last().pose();
+        BufferBuilder mesh = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        addArc(mesh, pose, 0, outerRadius + 3, 0, FULL_TURN, 0xD00D0913);
+        addArc(mesh, pose, 0, outerRadius, 0, FULL_TURN, PANEL);
+        addArc(mesh, pose, outerRadius - 1, outerRadius, 0, FULL_TURN, 0xFF69533E);
+        if (!skills.isEmpty()) {
+            double sectorAngle = FULL_TURN / skills.size();
+            double gap = skills.size() > 1 ? 0.026 : 0;
+            addArc(mesh, pose, innerRadius, innerRadius + 1, 0, FULL_TURN, 0xFF544655);
+            for (int index = 0; index < skills.size(); index++) {
+                double start = index * sectorAngle + gap;
+                double end = (index + 1) * sectorAngle - gap;
+                boolean selected = index == selectedSector;
+                addArc(mesh, pose, innerRadius + 2, outerRadius - 3, start, end,
+                        selected ? 0xFF48364A : 0xFF272031);
+                if (selected) {
+                    addArc(mesh, pose, outerRadius - 4, outerRadius - 2, start, end, GOLD);
+                }
+            }
+        }
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        BufferUploader.drawWithShader(mesh.buildOrThrow());
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+    }
 
-        // 技能名称
-        for (int i = 0; i < n; i++) {
-            double mid = (i + 0.5) * 2 * Math.PI / n;
-            double lr = OUTER_RADIUS * 0.58;
-            int lx = centerX + (int) (Math.cos(mid) * lr);
-            int ly = centerY + (int) (Math.sin(mid) * lr);
-            Component name = skills.get(i).name();
-            int c = (i == selectedSector) ? 0xFFFFFFFF : 0xFFDDDDDD;
-            g.drawString(font, name, lx - font.width(name) / 2, ly - font.lineHeight / 2, c, true);
+    private void renderSkillIcons(GuiGraphics graphics) {
+        double radius = (outerRadius + innerRadius) / 2.0;
+        int halfSlot = Math.clamp((outerRadius - innerRadius - 3) / 2, 3, 11);
+        float iconScale = Math.min(1, (halfSlot * 2 - 4) / 16.0F);
+        for (int index = 0; index < skills.size(); index++) {
+            double angle = skills.size() == 1 ? -Math.PI / 2 : (index + 0.5) * FULL_TURN / skills.size();
+            int x = centerX + (int) Math.round(Math.cos(angle) * radius);
+            int y = centerY + (int) Math.round(Math.sin(angle) * radius);
+            int color = index == selectedSector ? GOLD : 0xFF5A4C60;
+            graphics.fill(x - halfSlot, y - halfSlot, x + halfSlot, y + halfSlot, color);
+            graphics.fill(x - halfSlot + 1, y - halfSlot + 1, x + halfSlot - 1, y + halfSlot - 1, PANEL);
+            var pose = graphics.pose();
+            pose.pushPose();
+            pose.translate(x, y, 0);
+            pose.scale(iconScale, iconScale, 1);
+            graphics.renderFakeItem(skills.get(index).icon().get(), -8, -8);
+            pose.popPose();
         }
     }
 
-    private void renderCenterLabel(GuiGraphics g) {
-        if (selectedSector >= 0 && selectedSector < skills.size()) {
-            Component name = skills.get(selectedSector).name();
-            int tw = font.width(name);
-            g.drawString(font, name, centerX - tw / 2, centerY - font.lineHeight / 2, 0xFFFFFFFF, true);
+    private void renderCenter(GuiGraphics graphics) {
+        Component label = hasSelection() ? skills.get(selectedSector).name() : Component.translatable(skills.isEmpty()
+                ? "skill.lordofmysteries.wheel.mortal_hint" : "skill.lordofmysteries.wheel.choose");
+        int labelWidth = skills.isEmpty() ? outerRadius * 2 - 12 : innerRadius * 2 - 8;
+        var lines = font.split(label, Math.max(18, labelWidth));
+        int y = centerY - lines.size() * font.lineHeight / 2;
+        for (FormattedCharSequence line : lines) {
+            graphics.drawCenteredString(font, line, centerX, y, hasSelection() ? TEXT : MUTED);
+            y += font.lineHeight;
         }
     }
 
-    // ==================== 执行 ====================
+    private List<FormattedCharSequence> controlLines() {
+        int maxWidth = Math.max(20, width - 30);
+        Component save = Component.translatable("skill.lordofmysteries.wheel.save",
+                ModKeyMappings.SKILL_WHEEL_KEY.getTranslatedKeyMessage());
+        var wheelBinding = ModKeyMappings.SKILL_WHEEL_KEY;
+        var useBinding = ModKeyMappings.USE_SKILL_KEY;
+        boolean sameBinding = wheelBinding.getKey().equals(useBinding.getKey())
+                && wheelBinding.getKeyModifier() == useBinding.getKeyModifier();
+        Component castKey = !useBinding.isUnbound() && !sameBinding ? useBinding.getTranslatedKeyMessage() : null;
+        boolean acceptsLeftClick = !wheelBinding.matchesMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        if (acceptsLeftClick && (castKey == null || !useBinding.matchesMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT))) {
+            Component leftClick = Component.translatable("key.mouse.left");
+            castKey = castKey == null ? leftClick : castKey.copy().append(" / ").append(leftClick);
+        }
+        if (castKey == null) {
+            return font.split(save, maxWidth);
+        }
+        Component cast = Component.translatable("skill.lordofmysteries.wheel.cast", castKey);
+        Component both = save.copy().append("   ·   ").append(cast);
+        if (font.width(both) <= maxWidth) {
+            return font.split(both, maxWidth);
+        }
+        var lines = new ArrayList<>(font.split(save, maxWidth));
+        lines.addAll(font.split(cast, maxWidth));
+        return lines;
+    }
 
-    /**
-     * 执行当前选中的技能并关闭轮盘（关闭时自动记住选中状态，供右下角 HUD 常驻显示）
-     */
+    private void renderControls(GuiGraphics graphics) {
+        if (controls.isEmpty()) {
+            return;
+        }
+        int halfWidth = 0;
+        for (FormattedCharSequence line : controls) {
+            halfWidth = Math.max(halfWidth, (font.width(line) + 1) / 2);
+        }
+        int top = centerY + outerRadius + 10;
+        int bottom = top + controls.size() * font.lineHeight + 8;
+        graphics.fill(centerX - halfWidth - 9, top, centerX + halfWidth + 9, bottom, PANEL);
+        graphics.fill(centerX - halfWidth - 9, top, centerX + halfWidth + 9, top + 1, 0xFF69533E);
+        int y = top + 5;
+        for (FormattedCharSequence line : controls) {
+            graphics.drawCenteredString(font, line, centerX, y, TEXT);
+            y += font.lineHeight;
+        }
+    }
+
+    private boolean hasSelection() {
+        return selectedSector >= 0 && selectedSector < skills.size();
+    }
+
+    private void saveSelection() {
+        if (hasSelection()) {
+            ClientDataCache.setSelectedSkillId(skills.get(selectedSector).id());
+        }
+    }
+
     private void executeAndClose() {
-        if (selectedSector >= 0 && selectedSector < skills.size()) {
-            executeSkill(skills.get(selectedSector));
-        }
+        saveSelection();
+        SkillEntry skill = hasSelection() ? ClientDataCache.getAvailableSelectedSkill() : null;
         onClose();
+        if (skill != null) {
+            executeSkill(skill);
+        }
     }
 
     /**
@@ -259,18 +325,6 @@ public class DivinationSkillWheelScreen extends Screen {
             return true;
         }
         return false;
-    }
-
-    /**
-     * 关闭轮盘时把当前选中技能保存到客户端缓存，供右下角 HUD 常驻显示
-     * 群系/结构占卜通过 setScreen 切换界面时同样会经由 removed() 触发本方法
-     */
-    @Override
-    public void onClose() {
-        if (selectedSector >= 0 && selectedSector < skills.size()) {
-            ClientDataCache.setSelectedSkillId(skills.get(selectedSector).id());
-        }
-        super.onClose();
     }
 
     /**
@@ -470,71 +524,31 @@ public class DivinationSkillWheelScreen extends Screen {
         return false;
     }
 
-    // ==================== 几何绘制工具 ====================
-
-    private static void drawFilledCircle(double cx, double cy, double r, int color) {
-        drawPieSector(cx, cy, r, 0, 2 * Math.PI, color);
-    }
-
-    private static void drawCircleOutline(double cx, double cy, double r, int color) {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        var t = Tesselator.getInstance();
-        var b = t.begin(VertexFormat.Mode.DEBUG_LINE_STRIP, DefaultVertexFormat.POSITION_COLOR);
-        for (int i = 0; i <= ARC_SEGMENTS; i++) {
-            double a = i * 2 * Math.PI / ARC_SEGMENTS;
-            b.addVertex((float) (cx + Math.cos(a) * r), (float) (cy + Math.sin(a) * r), 0).setColor(color);
+    private void addArc(BufferBuilder mesh, Matrix4f pose, double inner, double outer,
+                        double start, double end, int color) {
+        if (inner >= outer || start >= end) {
+            return;
         }
-        RenderSystem.enableBlend();
-        var mesh = b.buildOrThrow();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
-        RenderSystem.disableBlend();
-    }
-
-    private static void drawPieSector(double cx, double cy, double r,
-                                       double sa, double ea, int color) {
-        double range = ea - sa;
-        if (Math.abs(range) < 0.0001) return;
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        var t = Tesselator.getInstance();
-        var b = t.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-        b.addVertex((float) cx, (float) cy, 0).setColor(color);
-        for (int i = 0; i <= ARC_SEGMENTS; i++) {
-            double a = sa + range * i / ARC_SEGMENTS;
-            b.addVertex((float) (cx + Math.cos(a) * r), (float) (cy + Math.sin(a) * r), 0).setColor(color);
+        int steps = Math.max(2, (int) Math.ceil((end - start) / FULL_TURN * 64));
+        for (int i = 0; i < steps; i++) {
+            double a = start + (end - start) * i / steps;
+            double b = start + (end - start) * (i + 1) / steps;
+            double ax = Math.cos(a);
+            double ay = Math.sin(a);
+            double bx = Math.cos(b);
+            double by = Math.sin(b);
+            vertex(mesh, pose, ax, ay, inner, color);
+            vertex(mesh, pose, bx, by, outer, color);
+            vertex(mesh, pose, ax, ay, outer, color);
+            if (inner > 0) {
+                vertex(mesh, pose, ax, ay, inner, color);
+                vertex(mesh, pose, bx, by, inner, color);
+                vertex(mesh, pose, bx, by, outer, color);
+            }
         }
-        RenderSystem.enableBlend();
-        var mesh = b.buildOrThrow();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
-        RenderSystem.disableBlend();
     }
 
-    private static void drawLine(double x1, double y1, double x2, double y2, int color) {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        var t = Tesselator.getInstance();
-        var b = t.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
-        b.addVertex((float) x1, (float) y1, 0).setColor(color);
-        b.addVertex((float) x2, (float) y2, 0).setColor(color);
-        RenderSystem.enableBlend();
-        var mesh = b.buildOrThrow();
-        if (mesh != null) BufferUploader.drawWithShader(mesh);
-        RenderSystem.disableBlend();
-    }
-
-    // ==================== 颜色工具 ====================
-
-    private static int dim(int c, float f) {
-        int a = (int) (((c >> 24) & 0xFF) * f);
-        int r = (int) (((c >> 16) & 0xFF) * f);
-        int g = (int) (((c >> 8) & 0xFF) * f);
-        int b = (int) ((c & 0xFF) * f);
-        return (a << 24) | (r << 16) | (g << 8) | b;
-    }
-
-    private static int brighten(int c, float f) {
-        int a = (c >> 24) & 0xFF;
-        int r = Math.min(255, (int) (((c >> 16) & 0xFF) * (1 + f)));
-        int g = Math.min(255, (int) (((c >> 8) & 0xFF) * (1 + f)));
-        int b = Math.min(255, (int) ((c & 0xFF) * (1 + f)));
-        return (a << 24) | (r << 16) | (g << 8) | b;
+    private void vertex(BufferBuilder mesh, Matrix4f pose, double x, double y, double radius, int color) {
+        mesh.addVertex(pose, (float) (centerX + x * radius), (float) (centerY + y * radius), 0).setColor(color);
     }
 }

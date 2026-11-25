@@ -21,11 +21,11 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.RecipeMatcher;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -246,22 +246,32 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
 
     /**
      * 在当前世界中查找匹配的魔药配方
-     * 先验证材料顺序（辅材全部在主材之前），再匹配配方
+     * 每个条目只包含一件材料，辅材必须全部在主材之前
      *
      * @return 匹配的配方，无匹配返回 null
      */
     private PotionRecipe findMatchingRecipe() {
         if (level == null) return null;
 
-        // 验证材料顺序：辅材必须全部在主材之前
-        if (!validateMaterialOrder()) return null;
+        List<ItemStack> auxiliaryItems = new ArrayList<>();
+        List<ItemStack> mainItems = new ArrayList<>();
+        for (ItemStack stack : items) {
+            if (stack.getCount() != 1) return null;
+            if (stack.getItem() instanceof MainMaterialItem || isCharacteristicItem(stack)) {
+                mainItems.add(stack);
+            } else if (!mainItems.isEmpty()) {
+                return null;
+            } else {
+                auxiliaryItems.add(stack);
+            }
+        }
 
         // 获取所有已注册的魔药配方
         var recipes = level.getRecipeManager()
                 .getAllRecipesFor(ModRecipes.POTION_BREWING_TYPE.get());
 
         for (RecipeHolder<PotionRecipe> holder : recipes) {
-            if (matchesRecipe(holder.value())) {
+            if (matchesRecipe(holder.value(), auxiliaryItems, mainItems)) {
                 return holder.value();
             }
         }
@@ -269,90 +279,22 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
     }
 
     /**
-     * 验证物品栏中的材料顺序
-     * 规则：所有辅材（AuxiliaryMaterial / PureWater / 原版物品）必须在所有主材（MainMaterialItem / 非凡特性）之前
+     * 辅材与主材分别无序匹配，每份材料只能满足一个配方条目。
+     * 一份同途径同序列的单体非凡特性可替代整组主材。
      */
-    private boolean validateMaterialOrder() {
-        boolean seenMainMaterial = false;
-        for (ItemStack stack : items) {
-            boolean isMain = stack.getItem() instanceof MainMaterialItem || isCharacteristicItem(stack);
-            if (isMain) {
-                seenMainMaterial = true;
-            } else if (seenMainMaterial) {
-                // 辅材出现在主材之后 → 顺序违规
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * 检查当前物品栏是否匹配指定配方
-     * 辅材无序匹配，主材无序匹配（仅需主材在辅材之后放入，由 validateMaterialOrder 保证）
-     * 非凡特性可替代全部魔药主材：恰好 1 个与配方同途径同序列的单体特性 → 主材部分匹配成功
-     */
-    private boolean matchesRecipe(PotionRecipe recipe) {
-        List<Ingredient> auxIngredients = recipe.getAuxiliaryIngredients();
-        List<Ingredient> mainIngredients = recipe.getMainIngredientsOrder();
-
-        // 分离物品栏中的辅材和主材（非凡特性视为主材类）
-        List<ItemStack> auxItems = new ArrayList<>();
-        List<ItemStack> mainItems = new ArrayList<>();
-        for (ItemStack stack : items) {
-            if (stack.getItem() instanceof MainMaterialItem || isCharacteristicItem(stack)) {
-                mainItems.add(stack);
-            } else {
-                auxItems.add(stack);
-            }
-        }
-
-        // 辅材数量必须完全匹配
-        if (auxItems.size() != auxIngredients.size()) {
+    private static boolean matchesRecipe(PotionRecipe recipe, List<ItemStack> auxiliaryItems, List<ItemStack> mainItems) {
+        if (RecipeMatcher.findMatches(auxiliaryItems, recipe.getAuxiliaryIngredients()) == null) {
             return false;
         }
 
-        // 特性替代主材：恰好 1 个单体特性且途径/序列与配方一致 → 替代全部主材
         if (mainItems.size() == 1) {
-            String key = getCharacteristicKey(mainItems.get(0));
+            String key = getCharacteristicKey(mainItems.getFirst());
             if (key != null) {
                 return key.equals(recipe.getPathway().toLowerCase() + ":" + recipe.getSequence());
             }
         }
 
-        // 传统主材匹配：数量必须完全匹配
-        if (mainItems.size() != mainIngredients.size()) {
-            return false;
-        }
-
-        // 辅材无序匹配：每个配方辅材都必须有对应物品
-        List<ItemStack> auxPool = new ArrayList<>(auxItems);
-        for (Ingredient ing : auxIngredients) {
-            boolean found = false;
-            for (int i = 0; i < auxPool.size(); i++) {
-                if (ing.test(auxPool.get(i))) {
-                    auxPool.remove(i);
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) return false;
-        }
-
-        // 主材无序匹配：每个配方主材都必须有对应物品
-        List<ItemStack> mainPool = new ArrayList<>(mainItems);
-        for (Ingredient ing : mainIngredients) {
-            boolean found = false;
-            for (int i = 0; i < mainPool.size(); i++) {
-                if (ing.test(mainPool.get(i))) {
-                    mainPool.remove(i);
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) return false;
-        }
-
-        return true;
+        return RecipeMatcher.findMatches(mainItems, recipe.getMainIngredientsOrder()) != null;
     }
 
     // ==================== 非凡特性辅助 ====================

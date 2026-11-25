@@ -3,7 +3,7 @@
     "render_type": "minecraft:cutout",
     "textures": {
         "particle": "lordofmysteries:block/black_edged_sunflower_head",
-        "cross": "minecraft:block/sunflower_top",
+        "cross": "lordofmysteries:block/black_edged_sunflower_top",
         "back": "lordofmysteries:block/black_edged_sunflower_head_back",
         "front": "lordofmysteries:block/black_edged_sunflower_head"
     },

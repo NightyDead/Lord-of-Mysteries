@@ -74,10 +74,10 @@ public class ModItems {
             ITEMS.register("knowledge_vessel", () -> new Item(new Item.Properties()));
 
     // ==================== 拉瓦章鱼生物蛋 ====================
-    /** 拉瓦章鱼生物蛋 - 用于在创造模式中生成拉瓦章鱼，底色深红褐(0x993300)，斑点亮橙(0xFF6600) */
+    /** 拉瓦章鱼生物蛋采用全彩贴图，白色乘色保留贴图原色。 */
     @SuppressWarnings("deprecation")
     public static final DeferredItem<Item> LAVA_OCTOPUS_SPAWN_EGG =
-            ITEMS.register("lava_octopus_spawn_egg", () -> new SpawnEggItem(ModEntities.LAVA_OCTOPUS.get(), 0x993300, 0xFF6600, new Item.Properties()));
+            ITEMS.register("lava_octopus_spawn_egg", () -> new SpawnEggItem(ModEntities.LAVA_OCTOPUS.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
     // ==================== 全途径序列 0 唯一性占位（后续可用独立唯一性物品替代） ====================
     // 序列0特性同时作为该途径的「唯一性」+ 全套特性聚合体使用
@@ -145,7 +145,7 @@ public class ModItems {
         // ==================== 10. 通识者途径 (Paragon) ====================
         PATHWAY_DATA.put("paragon", new PathwayDef("paragon",
                 new String[]{"savant", "archaeologist", "appraiser", "artisan", "astronomer", "alchemist", "arcane_scholar", "knowledge_magister", "illuminator_of_civilization", "paragon"},
-                new String[]{"通识者", "考古学家", "鉴定师", "机械专家", "天文学家", "炼金术师", "奥秘学者", "知识导师", "文明启蒙者", "完美者"}));
+                new String[]{"通识者", "考古学家", "鉴定师", "机械专家", "天文学家", "炼金术士", "奥秘学者", "知识导师", "启蒙者", "完美者"}));
         // ==================== 11. 不眠者途径 (Darkness) ====================
         PATHWAY_DATA.put("darkness", new PathwayDef("darkness",
                 new String[]{"sleepless", "midnight_poet", "nightmare", "soul_assurer", "spirit_warlock", "nightwatcher", "horror_bishop", "servant_of_concealment", "knight_of_misfortune", "darkness"},

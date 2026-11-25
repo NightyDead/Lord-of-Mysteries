@@ -31,7 +31,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
             Map.entry("white_tower", "白塔"),
             Map.entry("hermit", "隐者"),
             Map.entry("paragon", "完美者"),
-            Map.entry("darkness", "黑夜"),
+            Map.entry("darkness", "黑暗"),
             Map.entry("death", "死神"),
             Map.entry("twilight_giant", "黄昏巨人"),
             Map.entry("red_priest", "红祭司"),
@@ -39,7 +39,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
             Map.entry("abyss", "深渊"),
             Map.entry("chained", "被缚者"),
             Map.entry("moon", "月亮"),
-            Map.entry("mother", "大地"),
+            Map.entry("mother", "母亲"),
             Map.entry("justiciar", "审判者"),
             Map.entry("black_emperor", "黑皇帝"),
             Map.entry("wheel_of_fortune", "命运之轮")
@@ -189,13 +189,17 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("key.lordofmysteries.toggle_vision", "开启/关闭 灵视");
         add("key.lordofmysteries.skill_wheel", "技能轮盘（选择技能）");
         add("key.lordofmysteries.use_skill", "使用选中技能");
-        add("key.lordofmysteries.knowledge_panel", "知识面板");
+        add("key.lordofmysteries.knowledge_panel", "知识之书");
 
         // ==================== 技能 ====================
         add("skill.lordofmysteries.spirit_vision", "灵视");
         add("skill.lordofmysteries.divination", "占卜");
         add("skill.lordofmysteries.paper_knife", "化纸为刀");
-        add("skill.lordofmysteries.wheel.mortal_hint", "凡人之躯");
+        add("skill.lordofmysteries.wheel.title", "技能轮盘");
+        add("skill.lordofmysteries.wheel.choose", "选择技能");
+        add("skill.lordofmysteries.wheel.save", "松开 %s 选定");
+        add("skill.lordofmysteries.wheel.cast", "%s 施放");
+        add("skill.lordofmysteries.wheel.mortal_hint", "暂无可用技能");
 
         // ==================== UI 界面 ====================
         add("screen.lordofmysteries.biome_divination", "群系占卜");
@@ -205,11 +209,12 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.structure_divination.search", "搜索结构…");
         add("screen.lordofmysteries.structure_divination.hint", "↑↓ 选择  Enter 确认  Esc 取消");
         add("screen.lordofmysteries.structure_divination.loading", "正在加载结构列表…");
-        add("screen.lordofmysteries.knowledge", "知识面板");
-        add("screen.lordofmysteries.knowledge.mortal", "§7你尚未触及超凡的门槛");
-        add("screen.lordofmysteries.knowledge.learned_recipes", "--- 已学习的魔药配方 ---");
-        add("screen.lordofmysteries.knowledge.current_identity", "--- 当前身份 ---");
-        add("screen.lordofmysteries.knowledge.skills", "--- 已掌握的技能 ---");
+        add("screen.lordofmysteries.knowledge", "知识之书");
+        add("screen.lordofmysteries.knowledge.mortal", "尚未学会任何魔药配方");
+        add("screen.lordofmysteries.knowledge.learned_recipes", "已学配方");
+        add("screen.lordofmysteries.knowledge.pathway_recipes", "本途径配方");
+        add("screen.lordofmysteries.knowledge.current_identity", "当前身份");
+        add("screen.lordofmysteries.knowledge.skills", "已掌握的技能");
         add("screen.lordofmysteries.knowledge.main_materials", "主材:");
         add("screen.lordofmysteries.knowledge.aux_materials", "辅材:");
         add("screen.lordofmysteries.knowledge.acquisition", "获取方式:");
@@ -273,8 +278,8 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("tooltip.lordofmysteries.potion.empty_warning", "§c空 — 无途径数据！");
 
         // ==================== 获取方式描述 ====================
-        add("acquisition.lordofmysteries.potion_recipe.fool_9", "拉瓦章鱼血液：在下界熔岩湖中击杀拉瓦章鱼概率掉落；星水晶：挖掘紫水晶簇概率掉落；纯水：熔炉或烟熏炉烧制水瓶；夜香草汁液、毒堇汁：酿造台酿造；金薄荷叶、龙血草粉末：合成获取");
-        add("acquisition.lordofmysteries.potion_recipe.fool_8", "成年霍纳奇斯灰山羊独角结晶：击杀成年山羊概率掉落；完整的人脸玫瑰：满月夜晚破坏玫瑰丛概率掉落；纯水：熔炉或烟熏炉烧制水瓶；曼陀罗汁液、毒堇汁：酿造台酿造；黑边太阳花粉末、金斗篷草粉末：合成获取");
+        add("acquisition.lordofmysteries.potion_recipe.fool_9", "拉瓦章鱼血液：在下界岩浆湖击杀拉瓦章鱼有概率掉落，血液会浮在岩浆表面且不会烧毁；星水晶：挖掘紫水晶簇概率掉落；纯水：熔炉或烟熏炉烧制水瓶；夜香草汁液、毒堇汁：酿造台酿造；金薄荷叶、龙血草粉末：合成获取");
+        add("acquisition.lordofmysteries.potion_recipe.fool_8", "成年霍纳奇斯灰山羊独角结晶：击杀成年山羊概率掉落；完整的人脸玫瑰：满月当天破坏玫瑰丛有概率掉落；纯水：熔炉或烟熏炉烧制水瓶；曼陀罗汁液、毒堇汁：酿造台酿造；黑边太阳花粉末、金斗篷草粉末：合成获取");
 
         // ==================== 非凡者系统消息 ====================
         add("message.lordofmysteries.absorption.start", "§d[特性容纳] §f你尝试强行吸收一团聚合的生鲜非凡特性...");
@@ -327,7 +332,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         // ==================== HUD 动态文本 ====================
         add("hud.lordofmysteries.vision.active_title", "👁 灵视状态已激活 (Spirit Vision)");
         add("hud.lordofmysteries.vision.running", "§b⚡ 灵视运行中");
-        add("hud.lordofmysteries.selected_skill", "🎯 当前技能: %s");
+        add("hud.lordofmysteries.selected_skill", "当前技能：%s");
 
         // ==================== 配置界面 ====================
         add("lordofmysteries.configuration.title", "诡秘之主配置");

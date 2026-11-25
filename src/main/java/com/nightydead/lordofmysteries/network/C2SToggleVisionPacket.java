@@ -48,34 +48,41 @@ public record C2SToggleVisionPacket() implements CustomPacketPayload {
     public static void handle(final C2SToggleVisionPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
-                player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
-                    if (data.getCurrentSequence() >= 10) {
-                        player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.mortal_blocked"), true);
-                        return;
-                    }
+                // 🔧 使用 getData() 而非 getExistingData()，确保首次使用时能自动创建 PlayerData
+                // getExistingData() 在 Attachment 未初始化时返回 Optional.empty()，导致切换逻辑静默跳过
+                var data = player.getData(ModAttachments.PLAYER_DATA.get());
 
-                    boolean currentStatus = data.isVisionActive();
-                    boolean newStatus = !currentStatus;
+                if (data.getCurrentSequence() >= 10) {
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.mortal_blocked"), true);
+                    LordofMysteries.LOGGER.debug("[Vision] {} 尝试开启灵视被阻止：凡人之躯 (sequence={})", player.getName().getString(), data.getCurrentSequence());
+                    return;
+                }
 
-                    // 🔮 开启灵视时检查灵性：灵性为 0 无法开启
-                    if (newStatus && data.getSpirituality() <= 0 && !player.isCreative()) {
-                        player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.no_spirituality"), true);
-                        return;
-                    }
+                boolean currentStatus = data.isVisionActive();
+                boolean newStatus = !currentStatus;
 
-                    data.setVisionActive(newStatus);
-                    player.setData(ModAttachments.PLAYER_DATA.get(), data);
+                // 🔮 开启灵视时检查灵性：灵性为 0 无法开启
+                if (newStatus && data.getSpirituality() <= 0 && !player.isCreative()) {
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.no_spirituality"), true);
+                    LordofMysteries.LOGGER.debug("[Vision] {} 尝试开启灵视被阻止：灵性不足 (spirituality={})", player.getName().getString(), data.getSpirituality());
+                    return;
+                }
 
-                    // 🔑 关键修复：将灵视状态同步回客户端，更新 ClientDataCache 以驱动 HUD 渲染和实体发光
-                    PacketDistributor.sendToPlayer(player, new SyncVisionPacket(newStatus));
+                data.setVisionActive(newStatus);
+                player.setData(ModAttachments.PLAYER_DATA.get(), data);
 
-                    if (newStatus) {
-                        player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.activated"), true);
-                    } else {
-                        player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.deactivated"), true);
-                    }
+                // 🔑 将灵视状态同步回客户端，更新 ClientDataCache 以驱动 HUD 渲染和实体发光
+                PacketDistributor.sendToPlayer(player, new SyncVisionPacket(newStatus));
 
-                });
+                LordofMysteries.LOGGER.info("[Vision] {} 灵视状态切换: {} -> {} (spirituality={}, sequence={})",
+                        player.getName().getString(), currentStatus, newStatus,
+                        data.getSpirituality(), data.getCurrentSequence());
+
+                if (newStatus) {
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.activated"), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.deactivated"), true);
+                }
             }
         });
     }

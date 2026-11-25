@@ -8,13 +8,13 @@ import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.entity.IndestructibleItemEntity;
-import com.nightydead.lordofmysteries.entity.IndestructiblePotionEntity;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
+import com.nightydead.lordofmysteries.pathway.impl.fool.Seq9Seer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -81,11 +81,20 @@ public class ModEventHandlers {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (player.level().isClientSide || player.isSpectator() || !player.isAlive()) return;
+        if (player.level().isClientSide || !player.isAlive()) return;
+
+        if (player.isSpectator()) {
+            if (player.tickCount % 20 == 0) Seq9Seer.removeNightVision(player);
+            return;
+        }
 
         var data = player.getData(ModAttachments.PLAYER_DATA.get());
         String currentPathwayId = data.getCurrentPathway();
         int currentSeqNum = data.getCurrentSequence();
+
+        if (player.tickCount % 20 == 0 && (currentSeqNum != 9 || !"fool".equalsIgnoreCase(currentPathwayId))) {
+            Seq9Seer.removeNightVision(player);
+        }
 
         // 1. 执行序列能力 Tick调度
         if (currentPathwayId != null && !currentPathwayId.equalsIgnoreCase("none") && currentSeqNum < 10) {
@@ -150,17 +159,13 @@ public class ModEventHandlers {
             ModMysticalMechanics.syncAllData(serverPlayer, data);
         }
 
-        // 6. 🔮 灵视灵性消耗管理（发光渲染完全由客户端 VisionGlowHandler 本地处理，
-        // 服务端不设置实体发光标记，避免实体数据同步导致其他玩家也看到发光）
+        // 6. 灵视灵性消耗
         handleVisionDrain(player, data);
     }
 
     /**
      * 服务端灵视灵性消耗处理
      * 灵视激活时持续消耗灵性，灵性耗尽时自动关闭灵视并施加反胃 + 失明 debuff
-     * <p>
-     * 注意：灵视的实体发光效果由客户端 {@code VisionGlowHandler} 纯本地标记实现，
-     * 服务端不再调用 setGlowingTag，保证联机时只有开启灵视的玩家本人能看到发光。
      *
      * @param player 当前 Tick 的玩家
      * @param data   玩家非凡数据
@@ -310,50 +315,29 @@ public class ModEventHandlers {
     }
 
     /**
-     * 实体加入世界事件 - 拦截原版物品实体，将其替换为自定义不灭实体
-     * 魔药、非凡特性、魔药主材均在此处转化为不可破坏的实体形式
+     * 在服务端以非凡掉落实体替换原版的魔药、特性和主材掉落。
      *
      * @param event 实体加入世界事件
      */
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        // 🛡️ 权威防护 1：只在服务端执行数据操作，杜绝客户端幽灵闪烁分身
-        if (event.getLevel().isClientSide()) return;
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity itemEntity)
+                || itemEntity instanceof IndestructibleItemEntity) {
+            return;
+        }
 
-        if (event.getEntity() instanceof ItemEntity itemEntity) {
-            ItemStack stack = itemEntity.getItem();
+        ItemStack stack = itemEntity.getItem();
+        var item = stack.getItem();
+        if (item instanceof ModPotionItem || item instanceof CharacteristicItem || item instanceof MainMaterialItem) {
+            IndestructibleItemEntity customEntity = new IndestructibleItemEntity(
+                    event.getLevel(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), stack
+            );
+            customEntity.setDeltaMovement(itemEntity.getDeltaMovement());
+            customEntity.setTarget(itemEntity.getTarget());
+            customEntity.setPickUpDelay(40);
 
-            // 🛡️ 权威防护 2：严禁套娃！已经是我们定制的不灭实体对象直接放行
-            if (itemEntity instanceof IndestructibleItemEntity) return;
-            // 其余物品实体（含玩家死亡/失控僵尸掉落、炼药锅/祭坛掉落、战利品、按 Q 丢弃等刚生成的无主实体）
-            // 一律在下方按物品类型统一转化为不灭实体，确保特性/主材/魔药不灭（掉入虚空也会被传送回出生点）
-
-            // 🔮 1. 拦截魔药落地：将其安全转化为专属于魔药的【不灭实体】！
-            if (stack.getItem() instanceof ModPotionItem) {
-                event.setCanceled(true); // 终止原版实体的加载
-
-                IndestructiblePotionEntity customPotionEntity =
-                        new IndestructiblePotionEntity(
-                                event.getLevel(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), stack
-                        );
-                customPotionEntity.setDeltaMovement(itemEntity.getDeltaMovement());
-                customPotionEntity.setPickUpDelay(40);
-
-                event.getLevel().addFreshEntity(customPotionEntity); // 注入世界，完美享有魔药不灭与打捞因果
-                return;
-            }
-
-            // 🔮 2. 拦截特性和主材：依旧在此处安全转化为绝对免伤的 IndestructibleItemEntity
-            if (stack.getItem() instanceof CharacteristicItem || stack.getItem() instanceof MainMaterialItem) {
+            if (event.getLevel().addFreshEntity(customEntity)) {
                 event.setCanceled(true);
-
-                IndestructibleItemEntity customEntity = new IndestructibleItemEntity(
-                        event.getLevel(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), stack
-                );
-                customEntity.setDeltaMovement(itemEntity.getDeltaMovement());
-                customEntity.setPickUpDelay(40);
-
-                event.getLevel().addFreshEntity(customEntity);
             }
         }
     }

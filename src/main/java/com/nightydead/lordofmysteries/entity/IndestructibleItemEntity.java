@@ -1,5 +1,6 @@
 package com.nightydead.lordofmysteries.entity;
 
+import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -13,13 +14,16 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 不可破坏的物品实体类 - 完美契合神秘学非凡特性不灭定律
- * 核心功能：绝对无敌、防虚空湮灭、主世界出生点自动悬浮打捞
+ * 可从虚空打捞的非凡掉落物。特性和主材免疫伤害，魔药碎裂时析出特性。
  */
 public class IndestructibleItemEntity extends ItemEntity {
+
+    private static final double LAVA_FLOAT_DEPTH = 0.12;
+    private static final double MAX_LAVA_RISE_SPEED = 0.12;
 
     /** 是否正在进行维度转移的标志位，防止重复触发 */
     private boolean isTransferringDimension = false;
@@ -49,14 +53,22 @@ public class IndestructibleItemEntity extends ItemEntity {
      * @param stack 携带的物品堆栈
      */
     public IndestructibleItemEntity(Level level, double x, double y, double z, ItemStack stack) {
-        super(level, x, y, z, stack);
-        initIndestructible();
+        this(ModEntities.INDESTRUCTIBLE_ITEM.get(), level);
+        this.setPos(x, y, z);
+        this.setItem(stack);
+        this.setDeltaMovement(level.random.nextDouble() * 0.2 - 0.1, 0.2, level.random.nextDouble() * 0.2 - 0.1);
     }
 
     /** 初始化不可破坏属性：设置无敌状态和无限生命周期 */
     private void initIndestructible() {
         this.setInvulnerable(true);
         this.setUnlimitedLifetime();
+    }
+
+    @Override
+    public void setItem(ItemStack stack) {
+        super.setItem(stack);
+        this.setInvulnerable(!(stack.getItem() instanceof ModPotionItem));
     }
 
     /**
@@ -106,9 +118,26 @@ public class IndestructibleItemEntity extends ItemEntity {
     }
 
     @Override
+    public boolean fireImmune() {
+        return !(this.getItem().getItem() instanceof ModPotionItem) || super.fireImmune();
+    }
+
+    @Override
     public boolean hurt(@NotNull DamageSource damageSource, float damage) {
-        // 仅在脱离出生点时放行虚空伤害作为防死锁兜底，其余物理/雷劈伤害完全免疫
-        return damageSource.is(DamageTypes.FELL_OUT_OF_WORLD) && !isAtOverworldSpawn();
+        if (!(this.getItem().getItem() instanceof ModPotionItem potion)) {
+            return damageSource.is(DamageTypes.FELL_OUT_OF_WORLD) && !isAtOverworldSpawn();
+        }
+        if (this.isRemoved() || damageSource.is(DamageTypes.FELL_OUT_OF_WORLD) || damageSource.is(DamageTypes.IN_WALL)) {
+            return false;
+        }
+        if (!this.level().isClientSide()) {
+            if (!damageSource.isCreativePlayer()) {
+                this.markHurt();
+                potion.onDestroyed(this, damageSource);
+            }
+            this.discard();
+        }
+        return true;
     }
 
     @Override
@@ -127,6 +156,15 @@ public class IndestructibleItemEntity extends ItemEntity {
             } else {
                 lockPhysicalState();
             }
+        }
+
+        // 接近岩浆表面时减慢上浮，让物品在液面附近漂浮。
+        double lavaDepth = this.getFluidTypeHeight(NeoForgeMod.LAVA_TYPE.value());
+        if (lavaDepth > LAVA_FLOAT_DEPTH) {
+            Vec3 motion = this.getDeltaMovement();
+            double riseSpeed = Math.min(MAX_LAVA_RISE_SPEED, lavaDepth - LAVA_FLOAT_DEPTH);
+            this.setDeltaMovement(motion.x * 0.8, riseSpeed, motion.z * 0.8);
+            this.hasImpulse = true;
         }
 
         super.tick();

@@ -1,5 +1,7 @@
 package com.nightydead.lordofmysteries.client;
 
+import com.nightydead.lordofmysteries.skills.ModSkills;
+
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -103,4 +105,9 @@ public class ClientDataCache {
     public static void setSelectedSkillId(String id) { selectedSkillId = id; }
     /** 获取当前选中的技能 ID（null 表示未选中） */
     public static String getSelectedSkillId() { return selectedSkillId; }
+
+    public static ModSkills.SkillEntry getAvailableSelectedSkill() {
+        var skill = ModSkills.getEntry(selectedSkillId);
+        return skill != null && ModSkills.getAvailableSkills(pathway, sequence).contains(skill) ? skill : null;
+    }
 }

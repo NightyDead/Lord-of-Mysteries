@@ -6,6 +6,7 @@ import com.nightydead.lordofmysteries.client.LavaOctopusRenderer;
 import com.nightydead.lordofmysteries.client.RitualAltarRenderer;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,6 +60,7 @@ public class LordofMysteriesClient {
      */
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.INDESTRUCTIBLE_ITEM.get(), ItemEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ALCHEMY_CAULDRON.get(), AlchemyCauldronRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_ALTAR.get(), RitualAltarRenderer::new);
         // 化纸为刀：纸刀实体以纸的物品模型渲染

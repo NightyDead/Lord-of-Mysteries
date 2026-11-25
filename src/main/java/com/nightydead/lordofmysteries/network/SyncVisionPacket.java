@@ -47,7 +47,11 @@ public record SyncVisionPacket(boolean isActive) implements CustomPacketPayload 
      */
     public static void handle(final SyncVisionPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
+            boolean previous = ClientDataCache.isSpiritVisionActive();
             ClientDataCache.setSpiritVisionActive(packet.isActive());
+            LordofMysteries.LOGGER.debug("[VisionClient] 收到灵视同步包: {} -> {} (spirituality={}, pathway={}, seq={})",
+                    previous, packet.isActive(),
+                    ClientDataCache.getSpirituality(), ClientDataCache.getPathway(), ClientDataCache.getSequence());
         });
     }
 }

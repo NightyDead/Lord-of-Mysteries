@@ -99,10 +99,7 @@ public class ModKeyMappings {
         // 使用 consumeClick 消费"按下事件"计数，天然不会与轮盘内的处理重复触发
         if (mc.level != null && mc.screen == null) {
             while (USE_SKILL_KEY.consumeClick()) {
-                String selectedId = ClientDataCache.getSelectedSkillId();
-                if (selectedId != null) {
-                    DivinationSkillWheelScreen.executeSkill(ModSkills.getEntry(selectedId));
-                }
+                DivinationSkillWheelScreen.executeSkill(ClientDataCache.getAvailableSelectedSkill());
             }
         }
 

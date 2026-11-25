@@ -42,3 +42,14 @@ repo/
 ### Others
 /TEMPLATE_LICENSE.txt
 /TEMPLATE_README.md
+/art/
+
+### Local development material ###
+/开发路线图.md
+/官方设定开发参考.md
+/魔药材料贴图提示词.txt
+/src/现有问题.md
+/src/expect.txt
+/src/list.txt
+/entity_dump.txt
+/MOD介绍.pdf

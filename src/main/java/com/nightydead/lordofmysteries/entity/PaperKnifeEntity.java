@@ -25,8 +25,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplier {
 
-    /** 飞行速度（格/tick），1.5 × 20 tick = 30 格攻击范围 */
-    private static final float SPEED = 1.5F;
     /** 最大飞行时长（tick），对应 30 格射程 */
     private static final int MAX_LIFETIME = 20;
     /** 命中伤害 */
@@ -83,19 +81,21 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
         Vec3 pos = this.position();
         Vec3 next = pos.add(vel);
 
-        // 实体命中检测（排除发射者本人）
-        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
-                this, pos, next,
-                this.getBoundingBox().expandTowards(vel).inflate(1.0),
-                this::canHitEntity, 30.0D);
-        if (entityHit != null) {
-            this.onHit(entityHit);
-            return;
-        }
-
-        // 方块命中检测（撞墙即消失）
+        // 先用方块碰撞截断射线，再查找挡板前最近的实体。
         BlockHitResult blockHit = this.level().clip(
                 new ClipContext(pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (!blockHit.isInside()) {
+            Vec3 visibleEnd = blockHit.getLocation();
+            EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
+                    this, pos, visibleEnd,
+                    this.getBoundingBox().expandTowards(visibleEnd.subtract(pos)).inflate(1.0),
+                    this::canHitEntity, pos.distanceToSqr(visibleEnd));
+            if (entityHit != null) {
+                this.onHit(entityHit);
+                return;
+            }
+        }
+
         if (blockHit.getType() != HitResult.Type.MISS) {
             this.onHitBlock(blockHit);
             return;

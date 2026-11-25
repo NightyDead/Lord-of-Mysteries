@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "lordofmysteries:item/characteristic/aggregated_characteristic"
+    "layer0": "lordofmysteries:item/characteristic/clown_characteristic"
   }
 }

@@ -146,7 +146,7 @@ public class LordofMysteries {
 
     /**
      * 注册实体生成规则
-     * 拉瓦章鱼：IN_LAVA 类型，需要岩浆范围足够大（7x7区域内至少35格岩浆）
+     * 拉瓦章鱼：IN_LAVA 类型 + AMBIENT 分类（避免 CREATURE 上限被炽足兽挤满）
      */
     private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
         event.register(
@@ -156,6 +156,7 @@ public class LordofMysteries {
                 LavaOctopusEntity::checkLavaOctopusSpawnRules,
                 RegisterSpawnPlacementsEvent.Operation.REPLACE
         );
+        LOGGER.info("[Spawn] 拉瓦章鱼生成规则已注册: IN_LAVA + AMBIENT");
     }
 
     /**

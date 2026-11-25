@@ -39,7 +39,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
             Map.entry("abyss", "Abyss"),
             Map.entry("chained", "Chained"),
             Map.entry("moon", "The Moon"),
-            Map.entry("mother", "Mother Earth"),
+            Map.entry("mother", "Mother"),
             Map.entry("justiciar", "Justiciar"),
             Map.entry("black_emperor", "Black Emperor"),
             Map.entry("wheel_of_fortune", "Wheel of Fortune")
@@ -75,7 +75,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
             for (int seq = 9; seq >= 0; seq--) {
                 int idx = 9 - seq;
                 String eng = engNames[idx];
-                String displayName = toDisplayName(eng);
+                String displayName = eng.equals("illuminator_of_civilization") ? "Illuminator" : toDisplayName(eng);
 
                 // 序列显示名称
                 add("sequence.lordofmysteries." + pathwayId + "." + seq, displayName);
@@ -190,13 +190,17 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("key.lordofmysteries.toggle_vision", "Toggle Spirit Vision");
         add("key.lordofmysteries.skill_wheel", "Skill Wheel (Select Skill)");
         add("key.lordofmysteries.use_skill", "Use Selected Skill");
-        add("key.lordofmysteries.knowledge_panel", "Knowledge Panel");
+        add("key.lordofmysteries.knowledge_panel", "Book of Knowledge");
 
         // ==================== 技能 ====================
         add("skill.lordofmysteries.spirit_vision", "Spirit Vision");
         add("skill.lordofmysteries.divination", "Divination");
         add("skill.lordofmysteries.paper_knife", "Paper Knife");
-        add("skill.lordofmysteries.wheel.mortal_hint", "Mortal");
+        add("skill.lordofmysteries.wheel.title", "Skill Wheel");
+        add("skill.lordofmysteries.wheel.choose", "Choose a skill");
+        add("skill.lordofmysteries.wheel.save", "Release %s to select");
+        add("skill.lordofmysteries.wheel.cast", "Cast with %s");
+        add("skill.lordofmysteries.wheel.mortal_hint", "No skills available");
 
         // ==================== UI 界面 ====================
         add("screen.lordofmysteries.biome_divination", "Biome Divination");
@@ -206,11 +210,12 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.structure_divination.search", "Search structures…");
         add("screen.lordofmysteries.structure_divination.hint", "↑↓ Select  Enter Confirm  Esc Cancel");
         add("screen.lordofmysteries.structure_divination.loading", "Loading structure list…");
-        add("screen.lordofmysteries.knowledge", "Knowledge Panel");
-        add("screen.lordofmysteries.knowledge.mortal", "§7You have not yet touched the threshold of the supernatural");
-        add("screen.lordofmysteries.knowledge.learned_recipes", "--- Learned Potion Recipes ---");
-        add("screen.lordofmysteries.knowledge.current_identity", "--- Current Identity ---");
-        add("screen.lordofmysteries.knowledge.skills", "--- Mastered Skills ---");
+        add("screen.lordofmysteries.knowledge", "Book of Knowledge");
+        add("screen.lordofmysteries.knowledge.mortal", "No potion recipes learned yet");
+        add("screen.lordofmysteries.knowledge.learned_recipes", "Learned Recipes");
+        add("screen.lordofmysteries.knowledge.pathway_recipes", "Pathway Recipes");
+        add("screen.lordofmysteries.knowledge.current_identity", "Current Identity");
+        add("screen.lordofmysteries.knowledge.skills", "Mastered Skills");
         add("screen.lordofmysteries.knowledge.main_materials", "Main Materials:");
         add("screen.lordofmysteries.knowledge.aux_materials", "Auxiliary Materials:");
         add("screen.lordofmysteries.knowledge.acquisition", "Acquisition:");
@@ -274,8 +279,8 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("tooltip.lordofmysteries.potion.empty_warning", "§cEmpty — no pathway data!");
 
         // ==================== 获取方式描述 ====================
-        add("acquisition.lordofmysteries.potion_recipe.fool_9", "Kill a Lava Octopus in volcanic biomes; mine Star Crystal ore in deep caves.");
-        add("acquisition.lordofmysteries.potion_recipe.fool_8", "Adult Hornacis Gray Goat Unicorn Crystal: chance drop from adult Goat; Complete Human-Face Rose: chance drop from Rose Bush on full moon night; Pure Water: smelt Water Bottle; Mandrake Juice & Poison Hemlock Juice: brew; Black-Edged Sunflower Powder & Golden Cloak Grass Powder: craft");
+        add("acquisition.lordofmysteries.potion_recipe.fool_9", "Lava Octopus Blood: chance drop from Lava Octopuses in Nether lava lakes. It floats on lava and does not burn. Star Crystal: chance drop from mining Amethyst Clusters.");
+        add("acquisition.lordofmysteries.potion_recipe.fool_8", "Adult Hornacis Gray Goat Unicorn Crystal: chance drop from adult Goat; Complete Human-Face Rose: chance drop from breaking Rose Bushes on a full-moon day; Pure Water: smelt Water Bottle; Mandrake Juice & Poison Hemlock Juice: brew; Black-Edged Sunflower Powder & Golden Cloak Grass Powder: craft");
 
         // ==================== 非凡者系统消息 ====================
         add("message.lordofmysteries.absorption.start", "§d[Characteristics] §fYou try to forcefully absorb a mass of freshly raw characteristics...");
@@ -328,7 +333,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         // ==================== HUD 动态文本 ====================
         add("hud.lordofmysteries.vision.active_title", "👁 Spirit Vision Active");
         add("hud.lordofmysteries.vision.running", "§b⚡ Spirit Vision Running");
-        add("hud.lordofmysteries.selected_skill", "🎯 Selected: %s");
+        add("hud.lordofmysteries.selected_skill", "Selected: %s");
 
         // ==================== 配置界面 ====================
         add("lordofmysteries.configuration.title", "Lord of Mysteries Configs");

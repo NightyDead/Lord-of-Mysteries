@@ -37,22 +37,32 @@ public class ModItemModelsProvider extends ItemModelProvider {
     protected void registerModels() {
         // 通用纹理路径（尚未为每个物品制作独立纹理，统一使用通用纹理）
         ResourceLocation charTexture = modLoc("item/characteristic/aggregated_characteristic");
-        ResourceLocation potionTexture = modLoc("item/potion/seer_potion");
+        ResourceLocation sharedPotionTexture = modLoc("item/potion/shared_potion");
 
         // 批量生成全途径非凡特性物品模型（必须加 item/ 前缀，否则模型会生成到错误的 models/ 目录下）
         for (Map.Entry<String, Map<Integer, Supplier<Item>>> pwEntry : ModItems.CHARACTERISTIC_MAP.entrySet()) {
             for (Map.Entry<Integer, Supplier<Item>> seqEntry : pwEntry.getValue().entrySet()) {
                 ResourceLocation key = BuiltInRegistries.ITEM.getKey(seqEntry.getValue().get());
-                withExistingParent("item/" + key.getPath(), mcLoc("item/generated"))
-                        .texture("layer0", charTexture);
+                String modelPath = "item/" + key.getPath();
+                ResourceLocation texture = switch (key.getPath()) {
+                    case "characteristic/seer_characteristic", "characteristic/clown_characteristic" -> modLoc(modelPath);
+                    default -> charTexture;
+                };
+                withExistingParent(modelPath, mcLoc("item/generated"))
+                        .texture("layer0", texture);
             }
         }
-        // 批量生成全途径魔药物品模型
+        // 已实装配方使用专属贴图，其余魔药使用通用贴图。
         for (Map.Entry<String, Map<Integer, Supplier<Item>>> pwEntry : ModItems.POTION_MAP.entrySet()) {
             for (Map.Entry<Integer, Supplier<Item>> seqEntry : pwEntry.getValue().entrySet()) {
                 ResourceLocation key = BuiltInRegistries.ITEM.getKey(seqEntry.getValue().get());
-                withExistingParent("item/" + key.getPath(), mcLoc("item/generated"))
-                        .texture("layer0", potionTexture);
+                String modelPath = "item/" + key.getPath();
+                ResourceLocation texture = switch (key.getPath()) {
+                    case "potion/seer_potion", "potion/clown_potion" -> modLoc(modelPath);
+                    default -> sharedPotionTexture;
+                };
+                withExistingParent(modelPath, mcLoc("item/generated"))
+                        .texture("layer0", texture);
             }
         }
 
@@ -72,8 +82,7 @@ public class ModItemModelsProvider extends ItemModelProvider {
         basicItem(ModItems.KNOWLEDGE_VESSEL.get());
         basicItem(ModItems.CITRINE_SHARD.get());
         basicItem(ModItems.CITRINE_PENDULUM.get());
-        // 拉瓦章鱼生物蛋 - 使用原版模板生物蛋模型（颜色由 SpawnEggItem 构造函数中的 tint 指定）
-        withExistingParent("item/lava_octopus_spawn_egg", mcLoc("item/template_spawn_egg"));
+        basicItem(ModItems.LAVA_OCTOPUS_SPAWN_EGG.get());
 
         // 为植物的 BlockItem 生成 2D 物品模型，指向 textures/block/ 目录下的贴图
         makeBlockItemModel("night_perfume_herb");

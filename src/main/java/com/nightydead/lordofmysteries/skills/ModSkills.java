@@ -1,9 +1,13 @@
 package com.nightydead.lordofmysteries.skills;
 
+import com.google.common.base.Suppliers;
+import com.nightydead.lordofmysteries.item.ModItems;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 模组技能注册中心
@@ -22,23 +26,28 @@ public class ModSkills {
     public static final String ID_PAPER_KNIFE = "paper_knife";
 
     /**
-     * 技能条目：封装技能 ID、显示名称、扇区颜色
+     * 技能条目包含渲染所用的物品图标，首次显示时构造。
      */
-    public record SkillEntry(String id, Component name, int color) {}
+    public record SkillEntry(String id, Component name, int color, Supplier<ItemStack> icon) {}
 
     /** 占卜 — 淡金色调 */
     public static final SkillEntry DIVINATION = new SkillEntry(
             ID_DIVINATION,
             Component.translatable("skill.lordofmysteries.divination"),
-            0xFFCCAA44
+            0xFFCCAA44,
+            Suppliers.memoize(() -> new ItemStack(ModItems.CITRINE_PENDULUM.get()))
     );
 
     /** 化纸为刀 — 纸张般的米白色调 */
     public static final SkillEntry PAPER_KNIFE = new SkillEntry(
             ID_PAPER_KNIFE,
             Component.translatable("skill.lordofmysteries.paper_knife"),
-            0xFFDDD9C4
+            0xFFDDD9C4,
+            Suppliers.memoize(() -> new ItemStack(Items.PAPER))
     );
+
+    private static final List<SkillEntry> SEER_SKILLS = List.of(DIVINATION);
+    private static final List<SkillEntry> CLOWN_SKILLS = List.of(DIVINATION, PAPER_KNIFE);
 
     /**
      * 根据技能 ID 查找对应的技能条目
@@ -60,18 +69,9 @@ public class ModSkills {
      * @return 可用技能列表，凡人或未实现途径返回空列表
      */
     public static List<SkillEntry> getAvailableSkills(String pathway, int sequence) {
-        if (pathway == null || pathway.equals("none") || sequence >= 10) {
+        if (!"fool".equals(pathway) || sequence >= 10) {
             return List.of();
         }
-        if (pathway.equals("fool")) {
-            var skills = new ArrayList<SkillEntry>();
-            skills.add(DIVINATION);
-            // 序列 8「小丑」及以上额外解锁化纸为刀
-            if (sequence <= 8) {
-                skills.add(PAPER_KNIFE);
-            }
-            return skills;
-        }
-        return List.of();
+        return sequence <= 8 ? CLOWN_SKILLS : SEER_SKILLS;
     }
 }

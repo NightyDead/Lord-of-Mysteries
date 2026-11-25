@@ -1,11 +1,11 @@
 {
     "parent": "block/block",
     "textures": {
-        "particle": "minecraft:block/obsidian",
-        "obsidian": "minecraft:block/obsidian",
-        "blackstone": "minecraft:block/polished_blackstone",
-        "cloth_side": "minecraft:block/enchanting_table_side",
-        "cloth_top": "minecraft:block/enchanting_table_top"
+        "particle": "lordofmysteries:block/ritual_altar/obsidian",
+        "obsidian": "lordofmysteries:block/ritual_altar/obsidian",
+        "blackstone": "lordofmysteries:block/ritual_altar/blackstone",
+        "cloth_side": "lordofmysteries:block/ritual_altar/cloth_side",
+        "cloth_top": "lordofmysteries:block/ritual_altar/cloth_top"
     },
     "elements": [
         {

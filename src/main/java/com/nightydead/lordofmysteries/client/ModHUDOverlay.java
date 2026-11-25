@@ -1,7 +1,6 @@
 package com.nightydead.lordofmysteries.client;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
-import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -143,18 +142,13 @@ public class ModHUDOverlay {
         }
 
         // ==================== 🎯 右下角：当前选中技能（X 键轮盘选中，C 键使用） ====================
-        String selectedSkillId = ClientDataCache.getSelectedSkillId();
-        if (selectedSkillId != null) {
-            ModSkills.SkillEntry entry = ModSkills.getEntry(selectedSkillId);
-            if (entry != null) {
-                Component selectedText = Component.translatable(
-                        "hud.lordofmysteries.selected_skill", entry.name());
-                int textWidth = font.width(selectedText);
-                graphics.drawString(
-                        font, selectedText,
-                        width - textWidth - 10, height - 25,
-                        entry.color(), true);
-            }
+        var selectedSkill = ClientDataCache.getAvailableSelectedSkill();
+        if (selectedSkill != null) {
+            Component selectedText = Component.translatable(
+                    "hud.lordofmysteries.selected_skill", selectedSkill.name());
+            int textX = width - font.width(selectedText) - 10;
+            graphics.renderFakeItem(selectedSkill.icon().get(), textX - 19, height - 29);
+            graphics.drawString(font, selectedText, textX, height - 25, selectedSkill.color(), true);
         }
     }
 }
