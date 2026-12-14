@@ -247,33 +247,28 @@ public class ModMysticalMechanics {
 
         if (player.level().random.nextDouble() < successRate) {
             data.addAbsorbedRecord(pathway, seq);
-            data.setSameSeqStackCount(currentStack + 1);
-
             int newCount = currentStack + 1; // 新的堆叠次数
-
-            // 理智上限：100 × (1 - 0.2 × stackCount)
-            int newMaxSanity = (int) Math.round(100 * (1 - 0.2 * newCount));
-            newMaxSanity = Math.max(1, newMaxSanity); // 最低保留 1 点
-            data.setMaxSanity(newMaxSanity);
-            data.setSanity(Math.min(data.getSanity(), data.getMaxSanity()));
-
-            // 灵性上限：base × (1 + 0.1 × stackCount)
-            float oldSpiritMult = 1.0F + 0.1F * currentStack;
-            int baseSpirituality = Math.round(data.getMaxSpiritual() / oldSpiritMult);
-            float newSpiritMult = 1.0F + 0.1F * newCount;
-            int newMaxSpirituality = Math.round(baseSpirituality * newSpiritMult);
-            data.setMaxSpirituality(newMaxSpirituality);
-            data.setSpirituality(Math.min(data.getSpirituality(), newMaxSpirituality));
+            setCharacteristicStacks(data, newCount);
 
             player.displayClientMessage(Component.translatable("message.lordofmysteries.characteristic.stack", seq), true);
             player.displayClientMessage(Component.translatable("message.lordofmysteries.stack.detail",
                     newCount + 1,
-                    String.format("%.0f%%", newSpiritMult * 100),
+                    String.format("%.0f%%", data.getStackPowerMultiplier() * 100),
                     String.format("%.0f%%", (1 - 0.1 * newCount) * 100),
-                    newMaxSanity), true);
+                    data.getMaxSanity()), true);
         } else {
             handleContaminationAndMadness(player, data, pathway, seq);
         }
+    }
+
+    static void setCharacteristicStacks(PlayerData data, int stacks) {
+        int baseSpirituality = Math.round(data.getMaxSpiritual() / data.getStackPowerMultiplier());
+        data.setSameSeqStackCount(stacks);
+        data.setMaxSpirituality(Math.round(baseSpirituality * data.getStackPowerMultiplier()));
+        data.setMaxSanity(Math.max(1, (int) Math.round(100 * (1 - 0.2 * stacks))));
+        data.setSpirituality(data.getSpirituality());
+        data.setSanity(data.getSanity());
+        data.setDigestion(data.getDigestion());
     }
 
     /**
@@ -382,7 +377,7 @@ public class ModMysticalMechanics {
      * @param data   玩家非凡数据
      */
     public static void syncAllData(ServerPlayer player, PlayerData data) {
-        PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity()));
+        PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
         PacketDistributor.sendToPlayer(player, new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
         PacketDistributor.sendToPlayer(player, new SyncDigestionPacket(data.getDigestion(), data.getEffectiveMaxDigestion()));
         PacketDistributor.sendToPlayer(player, new SyncPathwayPacket(data.getCurrentPathway(), data.getCurrentSequence()));

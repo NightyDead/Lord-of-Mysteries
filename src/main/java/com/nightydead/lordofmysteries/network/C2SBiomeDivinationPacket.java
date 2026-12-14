@@ -93,7 +93,7 @@ public record C2SBiomeDivinationPacket(ResourceLocation biomeKey) implements Cus
                     // 失败：扣理智
                     data.addSanity(-SANITY_LOSS);
                     player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity()));
+                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.no_response", effectiveRadius, "群系"), true);
                     return;

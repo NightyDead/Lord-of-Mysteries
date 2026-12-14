@@ -114,6 +114,16 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("item.lordofmysteries.pure_water.pure_water.effect.empty", "纯水");
         add("tooltip.lordofmysteries.pure_water.desc", "炼药的基础溶剂，纯净无杂质。");
 
+        // 原版药水容器及药箭
+        add("item.minecraft.lingering_potion.effect.lordofmysteries.absorption", "滞留型伤害吸收药水");
+        add("item.minecraft.lingering_potion.effect.lordofmysteries.glowing", "滞留型发光药水");
+        add("item.minecraft.potion.effect.lordofmysteries.absorption", "伤害吸收药水");
+        add("item.minecraft.potion.effect.lordofmysteries.glowing", "发光药水");
+        add("item.minecraft.splash_potion.effect.lordofmysteries.absorption", "喷溅型伤害吸收药水");
+        add("item.minecraft.splash_potion.effect.lordofmysteries.glowing", "喷溅型发光药水");
+        add("item.minecraft.tipped_arrow.effect.lordofmysteries.absorption", "伤害吸收之箭");
+        add("item.minecraft.tipped_arrow.effect.lordofmysteries.glowing", "发光之箭");
+
         // ==================== 魔药辅助材料 ====================
         add(ModItems.NIGHT_PERFUME_JUICE.get(), "夜香草汁液");
         add(ModItems.GOLD_MINT_LEAF.get(), "金薄荷叶");
@@ -180,7 +190,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         // ==================== HUD 显示文本 ====================
         add("hud.lordofmysteries.identity.mortal", "凡人");
         add("hud.lordofmysteries.identity.format", "%s 途径 (序列 %s)");
-        add("hud.lordofmysteries.sanity.text", "理智: %s / 100");
+        add("hud.lordofmysteries.sanity.text", "理智: %s / %s");
         add("hud.lordofmysteries.spirituality.text", "灵性: %s / %s");
         add("hud.lordofmysteries.digestion.text", "魔药消化度: %s / %s");
 

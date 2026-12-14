@@ -9,6 +9,7 @@ import com.nightydead.lordofmysteries.entity.LostControlEntity;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.item.ModCreativeModeTabs;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.item.ModPotions;
 import com.nightydead.lordofmysteries.loot.ModLootModifiers;
 import com.nightydead.lordofmysteries.network.ModMessages;
 import com.nightydead.lordofmysteries.villager.ModVillagerTrades;
@@ -63,6 +64,8 @@ public class LordofMysteries {
 
         // 注册模组物品（非凡特性、魔药等）
         ModItems.register(modEventBus);
+        // 注册原版酿造台用的状态效果药水
+        ModPotions.register(modEventBus);
         // 注册模组创造模式标签页（特性标签、魔药标签、方块标签）
         ModCreativeModeTabs.register(modEventBus);
         // 注册模组方块

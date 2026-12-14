@@ -143,7 +143,8 @@ public class ModEventHandlers {
         }
 
         // 4. 自然恢复机制（200t恢复理智，40t恢复灵性）
-        if (player.tickCount % 200 == 0 && data.getSanity() < 100 && (data.getSdcTicks() == -1 || player.isCreative())) {
+        if (player.tickCount % 200 == 0 && data.getSanity() < data.getMaxSanity()
+                && (data.getSdcTicks() == -1 || player.isCreative())) {
             data.setSanity(data.getSanity() + 1);
         }
 
@@ -257,13 +258,15 @@ public class ModEventHandlers {
 
         newData.setCurrentPathway(oldData.getCurrentPathway());
         newData.setCurrentSequence(oldData.getCurrentSequence());
+        newData.setMaxSanity(oldData.getMaxSanity());
         newData.setMaxSpirituality(oldData.getMaxSpiritual());
         newData.setSpirituality(oldData.getSpirituality());
+        newData.setSameSeqStackCount(oldData.getSameSeqStackCount());
         newData.setDigestion(oldData.getDigestion());
         newData.setAbsorbedCharacteristics(new ArrayList<>(oldData.getAbsorbedCharacteristics()));
 
         if (event.isWasDeath()) {
-            newData.setSanity(100);
+            newData.setSanity(newData.getMaxSanity());
             newData.setSdcTicks(-1);
         } else {
             newData.setSanity(oldData.getSanity());

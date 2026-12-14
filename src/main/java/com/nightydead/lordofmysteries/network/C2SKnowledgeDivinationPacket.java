@@ -156,7 +156,7 @@ public record C2SKnowledgeDivinationPacket() implements CustomPacketPayload {
                 player.setData(ModAttachments.PLAYER_DATA.get(), data);
                 PacketDistributor.sendToPlayer(player,
                         new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
-                PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity()));
+                PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
 
                 // ==================== 知识载体转化为魔药配方（主材不消耗） ====================
                 ItemStack vessel = player.getItemInHand(vesselHand);

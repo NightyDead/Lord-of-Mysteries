@@ -1,17 +1,77 @@
 [
   {
-    "input": "minecraft:potion",
-    "ingredient": "lordofmysteries:night_perfume_herb",
-    "output": "lordofmysteries:auxiliary_material/night_perfume_juice"
+    "base": "minecraft:water",
+    "ingredients": ["lordofmysteries:night_perfume_herb"],
+    "output_item": "lordofmysteries:auxiliary_material/night_perfume_juice"
   },
   {
-    "input": "minecraft:potion",
-    "ingredient": "lordofmysteries:poison_hemlock_herb",
-    "output": "lordofmysteries:auxiliary_material/poison_hemlock_juice"
+    "base": "minecraft:water",
+    "ingredients": ["lordofmysteries:poison_hemlock_herb"],
+    "output_item": "lordofmysteries:auxiliary_material/poison_hemlock_juice"
   },
   {
-    "input": "minecraft:potion",
-    "ingredient": "lordofmysteries:mandrake_herb",
-    "output": "lordofmysteries:auxiliary_material/mandrake_juice"
+    "base": "minecraft:water",
+    "ingredients": ["lordofmysteries:mandrake_herb"],
+    "output_item": "lordofmysteries:auxiliary_material/mandrake_juice"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:night_perfume_herb",
+      "lordofmysteries:auxiliary_material/night_perfume_juice"
+    ],
+    "output_potion": "minecraft:night_vision"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:poison_hemlock_herb",
+      "lordofmysteries:auxiliary_material/poison_hemlock_juice",
+      "lordofmysteries:mandrake_herb",
+      "lordofmysteries:auxiliary_material/mandrake_juice"
+    ],
+    "output_potion": "minecraft:poison"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:dragon_blood_herb",
+      "lordofmysteries:auxiliary_material/dragon_blood_powder"
+    ],
+    "output_potion": "minecraft:fire_resistance"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:gold_mint_herb",
+      "lordofmysteries:auxiliary_material/gold_mint_leaf"
+    ],
+    "output_potion": "minecraft:luck"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:black_edged_sunflower",
+      "lordofmysteries:auxiliary_material/black_edged_sunflower_powder"
+    ],
+    "output_potion": "lordofmysteries:glowing"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:golden_cloak_grass",
+      "lordofmysteries:auxiliary_material/golden_cloak_grass_powder"
+    ],
+    "output_potion": "lordofmysteries:absorption"
+  },
+  {
+    "base": "lordofmysteries:glowing",
+    "ingredients": ["minecraft:redstone"],
+    "output_potion": "lordofmysteries:long_glowing"
+  },
+  {
+    "base": "lordofmysteries:absorption",
+    "ingredients": ["minecraft:redstone"],
+    "output_potion": "lordofmysteries:long_absorption"
   }
 ]

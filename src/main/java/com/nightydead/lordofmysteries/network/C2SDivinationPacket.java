@@ -118,7 +118,7 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
                     // 失败：扣理智
                     data.addSanity(-SANITY_LOSS);
                     player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity()));
+                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.failed"), true);
                     return;
@@ -132,7 +132,7 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
                     // 失败：扣理智
                     data.addSanity(-SANITY_LOSS);
                     player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity()));
+                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.no_response",
                                     DivinationHandler.SEARCH_RADIUS, "矿石"), true);

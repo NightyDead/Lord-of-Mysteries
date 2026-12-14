@@ -115,6 +115,16 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("item.lordofmysteries.pure_water.pure_water.effect.empty", "Pure Water");
         add("tooltip.lordofmysteries.pure_water.desc", "The base solvent for potion brewing, pure and impurity-free.");
 
+        // 原版药水容器及药箭
+        add("item.minecraft.lingering_potion.effect.lordofmysteries.absorption", "Lingering Potion of Absorption");
+        add("item.minecraft.lingering_potion.effect.lordofmysteries.glowing", "Lingering Potion of Glowing");
+        add("item.minecraft.potion.effect.lordofmysteries.absorption", "Potion of Absorption");
+        add("item.minecraft.potion.effect.lordofmysteries.glowing", "Potion of Glowing");
+        add("item.minecraft.splash_potion.effect.lordofmysteries.absorption", "Splash Potion of Absorption");
+        add("item.minecraft.splash_potion.effect.lordofmysteries.glowing", "Splash Potion of Glowing");
+        add("item.minecraft.tipped_arrow.effect.lordofmysteries.absorption", "Arrow of Absorption");
+        add("item.minecraft.tipped_arrow.effect.lordofmysteries.glowing", "Arrow of Glowing");
+
         // ==================== 魔药辅助材料 ====================
         add(ModItems.NIGHT_PERFUME_JUICE.get(), "Night Perfume Juice");
         add(ModItems.GOLD_MINT_LEAF.get(), "Gold Mint Leaf");
@@ -181,7 +191,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         // ==================== HUD 显示文本 ====================
         add("hud.lordofmysteries.identity.mortal", "Mortal");
         add("hud.lordofmysteries.identity.format", "%s Pathway (Sequence %s)");
-        add("hud.lordofmysteries.sanity.text", "Sanity: %s / 100");
+        add("hud.lordofmysteries.sanity.text", "Sanity: %s / %s");
         add("hud.lordofmysteries.spirituality.text", "Spirituality: %s / %s");
         add("hud.lordofmysteries.digestion.text", "Potion Digestion: %s / %s");
 

@@ -91,7 +91,7 @@ public record C2SStructureDivinationPacket(ResourceLocation structureKey) implem
                 if (nearest == null) {
                     data.addSanity(-SANITY_LOSS);
                     player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity()));
+                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.no_response", effectiveRadius, "结构"), true);
                     return;

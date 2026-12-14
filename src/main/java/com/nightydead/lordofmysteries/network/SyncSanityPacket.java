@@ -9,20 +9,22 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * 同步理智值的网络数据包
- * 将服务端的当前理智值同步至客户端，供 HUD 渲染理智进度条
+ * 将服务端的理智值和上限同步至客户端，供 HUD 渲染理智进度条。
  *
- * @param sanity 当前理智值（0~100）
+ * @param sanity    当前理智值
+ * @param maxSanity 理智上限值
  */
-public record SyncSanityPacket(int sanity) implements CustomPacketPayload {
+public record SyncSanityPacket(int sanity, int maxSanity) implements CustomPacketPayload {
 
     /** 数据包的唯一标识 ID，注册名为 "lordofmysteries:sync_sanity" */
     public static final Type<SyncSanityPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("lordofmysteries", "sync_sanity"));
 
-    /** 流式编解码器：写入/读取一个 int 值作为理智值 */
     public static final StreamCodec<FriendlyByteBuf, SyncSanityPacket> STREAM_CODEC = StreamCodec.of(
-            (buf, packet) -> buf.writeInt(packet.sanity),
-            buf -> new SyncSanityPacket(buf.readInt())
+            (buf, packet) -> {
+                buf.writeInt(packet.sanity);
+                buf.writeInt(packet.maxSanity);
+            },
+            buf -> new SyncSanityPacket(buf.readInt(), buf.readInt())
     );
 
     @Override
@@ -38,9 +40,7 @@ public record SyncSanityPacket(int sanity) implements CustomPacketPayload {
      * @param context 网络上下文
      */
     public static void handle(SyncSanityPacket payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            ClientDataCache.setSanity(payload.sanity());
-        });
+        context.enqueueWork(() -> ClientDataCache.setSanity(payload.sanity(), payload.maxSanity()));
     }
 
     /**
@@ -49,6 +49,6 @@ public record SyncSanityPacket(int sanity) implements CustomPacketPayload {
      * @param registrar 网络注册器
      */
     public static void register(PayloadRegistrar registrar) {
-        registrar.playToClient(TYPE, STREAM_CODEC, SyncSanityPacket::handle);
+        registrar.versioned("2").playToClient(TYPE, STREAM_CODEC, SyncSanityPacket::handle);
     }
 }

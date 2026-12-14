@@ -1,16 +1,24 @@
 package com.nightydead.lordofmysteries.event;
 
 import com.google.gson.Gson;
+import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
 import com.nightydead.lordofmysteries.LordofMysteries;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionBrewing;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.brewing.BrewingRecipe;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 
 import java.io.InputStreamReader;
@@ -60,27 +68,47 @@ public class ModBrewingRecipes {
 
         for (BrewingRecipeEntry entry : entries) {
             try {
-                var inputItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.input));
-                var ingredientItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.ingredient));
-                var outputItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.output));
-                builder.addRecipe(new BrewingRecipe(
-                        Ingredient.of(inputItem),
-                        Ingredient.of(ingredientItem),
-                        new ItemStack(outputItem)
-                ));
-                LordofMysteries.LOGGER.info("[Brewing] Registered: {} + {} → {}",
-                        entry.input, entry.ingredient, entry.output);
-            } catch (Exception e) {
+                registerRecipe(builder, entry);
+            } catch (RuntimeException e) {
                 LordofMysteries.LOGGER.error("[Brewing] Failed to register recipe {}: {}", entry, e.getMessage());
             }
         }
     }
 
-    /** JSON 配方条目映射 */
-    @SuppressWarnings("unused")
-    private static class BrewingRecipeEntry {
-        String input;
-        String ingredient;
-        String output;
+    private static void registerRecipe(PotionBrewing.Builder builder, BrewingRecipeEntry entry) {
+        if ((entry.outputPotion() == null) == (entry.outputItem() == null)) {
+            throw new IllegalArgumentException("Specify either output_potion or output_item");
+        }
+        Holder<Potion> base = resolve(BuiltInRegistries.POTION, entry.base());
+        Item[] ingredients = entry.ingredients().stream()
+                .map(id -> resolve(BuiltInRegistries.ITEM, id).value())
+                .toArray(Item[]::new);
+        if (ingredients.length == 0) {
+            throw new IllegalArgumentException("Missing brewing ingredients");
+        }
+
+        if (entry.outputPotion() != null) {
+            Holder<Potion> result = resolve(BuiltInRegistries.POTION, entry.outputPotion());
+            for (Item ingredient : ingredients) {
+                builder.addMix(base, ingredient, result);
+            }
+        } else {
+            // 析取汁液只接收普通水瓶，粗制药水则参与原版药水酿造。
+            Ingredient input = DataComponentIngredient.of(false, DataComponents.POTION_CONTENTS,
+                    new PotionContents(base), Items.POTION);
+            Item output = resolve(BuiltInRegistries.ITEM, entry.outputItem()).value();
+            builder.addRecipe(input, Ingredient.of(ingredients), new ItemStack(output));
+        }
     }
+
+    private static <T> Holder<T> resolve(Registry<T> registry, String id) {
+        return registry.getHolder(ResourceLocation.parse(id))
+                .orElseThrow(() -> new IllegalArgumentException("Unknown " + registry.key().location() + ": " + id));
+    }
+
+    private record BrewingRecipeEntry(
+            String base,
+            List<String> ingredients,
+            @SerializedName("output_potion") String outputPotion,
+            @SerializedName("output_item") String outputItem) {}
 }

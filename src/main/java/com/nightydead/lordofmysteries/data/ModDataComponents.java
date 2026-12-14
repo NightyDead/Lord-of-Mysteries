@@ -17,6 +17,7 @@ import java.util.function.Supplier;
  * 挂载自定义神秘学数据至 ItemStack，支持 1.21.1 自动持久化与网络同步
  */
 public class ModDataComponents {
+    public static final int MAX_AGGREGATED_FEATURES = 256;
 
     /** 数据组件类型延迟注册表，使用模组 ID 作为命名空间 */
     public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENT_TYPES =
@@ -50,7 +51,7 @@ public class ModDataComponents {
     public static final Supplier<DataComponentType<List<String>>> AGGREGATED_FEATURES = DATA_COMPONENT_TYPES.register(
             "aggregated_features", () -> DataComponentType.<List<String>>builder()
                     .persistent(ExtraCodecs.nonEmptyList(ExtraCodecs.NON_EMPTY_STRING.listOf()))
-                    .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(256))) // 防极端封包注入
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(MAX_AGGREGATED_FEATURES)))
                     .build()
     );
 

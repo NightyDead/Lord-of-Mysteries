@@ -15,8 +15,10 @@ import java.util.Set;
  */
 public class ClientDataCache {
 
-    /** 当前理智值，范围 0~100 */
+    /** 当前理智值 */
     private static int sanity = 100;
+    /** 理智上限值 */
+    private static int maxSanity = 100;
     /** 当前灵性值 */
     private static int spirituality = 0;
     /** 灵性上限值 */
@@ -41,10 +43,15 @@ public class ClientDataCache {
 
     // ==================== 理智 (Sanity) ====================
 
-    /** 设置当前理智值 */
-    public static void setSanity(int value) { sanity = value; }
+    /** 设置当前理智值和上限 */
+    public static void setSanity(int value, int maximum) {
+        sanity = value;
+        maxSanity = maximum;
+    }
     /** 获取当前理智值 */
     public static int getSanity() { return sanity; }
+    /** 获取理智上限值 */
+    public static int getMaxSanity() { return maxSanity; }
 
     // ==================== 灵性 (Spirituality) ====================
 

@@ -100,16 +100,19 @@ public class ModHUDOverlay {
         currentY += 15; // 步进安全下移
 
         // ==================== 🧠 1. 理智度 (Sanity) ====================
-        int sanity = ClientDataCache.getSanity(); //
-        int sanityColor = sanity <= 30 ? 0xFFAA0000 : (sanity <= 70 ? 0xFFFFAA00 : 0xFFFFFFFF); //
+        int sanity = ClientDataCache.getSanity();
+        int maxSanity = ClientDataCache.getMaxSanity();
+        int sanityColor = sanity <= 30 ? 0xFFAA0000 : (sanity <= 70 ? 0xFFFFAA00 : 0xFFFFFFFF);
 
-        graphics.drawString(font, Component.translatable("hud.lordofmysteries.sanity.text", sanity), startX, currentY, sanityColor, true); //
+        graphics.drawString(font, Component.translatable("hud.lordofmysteries.sanity.text", sanity, maxSanity),
+                startX, currentY, sanityColor, true);
 
         // 绘制理智血条
-        graphics.fill(startX, currentY + 10, startX + 100, currentY + 14, 0x55555555); //
-        int sanityBarWidth = Math.clamp(sanity, 0, 100); //
-        graphics.fill(startX, currentY + 10, startX + sanityBarWidth, currentY + 14, 0xFFFF5555); //
-        currentY += 18; //
+        graphics.fill(startX, currentY + 10, startX + 100, currentY + 14, 0x55555555);
+        float sanityRatio = maxSanity > 0 ? Math.clamp((float) sanity / maxSanity, 0.0F, 1.0F) : 0.0F;
+        int sanityBarWidth = (int) (sanityRatio * 100);
+        graphics.fill(startX, currentY + 10, startX + sanityBarWidth, currentY + 14, 0xFFFF5555);
+        currentY += 18;
 
         // ==================== 🔮 2. 灵性值 与 魔药消化度 ====================
         int spirituality = ClientDataCache.getSpirituality(); //
