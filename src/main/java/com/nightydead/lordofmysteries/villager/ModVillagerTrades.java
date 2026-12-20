@@ -4,8 +4,10 @@ import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PotionRecipeData;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.item.ModItems;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
@@ -13,10 +15,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import org.jetbrains.annotations.Nullable;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 牧师村民交易注册类
@@ -25,9 +28,28 @@ import java.util.List;
  */
 public class ModVillagerTrades {
 
+    // 仅用于牧师的配方来源。永暗与灾祸五途径相邻，交易分组不影响玩家晋升。
+    private static final List<Set<String>> RECIPE_GROUPS = List.of(
+            Set.of("fool", "error", "door"),
+            Set.of("visionary", "hanged_man", "tyrant", "sun", "white_tower"),
+            Set.of("hermit", "paragon"),
+            Set.of("darkness", "death", "twilight_giant", "red_priest", "demoness"),
+            Set.of("abyss", "chained"),
+            Set.of("moon", "mother"),
+            Set.of("justiciar", "black_emperor"),
+            Set.of("wheel_of_fortune")
+    );
+
+    private static Set<String> recipeGroup(String pathway) {
+        for (var group : RECIPE_GROUPS) {
+            if (group.contains(pathway)) return group;
+        }
+        // 未定义相邻关系的自定义途径仅与自身匹配。
+        return Set.of(pathway);
+    }
+
     /**
-     * 魔药配方交易记录
-     * 每次打开交易界面时从已加载配方中按序列筛选并随机选取一张
+     * 牧师生成新交易时，按职业等级和已有配方筛选候选项。
      *
      * @param sequence 出售配方对应的序列号
      * @param price    出售价格（绿宝石数量）
@@ -36,30 +58,33 @@ public class ModVillagerTrades {
      */
     private record RecipeTradeListing(int sequence, int price, int maxUses, int xp) implements VillagerTrades.ItemListing {
 
-        /**
-         * 生成一次交易报价：从已加载配方中筛选目标序列并随机选取一张
-         *
-         * @param entity 发起交易的实体
-         * @param random 随机源
-         * @return 交易报价；该序列暂无配方时返回 null（不显示此交易）
-         */
         @Override
         public @Nullable MerchantOffer getOffer(Entity entity, RandomSource random) {
-            // 从注册表筛选该序列的所有已加载配方（可能包含多个途径）
-            List<String> keys = PotionRecipeRegistry.getAllKeys().stream()
-                    .filter(key -> key.endsWith(":" + sequence))
-                    .toList();
-            if (keys.isEmpty()) {
-                // 该序列暂无配方时不显示此交易，后续新增配方后自动出现
-                return null;
+            if (!(entity instanceof AbstractVillager villager) || villager.level().isClientSide) return null;
+
+            // 原版会保存交易列表，售罄、补货和重进世界均保留首张配方的途径。
+            Set<String> allowed = null;
+            for (MerchantOffer offer : villager.getOffers()) {
+                ItemStack result = offer.getResult();
+                if (!result.is(ModItems.POTION_RECIPE.get())) continue;
+                PotionRecipeData known = result.get(ModDataComponents.RECIPE_DATA.get());
+                if (known == null || known.pathway().isBlank()) continue;
+                if (allowed == null) {
+                    allowed = recipeGroup(known.pathway());
+                } else if (!allowed.contains(known.pathway())) {
+                    // 旧存档中已有互不相邻的报价时，保留原交易并停止追加配方。
+                    return null;
+                }
             }
 
-            String key = keys.get(random.nextInt(keys.size()));
-            PotionRecipeData data = PotionRecipeRegistry.get(key.split(":")[0], sequence);
-            if (data == null) {
-                return null;
+            List<PotionRecipeData> candidates = new ArrayList<>();
+            for (PotionRecipeData recipe : PotionRecipeRegistry.getAll()) {
+                if (recipe.sequence() != sequence || recipe.pathway().isBlank()) continue;
+                if (allowed == null || allowed.contains(recipe.pathway())) candidates.add(recipe);
             }
+            if (candidates.isEmpty()) return null;
 
+            PotionRecipeData data = candidates.get(random.nextInt(candidates.size()));
             ItemStack recipeStack = new ItemStack(ModItems.POTION_RECIPE.get(), 1);
             recipeStack.set(ModDataComponents.RECIPE_DATA.get(), data);
             return new MerchantOffer(new ItemCost(Items.EMERALD, price), recipeStack, maxUses, xp, 0.05f);

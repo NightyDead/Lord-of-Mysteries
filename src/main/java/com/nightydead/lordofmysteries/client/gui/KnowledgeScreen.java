@@ -1,13 +1,17 @@
 package com.nightydead.lordofmysteries.client.gui;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.client.ClientDataCache;
+import com.nightydead.lordofmysteries.client.KnowledgeGuide;
 import com.nightydead.lordofmysteries.client.ModKeyMappings;
-import com.nightydead.lordofmysteries.data.PotionRecipeData;
+import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
+import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,18 +21,20 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
-/** 知识之书。标题固定在顶部，身份、技能与配方在同一视口内滚动。 */
+/** 知识之书。章节始终可访问，内容按各自的发现条件展示。 */
 public class KnowledgeScreen extends Screen {
 
     /** 界面标题本地化键 */
@@ -36,17 +42,19 @@ public class KnowledgeScreen extends Screen {
     /** 主面板背景色（深紫黑） */
     private static final int PANEL = 0xFF181421;
     /** 页眉与滚动条槽背景色 */
-    private static final int HEADER = 0xFF231B2E;
+    static final int HEADER = 0xFF231B2E;
     /** 卡片背景色 */
-    private static final int CARD = 0xFF241E30;
+    static final int CARD = 0xFF241E30;
     /** 描边色 */
-    private static final int BORDER = 0xFF483C51;
+    static final int BORDER = 0xFF483C51;
     /** 金色强调色（标题与高亮） */
-    private static final int GOLD = 0xFFD9B66B;
+    static final int GOLD = 0xFFD9B66B;
     /** 正文文字色 */
-    private static final int BODY = 0xFFE9DFD5;
+    static final int BODY = 0xFFE9DFD5;
     /** 次要/弱化文字色 */
-    private static final int MUTED = 0xFFAA9FB8;
+    private static final int MUTED = 0xFFBDB2C9;
+    private static final int GREEN = 0xFF93C9A3;
+    private static final int WARNING = 0xFFE39483;
     /** 面板内边距 */
     private static final int PANEL_PADDING = 10;
     /** 卡片内边距 */
@@ -62,14 +70,20 @@ public class KnowledgeScreen extends Screen {
     private final ItemStack bookIcon = new ItemStack(ModItems.KNOWLEDGE_VESSEL.get());
     /** 当前布局解析出的全部行（标题、卡片等），用于滚动渲染 */
     private final List<BookRow> rows = new ArrayList<>();
-    /** 页眉标题的换行结果 */
-    private List<FormattedCharSequence> headerLines = List.of();
-    /** 缓存的已学习配方集合，用于判断内容是否需要重建 */
+    private enum Chapter { JOURNAL, HERBS, RECIPES, ALCHEMY, ABILITIES }
+
+    // 同一次游戏中回来查材料时，回到刚才的章节和条目。离开存档后清空。
+    private static final EnumMap<Chapter, String> BOOKMARKS = new EnumMap<>(Chapter.class);
+    private static Chapter lastChapter = Chapter.JOURNAL;
+    private Chapter chapter = lastChapter;
+    private KnowledgeIndex index;
     private Set<String> cachedLearned;
-    /** 缓存的上次构建时的途径 */
+    private Set<Herb> cachedHerbs;
     private String cachedPathway;
-    /** 缓存的上次构建时的序列号 */
     private int cachedSequence;
+    private int cachedDigestion;
+    private int cachedMaxDigestion;
+    private Component identity;
 
     /** 面板左边缘 X 坐标 */
     private int left;
@@ -103,9 +117,15 @@ public class KnowledgeScreen extends Screen {
         super(Component.translatable(TEXT_KEY));
     }
 
+    public static void clearBookmarks() {
+        lastChapter = Chapter.JOURNAL;
+        BOOKMARKS.clear();
+    }
+
     /** 初始化界面尺寸与位置，按窗口大小自适应计算面板布局 */
     @Override
     protected void init() {
+        KnowledgeGuide.bookOpened();
         int margin = Math.min(12, Math.min(width, height) / 16);
         int panelWidth = Math.min(446, width - 2 * margin);
         int panelHeight = Math.min(348, height - 2 * margin);
@@ -114,15 +134,19 @@ public class KnowledgeScreen extends Screen {
         right = left + panelWidth;
         bottom = top + panelHeight;
         contentLeft = left + PANEL_PADDING;
-        contentTop = top + 33;
+        contentTop = top + 59;
         contentBottom = bottom - PANEL_PADDING;
         scrollBarX = right - PANEL_PADDING - THUMB_WIDTH;
         contentRight = scrollBarX - 6;
 
-        int closeX = right - PANEL_PADDING - ICON_SIZE;
-        int titleX = contentLeft + ICON_SIZE + 7;
-        headerLines = font.split(title, Math.max(1, closeX - titleX - 6));
-        addRenderableWidget(new CloseButton(closeX, top + 7));
+        Chapter[] chapters = Chapter.values();
+        for (int i = 0; i < chapters.length; i++) {
+            int x = contentLeft + i * (panelWidth - 2 * PANEL_PADDING) / chapters.length;
+            int end = contentLeft + (i + 1) * (panelWidth - 2 * PANEL_PADDING) / chapters.length;
+            addRenderableWidget(new ChapterButton(chapters[i], x, top + 28, end - x));
+        }
+        addRenderableWidget(new CloseButton(right - PANEL_PADDING - ICON_SIZE, top + 6));
+        index = null;
         cachedLearned = null;
         scrollGrabOffset = -1;
         refreshRows();
@@ -144,13 +168,16 @@ public class KnowledgeScreen extends Screen {
         graphics.fill(left + 1, top + 1, right - 1, Math.min(contentTop - 4, bottom - 1), HEADER);
         graphics.renderOutline(left, top, right - left, bottom - top, BORDER);
         graphics.fill(left + 1, top, right - 1, top + 1, GOLD);
-        graphics.fill(contentLeft, contentTop - 4, right - PANEL_PADDING, contentTop - 3, BORDER);
+        graphics.fill(left + PANEL_PADDING, contentTop - 6, right - PANEL_PADDING, contentTop - 5, BORDER);
 
-        graphics.renderFakeItem(bookIcon, contentLeft, top + 7);
-        int titleY = top + (headerLines.size() == 1 ? 11 : 7);
-        for (int i = 0; i < Math.min(2, headerLines.size()); i++) {
-            graphics.drawString(font, headerLines.get(i), contentLeft + ICON_SIZE + 7,
-                    titleY + i * font.lineHeight, GOLD, false);
+        int titleX = left + PANEL_PADDING + ICON_SIZE + 6;
+        int labelRight = right - PANEL_PADDING - ICON_SIZE - 9;
+        graphics.renderFakeItem(bookIcon, left + PANEL_PADDING, top + 6);
+        graphics.drawString(font, title, titleX, top + 10, GOLD, false);
+        int labelLeft = titleX + font.width(title) + 10;
+        if (labelRight > labelLeft) {
+            AbstractWidget.renderScrollingString(graphics, font, identity, labelRight, labelLeft, top + 5,
+                    labelRight, top + 22, MUTED);
         }
 
         if (contentRight > contentLeft && contentBottom > contentTop) {
@@ -198,121 +225,240 @@ public class KnowledgeScreen extends Screen {
         }
     }
 
-    /** 重建行布局；数据未变化时直接复用缓存，避免每帧重复构建 */
+    private static MutableComponent text(String key, Object... args) {
+        return Component.translatable(TEXT_KEY + "." + key, args);
+    }
+
+    private void selectChapter(Chapter target) {
+        if (chapter == target) return;
+        chapter = target;
+        lastChapter = target;
+        cachedLearned = null;
+        scrollOffset = 0;
+        refreshRows();
+    }
+
+    /** 只在切换章节、发现新知识、身份或当前显示的进度变化时重排。 */
     private void refreshRows() {
         String pathway = ClientDataCache.getPathway();
         int sequence = ClientDataCache.getSequence();
         Set<String> learned = ClientDataCache.getLearnedRecipes();
+        Set<Herb> herbs = KnowledgeGuide.herbs();
+        int digestion = chapter == Chapter.ABILITIES ? ClientDataCache.getDigestion() : 0;
+        int maximum = chapter == Chapter.ABILITIES ? ClientDataCache.getMaxDigestion() : 0;
         if (cachedLearned != null && cachedSequence == sequence && Objects.equals(cachedPathway, pathway)
-                && cachedLearned.equals(learned)) {
-            return;
-        }
+                && cachedLearned.equals(learned) && cachedHerbs.equals(herbs)
+                && cachedDigestion == digestion && cachedMaxDigestion == maximum) return;
         cachedPathway = pathway;
         cachedSequence = sequence;
-        cachedLearned = Set.copyOf(learned);
+        cachedLearned = learned;
+        cachedHerbs = herbs;
+        cachedDigestion = digestion;
+        cachedMaxDigestion = maximum;
+
+        boolean beyonder = pathway != null && !"none".equals(pathway) && sequence < 10;
+        identity = beyonder ? Component.translatable("tooltip.lordofmysteries.recipe.sequence", sequence,
+                sequenceName(pathway, sequence)) : Component.translatable("hud.lordofmysteries.identity.mortal");
+        if (index != null) {
+            if (getFocused() == index) setFocused(null);
+            removeWidget(index);
+            index = null;
+        }
+        contentLeft = left + PANEL_PADDING;
+        clearPage();
+        switch (chapter) {
+            case JOURNAL -> addJournal();
+            case HERBS -> addHerbs();
+            case RECIPES -> addRecipes(beyonder);
+            case ALCHEMY -> addAlchemy(beyonder);
+            case ABILITIES -> addAbilities(beyonder);
+        }
+        if (index != null) {
+            contentLeft = index.getRight() + 8;
+            index.open(BOOKMARKS.get(chapter));
+        } else {
+            finishPage();
+        }
+    }
+
+    private void clearPage() {
         rows.clear();
         contentHeight = 0;
+        scrollGrabOffset = -1;
+    }
 
-        Set<RecipeKey> shown = new HashSet<>();
-        if (pathway != null && !pathway.equalsIgnoreCase("none") && sequence < 10) {
-            addIdentity(pathway, sequence);
-            addSkills(pathway, sequence);
-            addPathwayRecipes(pathway, sequence, shown);
-        }
-        addLearnedRecipes(learned, shown);
-        if (rows.isEmpty()) {
-            addCard(Component.translatable(TEXT_KEY + ".mortal"), ItemStack.EMPTY, MUTED, List.of());
-        }
-
+    private void finishPage() {
         maxScroll = Math.max(0, contentHeight - CARD_GAP - Math.max(0, contentBottom - contentTop));
         scrollTo(scrollOffset);
-        if (maxScroll == 0) scrollGrabOffset = -1;
     }
 
-    /** 添加"当前身份"区块：序列名称卡片 + 身份描述 */
-    private void addIdentity(String pathway, int sequence) {
-        String normalizedPathway = pathway.toLowerCase(Locale.ROOT);
-        addHeading(Component.translatable(TEXT_KEY + ".current_identity"), GOLD);
-        Item characteristic = ModItems.getPureCharacteristic(normalizedPathway, sequence);
-        Component identity = Component.translatable("hud.lordofmysteries.identity.format",
-                pathwayName(normalizedPathway), sequence);
-        addCard(sequenceName(normalizedPathway, sequence), stackOf(characteristic), GOLD,
-                List.of(new Paragraph(identity, MUTED)));
+    private void addEntry(String id, ItemStack icon, Component name, Runnable showPage) {
+        if (index == null) {
+            int width = Math.min(128, (contentRight - contentLeft) / 3);
+            index = addRenderableWidget(new KnowledgeIndex(minecraft, contentLeft, contentTop,
+                    width, contentBottom - contentTop));
+        }
+        index.add(id, icon, name, () -> {
+            clearPage();
+            if (!id.equals(BOOKMARKS.put(chapter, id))) scrollOffset = 0;
+            showPage.run();
+            finishPage();
+        });
     }
 
-    /** 添加"已掌握技能"区块，按可用技能逐个生成卡片 */
-    private void addSkills(String pathway, int sequence) {
-        var skills = ModSkills.getAvailableSkills(pathway, sequence);
-        if (skills.isEmpty()) return;
+    private void note(String key, ItemLike icon, int accent, Object... args) {
+        addCard(text(key + ".title"), new ItemStack(icon), accent,
+                List.of(new Paragraph(text(key, args), MUTED)));
+    }
 
-        addHeading(Component.translatable(TEXT_KEY + ".skills"), GOLD);
-        for (var skill : skills) {
-            addCard(skill.name(), skill.icon().get(), skill.color(), List.of());
+    private void addJournal() {
+        addHeading(text("journal.title"), GOLD);
+        addHeading(text("journal.intro"), BODY);
+        if (!cachedLearned.isEmpty()) note("journal.learned", ModItems.POTION_RECIPE.get(), GOLD);
+        note("journal.ruins", Items.CHEST, GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
+        note(cachedSequence == 9 ? "journal.apprentice" : "journal.cleric", Items.EMERALD, GOLD);
+        if (cachedHerbs.isEmpty()) {
+            note("journal.wild", Items.FERN, GREEN);
+        } else {
+            note("journal.collected", Items.FERN, GREEN, cachedHerbs.size(), Herb.values().length);
         }
     }
 
-    /** 添加当前途径相关的魔药配方（当前序列与上一序列），并登记到去重集合 */
-    private void addPathwayRecipes(String pathway, int sequence, Set<RecipeKey> shown) {
-        var current = PotionRecipeRegistry.get(pathway, sequence);
-        var previous = sequence < 9 ? PotionRecipeRegistry.get(pathway, sequence + 1) : null;
-        if (current == null && previous == null) return;
-
-        addHeading(Component.translatable(TEXT_KEY + ".pathway_recipes"), GOLD);
-        if (current != null) {
-            var key = new RecipeKey(pathway, sequence);
-            shown.add(key);
-            addRecipe(key, current);
+    private void addHerbs() {
+        if (cachedHerbs.isEmpty()) {
+            note("journal.wild", Items.FERN, GREEN);
+            return;
         }
-        if (previous != null) {
-            var key = new RecipeKey(pathway, sequence + 1);
-            shown.add(key);
-            addRecipe(key, previous);
+        for (Herb herb : Herb.values()) {
+            if (!cachedHerbs.contains(herb)) continue;
+            ItemStack plant = new ItemStack(herb.plant());
+            addEntry(herb.id(), plant, plant.getHoverName(), () -> {
+                addHeading(text("herb.count", cachedHerbs.size(), Herb.values().length), GREEN);
+                addCard(plant.getHoverName(), plant, GREEN, List.of(
+                        new Paragraph(text("habitat." + herb.id()), BODY),
+                        new Paragraph(text("touch." + herb.id()), MUTED)));
+                addCard(herb.product().getDescription(), new ItemStack(herb.product()), GOLD,
+                        List.of(new Paragraph(processing(herb), MUTED)));
+                note("herb.brewing", Items.BREWING_STAND, GREEN);
+                note("herb.growing", Items.BONE_MEAL, GREEN);
+            });
         }
     }
 
-    /** 添加已学习但未在上方展示的配方，按途径分组、序列升序排列 */
-    private void addLearnedRecipes(Set<String> learned, Set<RecipeKey> shown) {
-        var grouped = new TreeMap<String, TreeSet<Integer>>();
-        for (String value : learned) {
+    private Component processing(Herb herb) {
+        return switch (herb) {
+            case NIGHT_PERFUME_HERB, POISON_HEMLOCK_HERB, MANDRAKE_HERB ->
+                    text("herb.juice", herb.plant().getDescription());
+            default -> text("herb.craft", herb.plant().getDescription(), herb == Herb.DRAGON_BLOOD_HERB ? 3 : 2);
+        };
+    }
+
+    /** 本途径优先，组内从序列 9 向上排列。未知配方不会因为预览下一序列而解锁。 */
+    private void addRecipes(boolean beyonder) {
+        var keys = new TreeSet<>(Comparator.comparing((RecipeKey key) -> !key.pathway().equals(cachedPathway))
+                .thenComparing(RecipeKey::pathway)
+                .thenComparing(RecipeKey::sequence, Comparator.reverseOrder()));
+        for (String value : cachedLearned) {
             int separator = value.indexOf(':');
-            if (separator <= 0) continue;
-            String pathway = value.substring(0, separator);
-            try {
-                int sequence = Integer.parseInt(value.substring(separator + 1));
-                if (sequence >= 0 && sequence <= 9 && !shown.contains(new RecipeKey(pathway, sequence))) {
-                    grouped.computeIfAbsent(pathway, ignored -> new TreeSet<>()).add(sequence);
-                }
-            } catch (NumberFormatException ignored) {
-                // 跳过无法识别的配方记录。
+            if (separator <= 0 || separator + 2 != value.length()) continue;
+            int sequence = value.charAt(separator + 1) - '0';
+            if (sequence >= 0 && sequence <= 9) keys.add(new RecipeKey(value.substring(0, separator), sequence));
+        }
+        // 保留原有的本途径配方，包括指令设置的身份。
+        if (beyonder) {
+            for (int seq = cachedSequence; seq <= Math.min(9, cachedSequence + 1); seq++) {
+                if (PotionRecipeRegistry.get(cachedPathway, seq) != null) keys.add(new RecipeKey(cachedPathway, seq));
             }
         }
-        if (grouped.isEmpty()) return;
+        if (keys.isEmpty()) {
+            note("recipe.empty", ModItems.POTION_RECIPE.get(), GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
+            return;
+        }
+        for (RecipeKey key : keys) {
+            Item potion = ModItems.getPurePotion(key.pathway(), key.sequence());
+            var icon = new ItemStack(potion == null ? ModItems.POTION_RECIPE.get() : potion);
+            var label = text("recipe.entry", key.sequence(), sequenceName(key.pathway(), key.sequence()));
+            addEntry(key.pathway() + ":" + key.sequence(), icon, label, () -> addRecipe(key, icon));
+        }
+    }
 
-        addHeading(Component.translatable(TEXT_KEY + ".learned_recipes"), GOLD);
-        for (var entry : grouped.entrySet()) {
-            var pathway = entry.getKey();
-            addHeading(pathwayName(pathway), MUTED);
-            for (int sequence : entry.getValue()) {
-                addRecipe(new RecipeKey(pathway, sequence), PotionRecipeRegistry.get(pathway, sequence));
+    private void addRecipe(RecipeKey key, ItemStack icon) {
+        var data = PotionRecipeRegistry.get(key.pathway(), key.sequence());
+        addHeading(Component.translatable("hud.lordofmysteries.identity.format",
+                pathwayName(key.pathway()), key.sequence()), GOLD);
+        Component name = sequenceName(key.pathway(), key.sequence());
+        if (data == null || data.mainMaterials().isEmpty() && data.auxiliaryMaterials().isEmpty()) {
+            addCard(name, icon, GOLD, List.of(new Paragraph(text("recipe.missing"), MUTED)));
+            return;
+        }
+        var detail = new ArrayList<Paragraph>();
+        addMaterials(detail, "aux_materials", data.auxiliaryMaterials());
+        addMaterials(detail, "main_materials", data.mainMaterials());
+        detail.add(new Paragraph(text("recipe.caution", ModMysticalMechanics.calculateSanityPenalty(key.sequence())), WARNING));
+        if (cachedSequence >= 10 && key.sequence() < 9) {
+            detail.add(new Paragraph(text("recipe.mortal"), WARNING));
+        }
+        addCard(name, icon, GOLD, detail);
+
+        addHeading(text("recipe.sources"), GOLD);
+        if (data.acquisition() != null && !data.acquisition().isBlank()) {
+            addCard(Component.translatable(data.acquisition()), ItemStack.EMPTY, GOLD, List.of());
+        }
+        for (String id : data.auxiliaryMaterials()) {
+            for (Herb herb : Herb.values()) {
+                if (!herb.isProduct(id)) continue;
+                addCard(herb.product().getDescription(), new ItemStack(herb.plant()), GREEN,
+                        List.of(new Paragraph(text("habitat." + herb.id()), BODY), new Paragraph(processing(herb), MUTED)));
+                break;
             }
         }
     }
 
-    /** 添加单条配方卡片：显示序列名、魔药图标、主/辅材料与获取方式 */
-    private void addRecipe(RecipeKey key, PotionRecipeData data) {
-        Component name = Component.translatable("tooltip.lordofmysteries.recipe.sequence",
-                key.sequence(), sequenceName(key.pathway(), key.sequence()));
-        Item potion = ModItems.getPurePotion(key.pathway(), key.sequence());
-        var detail = new ArrayList<Paragraph>(3);
-        if (data != null) {
-            addMaterials(detail, "main_materials", data.mainMaterials());
-            addMaterials(detail, "aux_materials", data.auxiliaryMaterials());
-            if (data.acquisition() != null && !data.acquisition().isEmpty()) {
-                detail.add(new Paragraph(Component.translatable(TEXT_KEY + ".acquisition")
-                        .append(" ").append(Component.translatable(data.acquisition())), MUTED));
-            }
+    private void addAlchemy(boolean beyonder) {
+        if (!beyonder && cachedLearned.isEmpty()) {
+            note("alchemy.empty", Items.WRITABLE_BOOK, GOLD);
+            return;
         }
-        addCard(name, stackOf(potion != null ? potion : ModItems.POTION_RECIPE.get()), GOLD, detail);
+        note("alchemy.tools", ModBlocks.ALCHEMY_CAULDRON.get(), GOLD);
+        note("alchemy.order", ModItems.PURE_WATER.get(), GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
+        note("alchemy.finish", ModItems.RITUAL_DAGGER.get(), GOLD,
+                minecraft.options.keyShift.getTranslatedKeyMessage(), minecraft.options.keyUse.getTranslatedKeyMessage());
+        note("alchemy.risk", Items.GLASS_BOTTLE, WARNING);
+    }
+
+    private void addAbilities(boolean beyonder) {
+        if (!beyonder) {
+            note("abilities.empty", Items.BOOK, GOLD);
+            return;
+        }
+        addHeading(text("current_identity"), GOLD);
+        var details = new ArrayList<Paragraph>();
+        details.add(new Paragraph(Component.translatable("hud.lordofmysteries.identity.format",
+                pathwayName(cachedPathway), cachedSequence), MUTED));
+        if (cachedMaxDigestion > 0) {
+            details.add(new Paragraph(Component.translatable("hud.lordofmysteries.digestion.text",
+                    cachedDigestion, cachedMaxDigestion), BODY));
+        }
+        if (cachedSequence > 0 && PotionRecipeRegistry.get(cachedPathway, cachedSequence - 1) != null) {
+            details.add(new Paragraph(text("abilities.advance", cachedSequence - 1,
+                    sequenceName(cachedPathway, cachedSequence - 1)), GOLD));
+        }
+        addCard(sequenceName(cachedPathway, cachedSequence),
+                stackOf(ModItems.getPureCharacteristic(cachedPathway, cachedSequence)), GOLD, details);
+
+        addHeading(text("skills"), GOLD);
+        note("abilities.vision", Items.ENDER_EYE, GOLD, ModKeyMappings.TOGGLE_VISION_KEY.getTranslatedKeyMessage());
+        var skills = ModSkills.getAvailableSkills(cachedPathway, cachedSequence);
+        if (skills.isEmpty()) return;
+        addHeading(text("abilities.wheel", ModKeyMappings.SKILL_WHEEL_KEY.getTranslatedKeyMessage(),
+                ModKeyMappings.USE_SKILL_KEY.getTranslatedKeyMessage()), BODY);
+        for (var skill : skills) {
+            addCard(skill.name(), skill.icon().get(), skill.color(),
+                    List.of(new Paragraph(text("abilities." + skill.id()), MUTED)));
+        }
+        if (skills.contains(ModSkills.DIVINATION)) {
+            note("abilities.knowledge", ModItems.KNOWLEDGE_VESSEL.get(), GOLD);
+        }
     }
 
     /** 将材料 ID 列表拼接成一行文本段落追加到详情中 */
@@ -320,7 +466,7 @@ public class KnowledgeScreen extends Screen {
         if (ids == null || ids.isEmpty()) return;
         MutableComponent text = Component.translatable(TEXT_KEY + "." + label).append(" ");
         for (int i = 0; i < ids.size(); i++) {
-            if (i > 0) text.append(", ");
+            if (i > 0) text.append(Component.translatable("gui.lordofmysteries.list_separator"));
             text.append(materialName(ids.get(i)));
         }
         detail.add(new Paragraph(text, BODY));
@@ -366,7 +512,7 @@ public class KnowledgeScreen extends Screen {
     private void addCard(Component title, ItemStack icon, int accent, List<Paragraph> details) {
         var lines = new ArrayList<BookLine>();
         int textWidth = contentRight - contentLeft - 2 * CARD_PADDING - (icon.isEmpty() ? 0 : ICON_SIZE + 6);
-        wrap(lines, title, BODY, textWidth);
+        wrap(lines, title, details.isEmpty() ? BODY : accent, textWidth);
         for (Paragraph detail : details) {
             wrap(lines, detail.text(), detail.color(), textWidth);
         }
@@ -394,7 +540,17 @@ public class KnowledgeScreen extends Screen {
             onClose();
             return true;
         }
-        if (maxScroll > 0) {
+        if (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
+            Chapter[] chapters = Chapter.values();
+            int step = keyCode == GLFW.GLFW_KEY_LEFT ? -1 : 1;
+            selectChapter(chapters[Math.floorMod(chapter.ordinal() + step, chapters.length)]);
+            for (var child : children()) {
+                if (child instanceof ChapterButton tab && tab.target == chapter) setFocused(tab);
+            }
+            return true;
+        }
+        if (maxScroll > 0 && !(index != null && getFocused() == index
+                && (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN))) {
             int pageStep = Math.max(lineHeight(), contentBottom - contentTop - lineHeight());
             double target = switch (keyCode) {
                 case GLFW.GLFW_KEY_UP -> scrollOffset - lineHeight();
@@ -416,7 +572,7 @@ public class KnowledgeScreen extends Screen {
     /** 鼠标滚轮滚动内容区 */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (maxScroll > 0 && mouseX >= left && mouseX < right && mouseY >= contentTop && mouseY < contentBottom) {
+        if (maxScroll > 0 && mouseX >= contentLeft && mouseX < right && mouseY >= contentTop && mouseY < contentBottom) {
             scrollTo(scrollOffset - scrollY * 2 * lineHeight());
             return true;
         }
@@ -515,6 +671,27 @@ public class KnowledgeScreen extends Screen {
 
     /** 配方唯一标识：途径 + 序列（用于已展示去重） */
     private record RecipeKey(String pathway, int sequence) {}
+
+    private final class ChapterButton extends Button {
+        private final Chapter target;
+
+        ChapterButton(Chapter target, int x, int y, int width) {
+            super(x, y, width, 25, text("tab." + target.name().toLowerCase(Locale.ROOT)),
+                    button -> selectChapter(target), DEFAULT_NARRATION);
+            this.target = target;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            boolean selected = target == chapter;
+            boolean highlight = isHoveredOrFocused();
+            if (selected || highlight) {
+                graphics.fill(getX(), getY(), getRight(), getBottom(), selected ? 0xFF393040 : BORDER);
+            }
+            if (selected) graphics.fill(getX(), getBottom() - 1, getRight(), getBottom() + 1, GOLD);
+            renderScrollingString(graphics, font, 3, selected ? GOLD : highlight ? BODY : MUTED);
+        }
+    }
 
     /** 右上角关闭按钮，悬停时高亮显示 × 符号 */
     private final class CloseButton extends Button {

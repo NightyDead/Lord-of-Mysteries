@@ -185,8 +185,8 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.ritual_dagger.cauldron_brew", "§5[Ritual Dagger] §fYou channel spirituality through the dagger into the cauldron...");
 
         // ==================== 配方学习消息 ====================
-        add("message.lordofmysteries.recipe.learned", "§a[Recipe] §fYou learned the potion recipe for %s Pathway · Sequence %d %s!");
-        add("message.lordofmysteries.recipe.already_known", "§7[Recipe] You have already mastered this knowledge.");
+        add("message.lordofmysteries.recipe.learned", "§a[Recipe] §fLearned the %s Pathway potion recipe for Sequence %d, %s.");
+        add("message.lordofmysteries.recipe.already_known", "§7[Recipe] This recipe is already known.");
 
         // ==================== HUD 显示文本 ====================
         add("hud.lordofmysteries.identity.mortal", "Mortal");
@@ -229,6 +229,79 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.main_materials", "Main Materials:");
         add("screen.lordofmysteries.knowledge.aux_materials", "Auxiliary Materials:");
         add("screen.lordofmysteries.knowledge.acquisition", "Acquisition:");
+
+        // 知识之书与探索引导
+        add("gui.lordofmysteries.list_separator", ", ");
+        add("screen.lordofmysteries.knowledge.hint.title", "Traces of the Old World");
+        add("screen.lordofmysteries.knowledge.hint.open", "Press [%s] to open the Book of Knowledge");
+        add("screen.lordofmysteries.knowledge.hint.unbound", "Bind the Book of Knowledge in Controls → Key Binds");
+        add("screen.lordofmysteries.knowledge.tab.journal", "Journal");
+        add("screen.lordofmysteries.knowledge.tab.herbs", "Herbs");
+        add("screen.lordofmysteries.knowledge.tab.recipes", "Recipes");
+        add("screen.lordofmysteries.knowledge.tab.alchemy", "Alchemy");
+        add("screen.lordofmysteries.knowledge.tab.abilities", "Abilities");
+        add("screen.lordofmysteries.knowledge.journal.title", "Traces of the Old World");
+        add("screen.lordofmysteries.knowledge.journal.intro", "A flower native to the swamps grants night vision on contact. Sketches of the same flower appear in manuscripts recovered from shipwrecks.");
+        add("screen.lordofmysteries.knowledge.journal.ruins.title", "Ruins and shipwrecks");
+        add("screen.lordofmysteries.knowledge.journal.ruins", "Chests in shipwrecks, mineshafts and desert pyramids may contain potion recipes. Hold the recipe and press [%s] to study it.");
+        add("screen.lordofmysteries.knowledge.journal.cleric.title", "Cleric trades");
+        add("screen.lordofmysteries.knowledge.journal.cleric", "Village clerics wear purple robes and accept emeralds. Novice clerics may sell Sequence 9 recipes suitable for mortals.");
+        add("screen.lordofmysteries.knowledge.journal.wild.title", "Herb gathering");
+        add("screen.lordofmysteries.knowledge.journal.wild", "Herbs grow in plains, meadows and swamps. Collecting a herb or its processed form records its habitat and uses in the herb guide.");
+        add("screen.lordofmysteries.knowledge.journal.collected.title", "Herb collection");
+        add("screen.lordofmysteries.knowledge.journal.collected", "The herb guide lists %s of %s plants, with their habitats, effects on contact and preparation methods.");
+        add("screen.lordofmysteries.knowledge.journal.learned.title", "Recipe study");
+        add("screen.lordofmysteries.knowledge.journal.learned", "The Recipes tab lists ingredients and their sources. The Alchemy tab covers equipment, ingredient order and the risks of drinking a potion.");
+        add("screen.lordofmysteries.knowledge.herb.count", "Collected   %s / %s");
+        add("screen.lordofmysteries.knowledge.herb.juice", "Brew %s with a plain water bottle in a brewing stand to extract the juice.");
+        add("screen.lordofmysteries.knowledge.herb.craft", "One %s yields %s portions in a crafting grid.");
+        add("screen.lordofmysteries.knowledge.herb.brewing.title", "Potion brewing");
+        add("screen.lordofmysteries.knowledge.herb.brewing", "Fuel a brewing stand with blaze powder. Brew nether wart in a water bottle to make an awkward potion. Add the herb or its processed form for a potion with the same effect as the herb.");
+        add("screen.lordofmysteries.knowledge.herb.growing.title", "Herb propagation");
+        add("screen.lordofmysteries.knowledge.herb.growing", "Applying bone meal to the plant may produce more of the same herb on suitable ground nearby.");
+        add("screen.lordofmysteries.knowledge.habitat.night_perfume_herb", "Found in dark forests and swamps.");
+        add("screen.lordofmysteries.knowledge.habitat.gold_mint_herb", "Found in meadows, flower forests and sunflower plains.");
+        add("screen.lordofmysteries.knowledge.habitat.poison_hemlock_herb", "Found in swamps, mangrove swamps and dark forests.");
+        add("screen.lordofmysteries.knowledge.habitat.dragon_blood_herb", "Found in savannas, savanna plateaus and windswept savannas.");
+        add("screen.lordofmysteries.knowledge.habitat.mandrake_herb", "Found in forests, dark forests and old growth birch forests.");
+        add("screen.lordofmysteries.knowledge.habitat.black_edged_sunflower", "Found in plains, sunflower plains and flower forests.");
+        add("screen.lordofmysteries.knowledge.habitat.golden_cloak_grass", "Found in meadows, cherry groves and flower forests.");
+        add("screen.lordofmysteries.knowledge.touch.night_perfume_herb", "Touching it briefly grants Night Vision.");
+        add("screen.lordofmysteries.knowledge.touch.gold_mint_herb", "Touching it briefly grants Luck.");
+        add("screen.lordofmysteries.knowledge.touch.poison_hemlock_herb", "Contact briefly inflicts Poison.");
+        add("screen.lordofmysteries.knowledge.touch.dragon_blood_herb", "Touching it briefly grants Fire Resistance.");
+        add("screen.lordofmysteries.knowledge.touch.mandrake_herb", "Contact briefly inflicts Poison.");
+        add("screen.lordofmysteries.knowledge.touch.black_edged_sunflower", "Contact briefly makes you glow.");
+        add("screen.lordofmysteries.knowledge.touch.golden_cloak_grass", "Touching it briefly grants Absorption.");
+        add("screen.lordofmysteries.knowledge.recipe.empty.title", "Recipe sources");
+        add("screen.lordofmysteries.knowledge.recipe.empty", "Potion recipes can be found in chests at ruins or purchased from village clerics. Hold the recipe and press [%s] to learn it and reveal its ingredient sources.");
+        add("screen.lordofmysteries.knowledge.recipe.entry", "%s · %s");
+        add("screen.lordofmysteries.knowledge.recipe.missing", "Only the potion’s name survives. Its ingredients and preparation method are lost.");
+        add("screen.lordofmysteries.knowledge.recipe.sources", "Ingredient sources");
+        add("screen.lordofmysteries.knowledge.recipe.caution", "Sanity must exceed %s before consumption.");
+        add("screen.lordofmysteries.knowledge.alchemy.empty.title", "Alchemy guide");
+        add("screen.lordofmysteries.knowledge.alchemy.empty", "Learn a potion recipe or become a Beyonder to reveal the equipment and brewing instructions.");
+        add("screen.lordofmysteries.knowledge.alchemy.tools.title", "Equipment crafting");
+        add("screen.lordofmysteries.knowledge.alchemy.tools", "Surround a standard cauldron with eight blocks of blackstone to craft an alchemy cauldron. For a ritual dagger, arrange an iron ingot, a flower and a stick in a column from top to bottom.");
+        add("screen.lordofmysteries.knowledge.alchemy.order.title", "Ingredient order");
+        add("screen.lordofmysteries.knowledge.alchemy.order", "Add all auxiliary ingredients before the main ingredients. Press [%s] on the cauldron to add one item. An empty hand retrieves the last item added. One pure characteristic of the same pathway and sequence can replace all main ingredients.");
+        add("screen.lordofmysteries.knowledge.alchemy.finish.title", "Infusion and bottling");
+        add("screen.lordofmysteries.knowledge.alchemy.finish", "Hold a ritual dagger and press [%s] + [%s] on the cauldron to infuse Spirituality. Beyonders may perform the same action empty-handed for 5 Spirituality. On success, collect the potion with a glass bottle in the main hand.");
+        add("screen.lordofmysteries.knowledge.alchemy.risk.title", "Brewing and consumption risks");
+        add("screen.lordofmysteries.knowledge.alchemy.risk", "A failed brew can reduce the health and Sanity of nearby players. Mortals should begin with a Sequence 9 potion. Low Sanity, switching pathways or skipping a sequence can lead to loss of control.");
+        add("screen.lordofmysteries.knowledge.abilities.empty.title", "Mortal");
+        add("screen.lordofmysteries.knowledge.abilities.empty", "Becoming a Beyonder reveals the current pathway, sequence, abilities and potion digestion progress.");
+        add("screen.lordofmysteries.knowledge.abilities.advance", "Once the potion is fully digested, you may attempt to advance to Sequence %s, %s.");
+        add("screen.lordofmysteries.knowledge.abilities.vision.title", "Spirit Vision");
+        add("screen.lordofmysteries.knowledge.abilities.vision", "Press [%s] to toggle Spirit Vision. It highlights nearby creatures and drains Spirituality while active.");
+        add("screen.lordofmysteries.knowledge.abilities.wheel", "Hold [%s] to select a skill and release to confirm. Press [%s] to cast the selected skill.");
+        add("screen.lordofmysteries.knowledge.abilities.divination", "Pair a Citrine Pendulum with a mineral to locate ore, a plant to locate a biome or a stone to locate a structure. Hold one item in each hand. Successful divinations aid potion digestion.");
+        add("screen.lordofmysteries.knowledge.abilities.paper_knife", "Each cast consumes one sheet of paper from the inventory and costs Spirituality.");
+        add("screen.lordofmysteries.knowledge.abilities.knowledge.title", "Recipe divination");
+        add("screen.lordofmysteries.knowledge.abilities.knowledge", "Hold a Knowledge Vessel in one hand and a main ingredient in the other. A successful divination turns the vessel into the corresponding recipe. Divining a higher sequence costs more Spirituality and Sanity.");
+        add("screen.lordofmysteries.knowledge.journal.apprentice.title", "Cleric ranks and recipes");
+        add("screen.lordofmysteries.knowledge.journal.apprentice", "Novice clerics may sell Sequence 9 recipes. Trading raises their rank. At Apprentice rank, they may offer Sequence 8 recipes. Each cleric’s recipes belong to the same or neighboring pathways.");
+        add("screen.lordofmysteries.knowledge.recipe.mortal", "Mortals risk losing control if they drink this potion. Sequence 9 is the recommended starting point.");
 
         // ==================== Minecraft 结构名称翻译 ====================
         add("structure.minecraft.pillager_outpost", "Pillager Outpost");
@@ -289,8 +362,8 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("tooltip.lordofmysteries.potion.empty_warning", "§cEmpty — no pathway data!");
 
         // ==================== 获取方式描述 ====================
-        add("acquisition.lordofmysteries.potion_recipe.fool_9", "Lava Octopus Blood: chance drop from Lava Octopuses in Nether lava lakes. It floats on lava and does not burn. Star Crystal: chance drop from mining Amethyst Clusters.");
-        add("acquisition.lordofmysteries.potion_recipe.fool_8", "Adult Hornacis Gray Goat Unicorn Crystal: chance drop from adult Goat; Complete Human-Face Rose: chance drop from breaking Rose Bushes on a full-moon day; Pure Water: smelt Water Bottle; Mandrake Juice & Poison Hemlock Juice: brew; Black-Edged Sunflower Powder & Golden Cloak Grass Powder: craft");
+        add("acquisition.lordofmysteries.potion_recipe.fool_9", "Lava Octopuses in Nether lava lakes may drop blood. It floats on lava without burning. Mining amethyst clusters without Silk Touch may yield Star Crystals. Heating a water bottle in a furnace or smoker produces Pure Water.");
+        add("acquisition.lordofmysteries.potion_recipe.fool_8", "Adult goats may drop a horn crystal. On the day of a full moon, breaking a rose bush without Silk Touch may yield a Complete Human-Face Rose. Heating a water bottle in a furnace or smoker produces Pure Water.");
 
         // ==================== 非凡者系统消息 ====================
         add("message.lordofmysteries.absorption.start", "§d[Characteristics] §fYou try to forcefully absorb a mass of freshly raw characteristics...");

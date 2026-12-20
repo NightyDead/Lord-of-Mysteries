@@ -8,6 +8,8 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,13 +21,16 @@ import java.util.Map;
 public class PotionRecipeRegistry {
 
     /** pathway:sequence → 完整配方数据 */
-    private static Map<String, PotionRecipeData> recipes = new HashMap<>();
-    /** 内置配方是否已加载过（避免重复扫描类路径） */
-    private static boolean loaded = false;
+    private static volatile Map<String, PotionRecipeData> recipes = Map.of();
+    private static Map<String, PotionRecipeData> builtinRecipes = Map.of();
 
     /** 由数据包重载监听器调用，更新已加载的配方数据 */
     public static void setLoadedRecipes(Map<String, PotionRecipeData> loaded) {
-        recipes = loaded;
+        recipes = Map.copyOf(loaded);
+    }
+
+    static void resetToBuiltin() {
+        recipes = builtinRecipes;
     }
 
     /**
@@ -33,8 +38,7 @@ public class PotionRecipeRegistry {
      * 扫描 data/lordofmysteries/lordofmysteries/potion_recipes/ 目录
      */
     public static void loadBuiltin() {
-        if (loaded) return;
-        loaded = true;
+        if (!builtinRecipes.isEmpty()) return;
 
         Map<String, PotionRecipeData> builtin = new HashMap<>();
         // 手动列出所有内置配方文件
@@ -59,7 +63,8 @@ public class PotionRecipeRegistry {
                 LordofMysteries.LOGGER.error("[PotionRecipe] Failed to load builtin {}: {}", fileName, e.getMessage());
             }
         }
-        recipes = builtin;
+        builtinRecipes = Map.copyOf(builtin);
+        resetToBuiltin();
         LordofMysteries.LOGGER.info("[PotionRecipe] Loaded {} builtin potion recipes.", builtin.size());
     }
 
@@ -72,6 +77,11 @@ public class PotionRecipeRegistry {
      */
     public static PotionRecipeData get(String pathway, int sequence) {
         return recipes.get(pathway + ":" + sequence);
+    }
+
+    /** 按配方内容筛选交易时，无需拼接、拆分注册键。 */
+    public static Collection<PotionRecipeData> getAll() {
+        return Collections.unmodifiableCollection(recipes.values());
     }
 
     /** 获取已加载的配方总数 */

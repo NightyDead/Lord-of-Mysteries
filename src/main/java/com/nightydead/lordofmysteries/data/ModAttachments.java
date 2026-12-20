@@ -38,7 +38,13 @@ public class ModAttachments {
                     .build()
     );
 
-    // ✨ 未来留空：可在下方无缝增加如外神污染源、特定超凡生物（诸如失控者）的独立附件注册
+    /** 玩家死亡后仍保留知识之书的采集记录和提示状态。 */
+    public static final Supplier<AttachmentType<KnowledgeProgress>> KNOWLEDGE_PROGRESS = ATTACHMENT_TYPES.register(
+            "knowledge_progress", () -> AttachmentType.builder(() -> KnowledgeProgress.EMPTY)
+                    .serialize(KnowledgeProgress.CODEC)
+                    .copyOnDeath()
+                    .build()
+    );
 
     /**
      * 将 Attachment 注册表绑定到模组事件总线

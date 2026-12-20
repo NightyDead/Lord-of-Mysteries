@@ -337,7 +337,7 @@ public class ModMysticalMechanics {
 
 
     /** 根据序列号计算理智惩罚值：序列越低惩罚越重 */
-    private static int calculateSanityPenalty(int seq) {
+    public static int calculateSanityPenalty(int seq) {
         return switch (seq) {
             case 9, 8, 7 -> 40;
             case 6, 5, 4 -> 80;

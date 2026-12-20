@@ -184,8 +184,8 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.ritual_dagger.cauldron_brew", "§5[仪式匕首] §f你通过匕首将灵性注入到炼药锅中...");
 
         // ==================== 配方学习消息 ====================
-        add("message.lordofmysteries.recipe.learned", "§a[配方学习] §f你学会了 %s 途径 · 序列 %d %s 的魔药配方！");
-        add("message.lordofmysteries.recipe.already_known", "§7[配方学习] 你已经掌握了这份知识。");
+        add("message.lordofmysteries.recipe.learned", "§a[配方研读] §f已掌握%s途径序列 %d「%s」的魔药配方。");
+        add("message.lordofmysteries.recipe.already_known", "§7[配方研读] 已掌握该配方。");
 
         // ==================== HUD 显示文本 ====================
         add("hud.lordofmysteries.identity.mortal", "凡人");
@@ -224,10 +224,83 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.learned_recipes", "已学配方");
         add("screen.lordofmysteries.knowledge.pathway_recipes", "本途径配方");
         add("screen.lordofmysteries.knowledge.current_identity", "当前身份");
-        add("screen.lordofmysteries.knowledge.skills", "已掌握的技能");
+        add("screen.lordofmysteries.knowledge.skills", "已掌握技能");
         add("screen.lordofmysteries.knowledge.main_materials", "主材:");
         add("screen.lordofmysteries.knowledge.aux_materials", "辅材:");
         add("screen.lordofmysteries.knowledge.acquisition", "获取方式:");
+
+        // 知识之书与探索引导
+        add("gui.lordofmysteries.list_separator", "、");
+        add("screen.lordofmysteries.knowledge.hint.title", "旧世界的痕迹");
+        add("screen.lordofmysteries.knowledge.hint.open", "按 [%s] 打开知识之书，查看探索线索");
+        add("screen.lordofmysteries.knowledge.hint.unbound", "在「选项 → 控制 → 按键绑定」中为知识之书设置按键");
+        add("screen.lordofmysteries.knowledge.tab.journal", "探索手记");
+        add("screen.lordofmysteries.knowledge.tab.herbs", "草药图鉴");
+        add("screen.lordofmysteries.knowledge.tab.recipes", "魔药配方");
+        add("screen.lordofmysteries.knowledge.tab.alchemy", "炼制方法");
+        add("screen.lordofmysteries.knowledge.tab.abilities", "非凡能力");
+        add("screen.lordofmysteries.knowledge.journal.title", "旧世界的痕迹");
+        add("screen.lordofmysteries.knowledge.journal.intro", "沼泽中有一种花，触碰后可在黑暗中视物。沉船中留存的几页手稿上也绘有这种花。");
+        add("screen.lordofmysteries.knowledge.journal.ruins.title", "遗迹探索");
+        add("screen.lordofmysteries.knowledge.journal.ruins", "沉船、废弃矿井和沙漠神殿的宝箱中偶有魔药配方。手持配方纸，按 [%s] 研读。");
+        add("screen.lordofmysteries.knowledge.journal.cleric.title", "牧师交易");
+        add("screen.lordofmysteries.knowledge.journal.cleric", "村庄中的牧师身着紫袍。新手牧师有时出售适合凡人的序列 9 配方，可用绿宝石购买。");
+        add("screen.lordofmysteries.knowledge.journal.wild.title", "野外采集");
+        add("screen.lordofmysteries.knowledge.journal.wild", "平原、草甸和沼泽均有草药分布。获得草药或其加工品后，图鉴会收录该植物的产地与用途。");
+        add("screen.lordofmysteries.knowledge.journal.collected.title", "草药采集记录");
+        add("screen.lordofmysteries.knowledge.journal.collected", "草药图鉴已收录 %s / %s 种植物，可查阅各自的生长环境、接触效果与加工方法。");
+        add("screen.lordofmysteries.knowledge.journal.learned.title", "配方研读");
+        add("screen.lordofmysteries.knowledge.journal.learned", "「魔药配方」列出所需材料及其来源。「炼制方法」详述所需器具、投料顺序与服用风险。");
+        add("screen.lordofmysteries.knowledge.herb.count", "采集记录   %s / %s");
+        add("screen.lordofmysteries.knowledge.herb.juice", "在酿造台中将%s与普通水瓶一同酿造，可提取汁液。");
+        add("screen.lordofmysteries.knowledge.herb.craft", "在合成栏中放入一株%s，可制得 %s 份。");
+        add("screen.lordofmysteries.knowledge.herb.brewing.title", "药水酿造");
+        add("screen.lordofmysteries.knowledge.herb.brewing", "以烈焰粉为燃料，将水瓶与下界疣酿成粗制的药水。再加入该草药或其加工品，即可酿成具有相应效果的药水。");
+        add("screen.lordofmysteries.knowledge.herb.growing.title", "草药繁殖");
+        add("screen.lordofmysteries.knowledge.herb.growing", "对植株使用骨粉，周围适宜生长的空地上有机会长出同种草药。");
+        add("screen.lordofmysteries.knowledge.habitat.night_perfume_herb", "生长在黑森林和沼泽。");
+        add("screen.lordofmysteries.knowledge.habitat.gold_mint_herb", "生长在草甸、繁花森林和向日葵平原。");
+        add("screen.lordofmysteries.knowledge.habitat.poison_hemlock_herb", "生长在沼泽、红树林沼泽和黑森林。");
+        add("screen.lordofmysteries.knowledge.habitat.dragon_blood_herb", "生长在热带草原、热带高原和风袭热带草原。");
+        add("screen.lordofmysteries.knowledge.habitat.mandrake_herb", "生长在森林、黑森林和原始桦木森林。");
+        add("screen.lordofmysteries.knowledge.habitat.black_edged_sunflower", "生长在平原、向日葵平原和繁花森林。");
+        add("screen.lordofmysteries.knowledge.habitat.golden_cloak_grass", "生长在草甸、樱花树林和繁花森林。");
+        add("screen.lordofmysteries.knowledge.touch.night_perfume_herb", "触碰后获得短暂的夜视。");
+        add("screen.lordofmysteries.knowledge.touch.gold_mint_herb", "触碰后获得短暂的幸运。");
+        add("screen.lordofmysteries.knowledge.touch.poison_hemlock_herb", "触碰会引起短暂的中毒。");
+        add("screen.lordofmysteries.knowledge.touch.dragon_blood_herb", "触碰后获得短暂的抗火效果。");
+        add("screen.lordofmysteries.knowledge.touch.mandrake_herb", "触碰会引起短暂的中毒。");
+        add("screen.lordofmysteries.knowledge.touch.black_edged_sunflower", "触碰后会短暂发光。");
+        add("screen.lordofmysteries.knowledge.touch.golden_cloak_grass", "触碰后获得短暂的伤害吸收。");
+        add("screen.lordofmysteries.knowledge.recipe.empty.title", "配方获取");
+        add("screen.lordofmysteries.knowledge.recipe.empty", "魔药配方可从遗迹宝箱中获取，或向村庄牧师购买。手持配方纸按 [%s] 研读后，即可查阅材料线索。");
+        add("screen.lordofmysteries.knowledge.recipe.entry", "%s · %s");
+        add("screen.lordofmysteries.knowledge.recipe.missing", "仅存魔药名称，配方与制法已失传。");
+        add("screen.lordofmysteries.knowledge.recipe.sources", "材料线索");
+        add("screen.lordofmysteries.knowledge.recipe.caution", "服用前理智值须高于 %s 点。");
+        add("screen.lordofmysteries.knowledge.alchemy.empty.title", "炼制指南");
+        add("screen.lordofmysteries.knowledge.alchemy.empty", "掌握任一魔药配方或成为非凡者后，可查阅所需器具及炼制步骤。");
+        add("screen.lordofmysteries.knowledge.alchemy.tools.title", "器具制作");
+        add("screen.lordofmysteries.knowledge.alchemy.tools", "在工作台中央放置原版炼药锅，周围放置八块黑石，可合成专用炼药锅。将铁锭、花与木棍自上而下排成一列，可合成仪式匕首。");
+        add("screen.lordofmysteries.knowledge.alchemy.order.title", "投料顺序");
+        add("screen.lordofmysteries.knowledge.alchemy.order", "先投入全部辅材，再投入主材。对准炼药锅按 [%s]，每次放入一件材料。空手操作可取回最后放入的材料。一份同途径、同序列的纯净非凡特性可替代全部主材。");
+        add("screen.lordofmysteries.knowledge.alchemy.finish.title", "灵性注入与装瓶");
+        add("screen.lordofmysteries.knowledge.alchemy.finish", "手持仪式匕首，对准炼药锅按 [%s] + [%s] 注入灵性。非凡者也可空手操作，消耗 5 点灵性。炼制成功后，主手持玻璃瓶收取魔药。");
+        add("screen.lordofmysteries.knowledge.alchemy.risk.title", "炼制与服用风险");
+        add("screen.lordofmysteries.knowledge.alchemy.risk", "炼制失败可能使附近的玩家损失生命值与理智。凡人首次服用宜选择序列 9 魔药。理智不足、跨途径或越级服用均可能导致失控。");
+        add("screen.lordofmysteries.knowledge.abilities.empty.title", "凡人身份");
+        add("screen.lordofmysteries.knowledge.abilities.empty", "成为非凡者后，可查阅当前途径、序列、非凡能力与魔药消化进度。");
+        add("screen.lordofmysteries.knowledge.abilities.advance", "魔药完全消化后，可尝试晋升序列 %s「%s」。");
+        add("screen.lordofmysteries.knowledge.abilities.vision.title", "灵视");
+        add("screen.lordofmysteries.knowledge.abilities.vision", "按 [%s] 开启或关闭灵视。灵视可高亮显示附近的生物，开启期间持续消耗灵性。");
+        add("screen.lordofmysteries.knowledge.abilities.wheel", "按住 [%s] 选择技能，松开后确认。按 [%s] 施放选定的技能。");
+        add("screen.lordofmysteries.knowledge.abilities.divination", "一手持黄水晶灵摆，另一手持矿物、植物或岩石，可分别占卜矿脉、群系或建筑的位置。成功占卜有助于消化魔药。");
+        add("screen.lordofmysteries.knowledge.abilities.paper_knife", "每次施放消耗背包中的一张纸及一定灵性。");
+        add("screen.lordofmysteries.knowledge.abilities.knowledge.title", "配方占卜");
+        add("screen.lordofmysteries.knowledge.abilities.knowledge", "一手持知识载体，另一手持魔药主材。占卜成功后，知识载体化为对应的配方纸。越级占卜需消耗更多灵性与理智。");
+        add("screen.lordofmysteries.knowledge.journal.apprentice.title", "牧师等级与配方");
+        add("screen.lordofmysteries.knowledge.journal.apprentice", "与牧师交易可提升其等级。新手牧师可能出售序列 9 配方，升至学徒后可能出售序列 8 配方。每位牧师出售的配方仅限同一途径或相邻途径。");
+        add("screen.lordofmysteries.knowledge.recipe.mortal", "凡人直接服用此魔药有较高的失控风险，宜从序列 9 开始。");
 
         // ==================== Minecraft 结构名称翻译 ====================
         add("structure.minecraft.pillager_outpost", "掠夺者前哨站");
@@ -288,8 +361,8 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("tooltip.lordofmysteries.potion.empty_warning", "§c空 — 无途径数据！");
 
         // ==================== 获取方式描述 ====================
-        add("acquisition.lordofmysteries.potion_recipe.fool_9", "拉瓦章鱼血液：在下界岩浆湖击杀拉瓦章鱼有概率掉落，血液会浮在岩浆表面且不会烧毁；星水晶：挖掘紫水晶簇概率掉落；纯水：熔炉或烟熏炉烧制水瓶；夜香草汁液、毒堇汁：酿造台酿造；金薄荷叶、龙血草粉末：合成获取");
-        add("acquisition.lordofmysteries.potion_recipe.fool_8", "成年霍纳奇斯灰山羊独角结晶：击杀成年山羊概率掉落；完整的人脸玫瑰：满月当天破坏玫瑰丛有概率掉落；纯水：熔炉或烟熏炉烧制水瓶；曼陀罗汁液、毒堇汁：酿造台酿造；黑边太阳花粉末、金斗篷草粉末：合成获取");
+        add("acquisition.lordofmysteries.potion_recipe.fool_9", "击杀下界熔岩湖中的拉瓦章鱼有概率获得血液。血液漂浮于熔岩表面，不会烧毁。使用不带「精准采集」的工具挖掘紫水晶簇，有概率获得星水晶。在熔炉或烟熏炉中烧制水瓶可得纯水。");
+        add("acquisition.lordofmysteries.potion_recipe.fool_8", "击杀成年山羊有概率获得独角结晶。满月当日，使用不带「精准采集」的工具破坏玫瑰丛，有概率获得完整的人脸玫瑰。在熔炉或烟熏炉中烧制水瓶可得纯水。");
 
         // ==================== 非凡者系统消息 ====================
         add("message.lordofmysteries.absorption.start", "§d[特性容纳] §f你尝试强行吸收一团聚合的生鲜非凡特性...");

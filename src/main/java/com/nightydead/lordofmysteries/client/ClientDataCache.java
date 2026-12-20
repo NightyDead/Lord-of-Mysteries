@@ -2,8 +2,6 @@ package com.nightydead.lordofmysteries.client;
 
 import com.nightydead.lordofmysteries.skills.ModSkills;
 
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -36,7 +34,7 @@ public class ClientDataCache {
     private static boolean spiritVisionActive = false;
 
     /** 已学魔药配方集合，格式 "pathway:sequence" */
-    private static Set<String> learnedRecipes = new HashSet<>();
+    private static Set<String> learnedRecipes = Set.of();
 
     /** 当前在技能轮盘中选中的技能 ID（null 表示未选中），供 C 键使用与右下角 HUD 显示 */
     private static String selectedSkillId = null;
@@ -98,9 +96,9 @@ public class ClientDataCache {
     // ==================== 已学配方 (Learned Recipes) ====================
 
     /** 设置已学配方集合 */
-    public static void setLearnedRecipes(Set<String> recipes) { learnedRecipes = new HashSet<>(recipes); }
+    public static void setLearnedRecipes(Set<String> recipes) { learnedRecipes = Set.copyOf(recipes); }
     /** 获取已学配方集合的不可变视图 */
-    public static Set<String> getLearnedRecipes() { return Collections.unmodifiableSet(learnedRecipes); }
+    public static Set<String> getLearnedRecipes() { return learnedRecipes; }
     /** 检查是否已学习某个配方 */
     public static boolean hasLearnedRecipe(String pathway, int sequence) {
         return learnedRecipes.contains(pathway + ":" + sequence);

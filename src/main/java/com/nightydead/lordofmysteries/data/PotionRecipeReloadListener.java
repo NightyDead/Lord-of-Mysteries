@@ -9,6 +9,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -18,6 +22,7 @@ import java.util.Map;
  * 从 data/<namespace>/lordofmysteries/potion_recipes/*.json 读取配方数据
  * 加载到静态 RecipeRegistry 中供 Tooltip 和右键事件使用
  */
+@EventBusSubscriber(modid = LordofMysteries.MODID)
 public class PotionRecipeReloadListener extends SimpleJsonResourceReloadListener {
 
     /** JSON 解析器（供父类定位与解析资源文件） */
@@ -28,6 +33,17 @@ public class PotionRecipeReloadListener extends SimpleJsonResourceReloadListener
     /** 创建监听器，绑定 JSON 解析器与配方目录 */
     public PotionRecipeReloadListener() {
         super(GSON, FOLDER);
+    }
+
+    @SubscribeEvent
+    public static void register(AddReloadListenerEvent event) {
+        event.addListener(new PotionRecipeReloadListener());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        // 内置服务器与客户端共用注册表，退出世界时清除该存档专属的数据包配方。
+        PotionRecipeRegistry.resetToBuiltin();
     }
 
     /** 数据包重载回调：解析全部配方文件并写入静态注册表 */
