@@ -2,102 +2,95 @@ package com.nightydead.lordofmysteries.pathway.impl.fool;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModAttachments;
-import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.pathway.abstracts.ISequence;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.EnderManAngerEvent;
 
-/**
- * 占卜家（Fool）途径 - 序列 8「小丑」
- * <p>
- * 晋升效果：血量 +2（1颗心）、移动速度 +10%、攻击力 +1、灵性上限提升至 200
- * （序列9占卜家的灵性上限为 100）
- * 失去效果：移除全部属性修饰符并回退血量，灵性上限回退至 100（序列9水平）
- */
+import java.util.List;
+
+import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE;
+
+/** 愚者途径序列 8。沿用旧存档的三个属性 ID，自动为已有小丑补齐身体控制能力。 */
+@EventBusSubscriber(modid = LordofMysteries.MODID)
 public class Seq8Clown implements ISequence {
+    private record Bonus(Holder<Attribute> attribute, AttributeModifier modifier) {
+        Bonus(Holder<Attribute> attribute, String name, double value, AttributeModifier.Operation operation) {
+            this(attribute, new AttributeModifier(ResourceLocation.fromNamespaceAndPath(
+                    LordofMysteries.MODID, "clown_" + name), value, operation));
+        }
+    }
 
-    /** 血量修饰符 ID：+2 点（1颗心） */
-    private static final ResourceLocation HEALTH_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "clown_health");
-    /** 移速修饰符 ID：+10% */
-    private static final ResourceLocation SPEED_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "clown_speed");
-    /** 攻击力修饰符 ID：+1 */
-    private static final ResourceLocation ATTACK_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "clown_attack");
+    private static final List<Bonus> BONUSES = List.of(
+            new Bonus(Attributes.MAX_HEALTH, "health", 2, ADD_VALUE),
+            new Bonus(Attributes.MOVEMENT_SPEED, "speed", 0.10, ADD_MULTIPLIED_TOTAL),
+            new Bonus(Attributes.ATTACK_DAMAGE, "attack", 1, ADD_VALUE),
+            new Bonus(Attributes.SNEAKING_SPEED, "balance", 0.40, ADD_VALUE),
+            new Bonus(Attributes.KNOCKBACK_RESISTANCE, "stability", 0.30, ADD_VALUE),
+            new Bonus(Attributes.SAFE_FALL_DISTANCE, "landing", 3, ADD_VALUE),
+            new Bonus(Attributes.FALL_DAMAGE_MULTIPLIER, "tumble", -0.40, ADD_MULTIPLIED_TOTAL)
+    );
 
-    /** 序列号：8 */
     @Override
     public int getSequenceNumber() { return 8; }
 
-    /** 本地化键：小丑序列名称 */
     @Override
     public String getTranslationKey() { return "sequence.lordofmysteries.fool.8"; }
 
-    /**
-     * 晋升时触发：增强体质（血量/移速/攻击力）并提升灵性上限至 200
-     */
     @Override
     public void onAbsorbed(Player player) {
-        // 血量 +2（1颗心）
-        AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null && !health.hasModifier(HEALTH_MODIFIER_ID)) {
-            health.addPermanentModifier(new AttributeModifier(
-                    HEALTH_MODIFIER_ID, 2.0, AttributeModifier.Operation.ADD_VALUE));
-        }
-        // 移动速度 +10%
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && !speed.hasModifier(SPEED_MODIFIER_ID)) {
-            speed.addPermanentModifier(new AttributeModifier(
-                    SPEED_MODIFIER_ID, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        }
-        // 攻击力 +1
-        AttributeInstance attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attack != null && !attack.hasModifier(ATTACK_MODIFIER_ID)) {
-            attack.addPermanentModifier(new AttributeModifier(
-                    ATTACK_MODIFIER_ID, 1.0, AttributeModifier.Operation.ADD_VALUE));
-        }
-        // 灵性上限提升至 200 并充满
-        PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
+        applyBonuses(player);
+        var data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.setMaxSpirituality(200);
         data.setSpirituality(200);
     }
 
-    /**
-     * 失去序列时触发：移除全部小丑属性修饰符，灵性上限回退至 100，超出部分截断
-     */
-    @Override
-    public void onRemoved(Player player) {
-        AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) {
-            health.removeModifier(HEALTH_MODIFIER_ID);
-        }
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) {
-            speed.removeModifier(SPEED_MODIFIER_ID);
-        }
-        AttributeInstance attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attack != null) {
-            attack.removeModifier(ATTACK_MODIFIER_ID);
-        }
-        // 血量上限回退后，将当前血量裁剪到新上限之内
-        player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
-
-        PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-        data.setMaxSpirituality(100);
-        if (data.getSpirituality() > 100) {
-            data.setSpirituality(100);
+    private static void applyBonuses(Player player) {
+        for (var bonus : BONUSES) {
+            var attribute = player.getAttribute(bonus.attribute());
+            if (attribute != null && !attribute.hasModifier(bonus.modifier().id())) {
+                attribute.addPermanentModifier(bonus.modifier());
+            }
         }
     }
 
-    /**
-     * 每 tick 被动逻辑：小丑暂无被动能力（主动技能「化纸为刀」由技能轮盘触发）
-     */
+    @Override
+    public void onRemoved(Player player) {
+        removePassives(player);
+        var data = player.getData(ModAttachments.PLAYER_DATA.get());
+        data.setMaxSpirituality(100);
+        data.setSpirituality(Math.min(100, data.getSpirituality()));
+    }
+
+    @Override
+    public void removePassives(Player player) {
+        for (var bonus : BONUSES) {
+            var attribute = player.getAttribute(bonus.attribute());
+            if (attribute != null) attribute.removeModifier(bonus.modifier().id());
+        }
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
     @Override
     public void tick(Player player) {
-        // 暂无被动
+        if (player.tickCount % 20 == 0) applyBonuses(player);
+    }
+
+    /** 潜行时控制视线与表情。只阻止对视激怒，主动攻击仍会招致反击。 */
+    @SubscribeEvent
+    public static void onEndermanGaze(EnderManAngerEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isShiftKeyDown() || player.isSpectator() || player.level().isClientSide()) return;
+        var data = player.getData(ModAttachments.PLAYER_DATA.get());
+        if (FoolPathway.isClown(data.getCurrentPathway(), data.getCurrentSequence())) {
+            event.setCanceled(true);
+        }
     }
 }

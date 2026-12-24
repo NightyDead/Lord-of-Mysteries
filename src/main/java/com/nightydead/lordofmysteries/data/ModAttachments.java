@@ -1,6 +1,7 @@
 package com.nightydead.lordofmysteries.data;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.pathway.impl.fool.SeerSenses;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -37,6 +38,10 @@ public class ModAttachments {
                     .serialize(LearnedRecipesData.CODEC)
                     .build()
     );
+
+    /** 临时预感与灵性之墙随玩家实例销毁，不写入存档。 */
+    public static final Supplier<AttachmentType<SeerSenses>> SEER_SENSES = ATTACHMENT_TYPES.register(
+            "seer_senses", () -> AttachmentType.builder(SeerSenses::new).build());
 
     /** 玩家死亡后仍保留知识之书的采集记录和提示状态。 */
     public static final Supplier<AttachmentType<KnowledgeProgress>> KNOWLEDGE_PROGRESS = ATTACHMENT_TYPES.register(

@@ -457,7 +457,15 @@ public class KnowledgeScreen extends Screen {
                     List.of(new Paragraph(text("abilities." + skill.id()), MUTED)));
         }
         if (skills.contains(ModSkills.DIVINATION)) {
+            note("abilities.omen", ModItems.CITRINE_PENDULUM.get(), GOLD);
             note("abilities.knowledge", ModItems.KNOWLEDGE_VESSEL.get(), GOLD);
+            note("abilities.aura", Items.SPYGLASS, GOLD);
+            note("abilities.intuition", Items.AMETHYST_SHARD, GOLD);
+        }
+        if (skills.contains(ModSkills.PAPER_KNIFE)) {
+            note("abilities.foresight", Items.ARROW, GOLD);
+            note("abilities.balance", Items.FEATHER, GOLD);
+            note("abilities.composure", Items.CARVED_PUMPKIN, GOLD);
         }
     }
 

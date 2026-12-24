@@ -4,6 +4,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
@@ -41,7 +42,7 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
     }
 
     /**
-     * 由发射者创建纸刀（仅绑定发射者，初速度由调用方 shootFromRotation 设置）
+     * 由发射者创建纸刀（仅绑定发射者，初速度由调用方 shoot 设置）
      *
      * @param type    实体类型
      * @param shooter 发射者
@@ -135,6 +136,8 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
     /** 不可命中发射者本人 */
     @Override
     protected boolean canHitEntity(Entity entity) {
+        if (entity instanceof Player target && getOwner() instanceof Player shooter
+                && !shooter.canHarmPlayer(target)) return false;
         return super.canHitEntity(entity) && entity != this.getOwner();
     }
 }

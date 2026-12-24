@@ -16,6 +16,7 @@ import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
+import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.pathway.impl.fool.Seq9Seer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -85,7 +86,7 @@ public class ModEventHandlers {
         if (player.level().isClientSide || !player.isAlive()) return;
 
         if (player.isSpectator()) {
-            if (player.tickCount % 20 == 0) Seq9Seer.removeNightVision(player);
+            if (player.tickCount % 20 == 0) Seq9Seer.clearSenses(player);
             return;
         }
 
@@ -93,17 +94,14 @@ public class ModEventHandlers {
         String currentPathwayId = data.getCurrentPathway();
         int currentSeqNum = data.getCurrentSequence();
 
-        if (player.tickCount % 20 == 0 && (currentSeqNum != 9 || !"fool".equalsIgnoreCase(currentPathwayId))) {
-            Seq9Seer.removeNightVision(player);
+        if (player.tickCount % 20 == 0 && !FoolPathway.isSeer(currentPathwayId, currentSeqNum)) {
+            Seq9Seer.clearSenses(player);
         }
 
         // 1. 执行序列能力 Tick调度
         if (currentPathwayId != null && !currentPathwayId.equalsIgnoreCase("none") && currentSeqNum < 10) {
             var pathwayObj = PathwayRegistry.get(currentPathwayId);
-            if (pathwayObj != null) {
-                var sequenceObj = pathwayObj.getSequence(currentSeqNum);
-                if (sequenceObj != null) sequenceObj.tick(player);
-            }
+            if (pathwayObj != null) pathwayObj.tick(player, currentSeqNum);
         }
 
         // 2. 失控倒计时调度（生存模式专用）

@@ -1,8 +1,13 @@
 package com.nightydead.lordofmysteries.skills;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -14,12 +19,44 @@ import org.joml.Vector3f;
 import java.util.*;
 
 /**
- * 占卜技能处理器 — 矿物占卜
+ * 占卜技能处理器 — 吉凶与矿物占卜
  * <p>
  * 玩家手持矿物类物品（矿石、粗矿、矿石块、锭、粒）时触发占卜，
  * 在 32 格半径内搜索对应的原矿，生成金色粒子轨迹指引方向
  */
 public class DivinationHandler {
+
+    /** 灵摆仅给出前路征兆，允许隔门探查，不加载未生成的区块。 */
+    public static String readOmen(Player player) {
+        var level = player.level();
+        var forward = Vec3.directionFromRotation(0, player.getYRot());
+        var start = player.position();
+        var area = player.getBoundingBox().expandTowards(forward.scale(12)).inflate(3);
+        boolean danger = false;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, area, m -> m.isAlive()
+                && (m instanceof Enemy || m.getTarget() == player) && !m.isAlliedTo(player))) {
+            var offset = mob.position().subtract(start);
+            double along = offset.dot(forward);
+            if (along < 0 || along > 12 || offset.lengthSqr() - along * along > 9) continue;
+            if (mob.getTarget() == player || along <= 4) return "peril";
+            danger = true;
+        }
+        for (int i = 1; i <= 12; i++) {
+            BlockPos pos = BlockPos.containing(start.add(forward.scale(i)));
+            var chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
+                    SectionPos.blockToSectionCoord(pos.getZ()));
+            if (chunk == null) return danger ? "danger" : "unclear";
+            for (int y = -1; y <= 1; y++) {
+                var state = chunk.getBlockState(pos.above(y));
+                if (state.getFluidState().is(FluidTags.LAVA) || state.is(BlockTags.FIRE)
+                        || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.TRIPWIRE)) {
+                    if (i <= 4) return "peril";
+                    danger = true;
+                }
+            }
+        }
+        return danger ? "danger" : "quiet";
+    }
 
     /** 占卜搜索半径（方块） */
     public static final int SEARCH_RADIUS = 32;

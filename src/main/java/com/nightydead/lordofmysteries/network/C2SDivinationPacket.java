@@ -1,6 +1,7 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.item.ModItems;
@@ -24,7 +25,7 @@ import java.util.List;
 /**
  * 客户端 → 服务端方向的占卜请求数据包
  * <p>
- * 玩家在技能轮盘中选中占卜后发送此包，服务端根据玩家手持矿物
+ * 玩家持灵摆、另一手为空时占卜前路吉凶。若另一手持有矿物，则
  * 搜索半径 32 格内的对应矿石，并生成粒子轨迹指引方向
  */
 public record C2SDivinationPacket() implements CustomPacketPayload {
@@ -34,6 +35,7 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
 
     /** 占卜灵性消耗 */
     private static final int SPIRITUALITY_COST = 20;
+    private static final int OMEN_COST = 10;
     /** 占卜失败扣除的理智值 */
     private static final int SANITY_LOSS = 5;
 
@@ -70,46 +72,43 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
      */
     public static void handle(final C2SDivinationPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(context.player() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()) return;
 
             // 校验：必须是占卜家途径的非凡者
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
-                if (data.getCurrentSequence() >= 10 || !"fool".equals(data.getCurrentPathway())) {
+                if (!FoolPathway.isSeer(data.getCurrentPathway(), data.getCurrentSequence())) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.not_seer", "矿物"), true);
                     return;
                 }
 
-                // ==================== 灵性预扣检查（含堆叠消耗倍率） ====================
-                int effectiveCost = Math.round(SPIRITUALITY_COST * data.getStackCostMultiplier());
+                ItemStack main = player.getMainHandItem();
+                ItemStack off = player.getOffhandItem();
+                boolean mainPendulum = main.is(ModItems.CITRINE_PENDULUM.get());
+                if (!mainPendulum && !off.is(ModItems.CITRINE_PENDULUM.get())) {
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.divination.need_pendulum"), true);
+                    return;
+                }
+                ItemStack held = mainPendulum ? off : main;
+                if (!held.isEmpty() && !DivinationHandler.isMineralItem(held.getItem())) {
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.divination.need_mineral"), true);
+                    return;
+                }
+                int baseCost = held.isEmpty() ? OMEN_COST : SPIRITUALITY_COST;
+                int effectiveCost = Math.round(baseCost * data.getStackCostMultiplier());
                 if (data.getSpirituality() < effectiveCost) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.no_spirituality", effectiveCost), true);
                     return;
                 }
 
-                // ==================== 扣除灵性（无论成败均消耗） ====================
                 data.addSpirituality(-effectiveCost);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
                 PacketDistributor.sendToPlayer(player,
                         new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
 
-                // ==================== 校验：必须一手持黄水晶灵摆、另一手持矿物类物品 ====================
-                ItemStack main = player.getMainHandItem();
-                ItemStack off = player.getOffhandItem();
-                boolean mainPendulum = main.is(ModItems.CITRINE_PENDULUM.get());
-                boolean offPendulum = off.is(ModItems.CITRINE_PENDULUM.get());
-                if (!mainPendulum && !offPendulum) {
-                    player.displayClientMessage(
-                            Component.translatable("message.lordofmysteries.divination.need_pendulum"), true);
-                    return;
-                }
-
-                // 识别手持矿物（灵摆之外的另一只手，主手优先、副手兜底）
-                ItemStack held = mainPendulum ? off : main;
-                if (held.isEmpty() || !DivinationHandler.isMineralItem(held.getItem())) {
-                    player.displayClientMessage(
-                            Component.translatable("message.lordofmysteries.divination.need_mineral"), true);
+                if (held.isEmpty()) {
+                    String omen = DivinationHandler.readOmen(player);
+                    player.displayClientMessage(Component.translatable("message.lordofmysteries.omen." + omen), true);
                     return;
                 }
 

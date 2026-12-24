@@ -4,6 +4,7 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.entity.PaperKnifeEntity;
+import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +21,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * <p>
  * 玩家在技能轮盘中选中化纸为刀后发送此包，服务端依次校验：
  * 途径/序列资格 → 灵性（含堆叠消耗倍率）→ 背包中是否有纸，
- * 全部通过后扣除 5 点灵性与 1 张纸，并以直线无重力轨迹发射纸刀
+ * 全部通过后扣除 10 点基础灵性与 1 张纸，并以直线无重力轨迹发射纸刀
  */
 public record C2SPaperKnifePacket() implements CustomPacketPayload {
     /** 数据包唯一标识 ID，注册名为 "lordofmysteries:c2s_paper_knife" */
@@ -58,12 +59,11 @@ public record C2SPaperKnifePacket() implements CustomPacketPayload {
      */
     public static void handle(final C2SPaperKnifePacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive()) return;
 
             // 校验：必须是愚者途径且序列 ≤ 8（小丑及以上）
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
-                if (data.getCurrentSequence() >= 10 || !"fool".equals(data.getCurrentPathway())
-                        || data.getCurrentSequence() > 8) {
+                if (!FoolPathway.isClown(data.getCurrentPathway(), data.getCurrentSequence())) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.paper_knife.not_clown"), true);
                     return;
@@ -85,7 +85,7 @@ public record C2SPaperKnifePacket() implements CustomPacketPayload {
                     return;
                 }
 
-                // ==================== 消耗：5 点灵性 + 1 张纸 ====================
+                // ==================== 消耗：10 点基础灵性 + 1 张纸 ====================
                 data.addSpirituality(-effectiveCost);
                 player.setData(ModAttachments.PLAYER_DATA.get(), data);
                 PacketDistributor.sendToPlayer(player,
@@ -94,7 +94,9 @@ public record C2SPaperKnifePacket() implements CustomPacketPayload {
 
                 // ==================== 发射纸刀（直线、无重力） ====================
                 PaperKnifeEntity knife = new PaperKnifeEntity(ModEntities.PAPER_KNIFE.get(), player, player.level());
-                knife.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, KNIFE_SPEED, 0.0F);
+                // 精确控制出手，不叠加奔跑、侧移或跳跃速度。
+                var aim = player.getLookAngle();
+                knife.shoot(aim.x, aim.y, aim.z, KNIFE_SPEED, 0.0F);
                 player.level().addFreshEntity(knife);
             });
         });

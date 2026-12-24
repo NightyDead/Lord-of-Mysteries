@@ -45,6 +45,9 @@ public interface ISequence {
      */
     void onRemoved(Player player);
 
+    /** 单独移除持续能力，供高序列继承和跨途径清理使用，不回退灵性上限。 */
+    default void removePassives(Player player) {}
+
     /**
      * 每游戏刻（tick）执行的持续性逻辑
      * 用于实现序列专属的被动效果（如占卜家夜间自动获得夜视）

@@ -14,6 +14,7 @@ import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.network.C2SDivinationPacket;
 import com.nightydead.lordofmysteries.network.C2SKnowledgeDivinationPacket;
 import com.nightydead.lordofmysteries.network.C2SPaperKnifePacket;
+import com.nightydead.lordofmysteries.network.C2SSpiritualityWallPacket;
 import com.nightydead.lordofmysteries.skills.DivinationHandler;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 import com.nightydead.lordofmysteries.skills.ModSkills.SkillEntry;
@@ -343,8 +344,8 @@ public class DivinationSkillWheelScreen extends Screen {
                 Minecraft.getInstance().setScreen(new StructureDivinationScreen());
                 return true;
             }
-            // 矿物占卜：黄水晶灵摆 + 矿物类物品，发送网络包
-            if (isHoldingPendulumAndMineral()) {
+            // 吉凶与矿物占卜共用灵摆，服务端复核另一只手。
+            if (isHoldingPendulumForReading()) {
                 PacketDistributor.sendToServer(new C2SDivinationPacket());
             } else {
                 // 未同时手持灵摆与矿物 → 提示
@@ -354,6 +355,10 @@ public class DivinationSkillWheelScreen extends Screen {
                             Component.translatable("message.lordofmysteries.divination.need_mineral"), true);
                 }
             }
+            return true;
+        }
+        if (skill.id().equals(ModSkills.ID_WALL)) {
+            PacketDistributor.sendToServer(new C2SSpiritualityWallPacket());
             return true;
         }
         if (skill.id().equals(ModSkills.ID_PAPER_KNIFE)) {
@@ -401,9 +406,9 @@ public class DivinationSkillWheelScreen extends Screen {
     }
 
     /**
-     * 检查玩家是否一手持黄水晶灵摆、另一手持矿物类物品（矿石、粗矿、锭、粒等）
+     * 检查玩家是否一手持黄水晶灵摆、另一手为空或持矿物
      */
-    private static boolean isHoldingPendulumAndMineral() {
+    private static boolean isHoldingPendulumForReading() {
         var player = Minecraft.getInstance().player;
         if (player == null) return false;
 
@@ -412,10 +417,8 @@ public class DivinationSkillWheelScreen extends Screen {
 
         boolean mainPendulum = main.is(ModItems.CITRINE_PENDULUM.get());
         boolean offPendulum = off.is(ModItems.CITRINE_PENDULUM.get());
-        boolean mainMineral = DivinationHandler.isMineralItem(main.getItem());
-        boolean offMineral = DivinationHandler.isMineralItem(off.getItem());
-
-        return (mainPendulum && offMineral) || (offPendulum && mainMineral);
+        return mainPendulum && (off.isEmpty() || DivinationHandler.isMineralItem(off.getItem()))
+                || offPendulum && (main.isEmpty() || DivinationHandler.isMineralItem(main.getItem()));
     }
 
     /**

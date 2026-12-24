@@ -54,11 +54,9 @@ public class ModHUDOverlay {
         if (ClientDataCache.isSpiritVisionActive()) {
             // 使用 fill 绘制一个覆盖全屏幕的半透明灵界幽蓝色（2F 前两位为十六进制透明度，后六位为幽蓝色）
             graphics.fill(0, 0, width, height, 0x2F003366);
-
-            // 在面板顶部显示灵视激活状态
-            graphics.drawString(font, Component.translatable("hud.lordofmysteries.vision.active_title"), startX, currentY, 0x55FFFFFF, true);
-            currentY += 15;
         }
+
+        VisionGlowHandler.renderSenses(graphics, mc.player);
 
         // 提取当前的非凡身份缓存数据
         String pathway = ClientDataCache.getPathway();

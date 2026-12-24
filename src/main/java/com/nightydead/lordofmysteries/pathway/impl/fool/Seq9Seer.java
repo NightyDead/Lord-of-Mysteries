@@ -3,6 +3,7 @@ package com.nightydead.lordofmysteries.pathway.impl.fool;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.pathway.abstracts.ISequence;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -47,7 +48,7 @@ public class Seq9Seer implements ISequence {
      */
     @Override
     public void onRemoved(Player player) {
-        removeNightVision(player);
+        removePassives(player);
         PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
         data.setMaxSpirituality(20);
         if (data.getSpirituality() > 20) {
@@ -59,7 +60,12 @@ public class Seq9Seer implements ISequence {
     @Override
     public void tick(Player player) {
         Level level = player.level();
-        if (level.isClientSide() || player.tickCount % 20 != 0) return;
+        if (level.isClientSide()) return;
+        if (player instanceof ServerPlayer serverPlayer) {
+            var data = player.getData(ModAttachments.PLAYER_DATA.get());
+            player.getData(ModAttachments.SEER_SENSES).tick(serverPlayer, data.getCurrentSequence() <= 8);
+        }
+        if (player.tickCount % 20 != 0) return;
 
         if (!level.isNight() && level.canSeeSky(player.blockPosition())) {
             removeNightVision(player);
@@ -77,6 +83,16 @@ public class Seq9Seer implements ISequence {
     /** 判断指定效果是否为占卜家被动授予的夜视（带专属解除标记） */
     public static boolean isSeerNightVision(MobEffectInstance effect) {
         return effect != null && effect.is(MobEffects.NIGHT_VISION) && effect.getCures().contains(SEER_NIGHT_VISION);
+    }
+
+    @Override
+    public void removePassives(Player player) {
+        clearSenses(player);
+    }
+
+    public static void clearSenses(Player player) {
+        removeNightVision(player);
+        if (player.hasData(ModAttachments.SEER_SENSES)) player.removeData(ModAttachments.SEER_SENSES);
     }
 
     /** 若玩家身上的夜视来自占卜家被动，则将其移除 */

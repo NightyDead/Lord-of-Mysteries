@@ -13,6 +13,14 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class FoolPathway extends AbstractPathway {
 
+    public static boolean isSeer(String pathway, int sequence) {
+        return "fool".equals(pathway) && sequence >= 0 && sequence <= 9;
+    }
+
+    public static boolean isClown(String pathway, int sequence) {
+        return isSeer(pathway, sequence) && sequence <= 8;
+    }
+
     /**
      * 构造占卜家途径实例
      * 注册名为 "lordofmysteries:fool"

@@ -1,6 +1,7 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PlayerData;
@@ -77,11 +78,11 @@ public record C2SKnowledgeDivinationPacket() implements CustomPacketPayload {
      */
     public static void handle(final C2SKnowledgeDivinationPacket packet, final IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (!(context.player() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()) return;
 
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
                 // ==================== 校验：必须是占卜家途径的非凡者 ====================
-                if (data.getCurrentSequence() >= 10 || !"fool".equals(data.getCurrentPathway())) {
+                if (!FoolPathway.isSeer(data.getCurrentPathway(), data.getCurrentSequence())) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.not_seer", "知识载体"), true);
                     return;

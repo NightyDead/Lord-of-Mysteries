@@ -1,6 +1,7 @@
 package com.nightydead.lordofmysteries.pathway.abstracts;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,6 +34,23 @@ public abstract class AbstractPathway {
      * 子类应在此方法中调用 addSequence() 注册序列 9 到序列 0 的具体实现
      */
     protected abstract void registerSequences();
+
+    /** 晋升保留本途径的低序列被动，不重复触发吸收回调。 */
+    public void tick(Player player, int current) {
+        if (current < 0) return;
+        for (int i = 9; i >= current; i--) {
+            var sequence = getSequence(i);
+            if (sequence != null) sequence.tick(player);
+        }
+    }
+
+    public void clearPassives(Player player, int current) {
+        if (current < 0) return;
+        for (int i = current; i <= 9; i++) {
+            var sequence = getSequence(i);
+            if (sequence != null) sequence.removePassives(player);
+        }
+    }
 
     /**
      * 向途径中注册一个序列等级

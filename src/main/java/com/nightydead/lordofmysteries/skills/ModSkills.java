@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.skills;
 
 import com.google.common.base.Suppliers;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -14,7 +15,7 @@ import java.util.function.Supplier;
  * 定义所有可用的主动技能及其解锁条件，供技能轮盘 UI 查询使用
  * <p>
  * 凡人（无途径）→ 返回空列表，轮盘显示灰色空盘 + "凡人之躯"提示
- * 占卜家（愚者途径·序列9）→ 返回占卜技能
+ * 占卜家（愚者途径·序列9）→ 占卜、灵性之墙
  * 小丑（愚者途径·序列8及以上）→ 额外解锁化纸为刀
  * 灵视为通用技能，由 V 键直接切换，不走轮盘
  */
@@ -46,8 +47,14 @@ public class ModSkills {
             Suppliers.memoize(() -> new ItemStack(Items.PAPER))
     );
 
-    private static final List<SkillEntry> SEER_SKILLS = List.of(DIVINATION);
-    private static final List<SkillEntry> CLOWN_SKILLS = List.of(DIVINATION, PAPER_KNIFE);
+    public static final String ID_WALL = "spirituality_wall";
+    public static final SkillEntry WALL = new SkillEntry(
+            ID_WALL, Component.translatable("skill.lordofmysteries.spirituality_wall"), 0xFF8ED9DD,
+            Suppliers.memoize(() -> new ItemStack(ModItems.RITUAL_DAGGER.get()))
+    );
+
+    private static final List<SkillEntry> SEER_SKILLS = List.of(DIVINATION, WALL);
+    private static final List<SkillEntry> CLOWN_SKILLS = List.of(DIVINATION, PAPER_KNIFE, WALL);
 
     /**
      * 根据技能 ID 查找对应的技能条目
@@ -57,6 +64,7 @@ public class ModSkills {
      */
     public static SkillEntry getEntry(String id) {
         if (ID_DIVINATION.equals(id)) return DIVINATION;
+        if (ID_WALL.equals(id)) return WALL;
         if (ID_PAPER_KNIFE.equals(id)) return PAPER_KNIFE;
         return null;
     }
@@ -69,7 +77,7 @@ public class ModSkills {
      * @return 可用技能列表，凡人或未实现途径返回空列表
      */
     public static List<SkillEntry> getAvailableSkills(String pathway, int sequence) {
-        if (!"fool".equals(pathway) || sequence >= 10) {
+        if (!FoolPathway.isSeer(pathway, sequence)) {
             return List.of();
         }
         return sequence <= 8 ? CLOWN_SKILLS : SEER_SKILLS;

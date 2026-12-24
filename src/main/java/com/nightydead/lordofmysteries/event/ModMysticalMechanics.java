@@ -177,6 +177,8 @@ public class ModMysticalMechanics {
         if (!data.getCurrentPathway().equals(pathway)) {
             if (isPotion && player.level().random.nextDouble() < 0.005) {
                 player.displayClientMessage(Component.translatable("message.lordofmysteries.cross_pathway.miracle"), true);
+                var previous = PathwayRegistry.get(data.getCurrentPathway());
+                if (previous != null) previous.clearPassives(player, data.getCurrentSequence());
                 data.setCurrentPathway(pathway);
                 data.setCurrentSequence(seq);
                 data.addAbsorbedRecord(pathway, seq);
@@ -328,6 +330,8 @@ public class ModMysticalMechanics {
     public static void invokeOnRemoved(Player player, String pathway, int seq) {
         AbstractPathway pathwayObj = PathwayRegistry.get(pathway);
         if (pathwayObj != null) {
+            // 回退灵性上限仅执行当前序列的回调，低序列只清理继承的被动。
+            pathwayObj.clearPassives(player, seq + 1);
             ISequence sequenceObj = pathwayObj.getSequence(seq);
             if (sequenceObj != null) {
                 sequenceObj.onRemoved(player);

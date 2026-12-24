@@ -30,6 +30,8 @@ public class ModMessages {
 
             // 👁️ 注册灵视专属包（服务器 -> 客户端）
             SyncVisionPacket.register(registrar);
+            SyncDangerPacket.register(registrar);
+            C2SSpiritualityWallPacket.register(registrar);
             // ⚡ 注册灵视切换包（客户端 -> 服务器）
             C2SToggleVisionPacket.register(registrar);
             // 🔮 注册占卜请求包（客户端 → 服务器）
