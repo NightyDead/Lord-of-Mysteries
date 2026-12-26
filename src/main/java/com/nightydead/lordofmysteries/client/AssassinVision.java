@@ -31,6 +31,10 @@ public final class AssassinVision {
         return focusedAlertId >= 0 && focusedAlertId == ClientDataCache.getAssassinState().alertedEntityId();
     }
 
+    static boolean hasAssassinView() {
+        return hasAssassinView(Minecraft.getInstance());
+    }
+
     private static boolean hasAssassinView(Minecraft mc) {
         return ClientDataCache.isAssassin() && mc.player != null && mc.getCameraEntity() == mc.player
                 && mc.player.isAlive() && !mc.player.isSpectator();

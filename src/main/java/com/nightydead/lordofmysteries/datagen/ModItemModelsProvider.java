@@ -72,6 +72,12 @@ public class ModItemModelsProvider extends ItemModelProvider {
 
         basicItem(ModItems.LAVA_OCTOPUS_BLOOD.get());
         basicItem(ModItems.STAR_CRYSTAL.get());
+        // 名字本身包含目录时 basicItem 不会补 item/，需显式匹配模型加载路径。
+        for (var material : java.util.List.of(ModItems.SHADOW_POISON_FLOWER_ROOT, ModItems.SERPENT_BIRD_BLACK_FEATHER,
+                ModItems.STRONG_VINEGAR, ModItems.SHADOW_POISON_FLOWER_PETALS, ModItems.BUTTERCUP_OIL, ModItems.CAPTURED_SPIDER)) {
+            String path = "item/" + material.getId().getPath();
+            withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc(path));
+        }
         // 成年霍纳奇斯灰山羊独角结晶与人脸玫瑰：序列 8 小丑魔药主材
         basicItem(ModItems.ADULT_HORNACIS_GRAY_GOAT_UNICORN_CRYSTAL.get());
         basicItem(ModItems.COMPLETE_HUMAN_FACE_ROSE.get());

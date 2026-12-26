@@ -1,0 +1,15 @@
+{
+  "pathway": "demoness",
+  "sequence": 9,
+  "main_materials": [
+    "shadow_poison_flower_root",
+    "serpent_bird_black_feather"
+  ],
+  "auxiliary_materials": [
+    "strong_vinegar",
+    "shadow_poison_flower_petals",
+    "buttercup_oil",
+    "captured_spider"
+  ],
+  "acquisition": "acquisition.lordofmysteries.potion_recipe.demoness_9"
+}

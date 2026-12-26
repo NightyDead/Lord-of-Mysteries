@@ -1,0 +1,15 @@
+{
+  "type": "lordofmysteries:potion_brewing",
+  "auxiliary_ingredients": [
+    { "item": "lordofmysteries:auxiliary_material/strong_vinegar" },
+    { "item": "lordofmysteries:auxiliary_material/shadow_poison_flower_petals" },
+    { "item": "lordofmysteries:auxiliary_material/buttercup_oil" },
+    { "item": "lordofmysteries:auxiliary_material/captured_spider" }
+  ],
+  "main_ingredients_order": [
+    { "item": "lordofmysteries:main_material/shadow_poison_flower_root" },
+    { "item": "lordofmysteries:main_material/serpent_bird_black_feather" }
+  ],
+  "pathway": "demoness",
+  "sequence": 9
+}

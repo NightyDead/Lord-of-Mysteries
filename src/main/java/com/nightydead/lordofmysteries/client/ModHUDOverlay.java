@@ -1,7 +1,7 @@
 package com.nightydead.lordofmysteries.client;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
-import com.nightydead.lordofmysteries.skills.ModSkills;
+import com.nightydead.lordofmysteries.client.gui.HudLayoutScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
  * 模组 HUD 覆盖层渲染器
- * 负责在游戏客户端界面的左上角优雅绘制非凡者的神秘学核心状态面板
+ * 负责按本机布局绘制非凡者的神秘学核心状态面板
  */
 @EventBusSubscriber(modid = LordofMysteries.MODID, value = Dist.CLIENT)
 public class ModHUDOverlay {
@@ -46,10 +46,6 @@ public class ModHUDOverlay {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
 
-        // 设定神秘学面板的左上角绝对基准坐标（左上角）
-        int startX = 10;
-        int currentY = 10;
-
         // ==================== 👁️ 灵视全屏幽蓝滤镜特效 ====================
         // 从客户端本地数据缓存中提取灵视激活状态
         if (ClientDataCache.isSpiritVisionActive()) {
@@ -59,142 +55,45 @@ public class ModHUDOverlay {
 
         VisionGlowHandler.renderSenses(graphics, mc.player);
 
-        // 提取当前的非凡身份缓存数据
-        String pathway = ClientDataCache.getPathway();
-        int sequence = ClientDataCache.getSequence();
-
-        // ==================== 👁️ 0. 神秘学身份看板 ====================
-        Component identityText;
-        int identityColor;
-
-        boolean isMortal = pathway == null || pathway.equalsIgnoreCase("none") || sequence >= 10; //
-
-        if (isMortal) {
-            identityText = Component.translatable("hud.lordofmysteries.identity.mortal"); //
-            identityColor = 0xFFAAAAAA; // 凡人为朴素灰色
-        } else {
-            // 通过统一的语言包 key 动态获取途径名称，完全解耦硬编码
-            String translationKey = "pathway." + LordofMysteries.MODID + "." + pathway.toLowerCase(); //
-            Component pathwayName = Component.translatable(translationKey); //
-            identityText = Component.translatable("hud.lordofmysteries.identity.format", pathwayName, sequence); //
-
-            // 根据序列层级赋予尊贵的颜色变化
-            if (sequence <= 4) {
-                identityText = Component.literal("👑 ").append(identityText); // 半神及以上冠以神圣冠冕
-                identityColor = 0xFFFFAA00; // 尊贵金
-            } else if (sequence <= 7) {
-                identityColor = 0xFF55FFFF; // 中序列青色
-            } else {
-                identityColor = 0xFF55FF55; // 低序列绿色
-            }
+        if (!(mc.screen instanceof HudLayoutScreen)) {
+            var bounds = new StatusPanel().draw(graphics, font, ClientPreferences.layout(), false);
+            renderSelectedSkill(graphics, font, bounds);
         }
-
-        // 如果开启了灵视，在身份牌上方显示灵视运行标记
-        if (ClientDataCache.isSpiritVisionActive() && !isMortal) {
-            graphics.drawString(font, Component.translatable("hud.lordofmysteries.vision.running"), startX, currentY, 0xFF55FFFF, true);
-            currentY += 12;
-        }
-
-        graphics.drawString(font, identityText, startX, currentY, identityColor, true); //
-        currentY += 15; // 步进安全下移
-
-        // ==================== 🧠 1. 理智度 (Sanity) ====================
-        int sanity = ClientDataCache.getSanity();
-        int maxSanity = ClientDataCache.getMaxSanity();
-        int sanityColor = sanity <= 30 ? 0xFFAA0000 : (sanity <= 70 ? 0xFFFFAA00 : 0xFFFFFFFF);
-
-        graphics.drawString(font, Component.translatable("hud.lordofmysteries.sanity.text", sanity, maxSanity),
-                startX, currentY, sanityColor, true);
-
-        // 绘制理智血条
-        graphics.fill(startX, currentY + 10, startX + 100, currentY + 14, 0x55555555);
-        float sanityRatio = maxSanity > 0 ? Math.clamp((float) sanity / maxSanity, 0.0F, 1.0F) : 0.0F;
-        int sanityBarWidth = (int) (sanityRatio * 100);
-        graphics.fill(startX, currentY + 10, startX + sanityBarWidth, currentY + 14, 0xFFFF5555);
-        currentY += 18;
-
-        // ==================== 🔮 2. 灵性值 与 魔药消化度 ====================
-        int spirituality = ClientDataCache.getSpirituality(); //
-        int maxSpirituality = ClientDataCache.getMaxSpirituality(); //
-
-        // 🔮 只有当拥有最大灵性上限时（即成为了非凡者），才渲染接下来的超凡专属属性
-        if (maxSpirituality > 0 && !isMortal) {
-            graphics.drawString(font, Component.translatable("hud.lordofmysteries.spirituality.text", spirituality, maxSpirituality), startX, currentY, 0xFFCC55FF, true); //
-
-            // 绘制灵性条
-            graphics.fill(startX, currentY + 10, startX + 100, currentY + 14, 0x55555555); //
-            float spPercent = (float) spirituality / maxSpirituality; //
-            int spBarWidth = (int) (Math.clamp(spPercent, 0.0F, 1.0F) * 100); //
-            graphics.fill(startX, currentY + 10, startX + spBarWidth, currentY + 14, 0xFF5555FF); //
-            currentY += 18; //
-
-            // ==================== 🌟 3. 魔药消化度 (仅非凡者可见) ====================
-            int digestion = ClientDataCache.getDigestion(); //
-            int maxDigestion = ClientDataCache.getMaxDigestion(); //
-            int digColor = digestion >= maxDigestion ? 0xFFFFFF55 : 0xFF55FFFF; // 完全消化为金色，否则青色
-
-            // 显示为 "魔药消化度: X / Y" 格式
-            graphics.drawString(font, Component.translatable("hud.lordofmysteries.digestion.text", digestion, maxDigestion), startX, currentY, digColor, true); //
-
-            // 绘制消化条
-            graphics.fill(startX, currentY + 10, startX + 100, currentY + 14, 0x55555555); //
-            float digPercent = maxDigestion > 0 ? Math.clamp((float) digestion / maxDigestion, 0.0F, 1.0F) : 0.0F;
-            int digBarWidth = (int) (digPercent * 100); //
-            graphics.fill(startX, currentY + 10, startX + digBarWidth, currentY + 14, digColor); //
-        }
-
-        if (ClientDataCache.isAssassin() && mc.player.isAlive() && !mc.player.isSpectator()) {
-            renderAssassinStatus(graphics, font, startX, currentY + 19);
-        }
-
-        // ==================== 🎯 右下角：当前选中技能（X 键轮盘选中，C 键使用） ====================
-        var selectedSkill = ClientDataCache.getAvailableSelectedSkill();
-        if (selectedSkill != null) {
-            Component selectedText = Component.translatable(
-                    "hud.lordofmysteries.selected_skill", selectedSkill.name());
-            int textX = width - font.width(selectedText) - 10;
-            // 小窗口中改用两行，避开屏幕中央的原版快捷栏。
-            if (ClientDataCache.isAssassin() && textX - 19 < width / 2 + 96) {
-                SkillIcons.render(graphics, selectedSkill, width - 26, height - 29);
-                graphics.drawString(font, selectedSkill.name(), width - font.width(selectedSkill.name()) - 10,
-                        height - 40, selectedSkill.color(), true);
-            } else {
-                SkillIcons.render(graphics, selectedSkill, textX - 19, height - 29);
-                graphics.drawString(font, selectedText, textX, height - 25, selectedSkill.color(), true);
+        if (mc.screen == null && AssassinVision.hasAssassinView()) {
+            var state = ClientDataCache.getAssassinState();
+            boolean alerted = AssassinVision.isTargetAlerted();
+            if (mc.player.isShiftKeyDown() || alerted || state.blowTicks() > 0) {
+                renderEye(graphics, width / 2 - 6, height / 2 - 19, StatusPanel.assassinColor(),
+                        alerted ? 4 : state.hidden() ? 0 : 2);
             }
         }
     }
 
-    private static void renderAssassinStatus(GuiGraphics graphics, Font font, int x, int y) {
-        var state = ClientDataCache.getAssassinState();
-        boolean alerted = AssassinVision.isTargetAlerted();
-        String status = alerted ? "alerted" : state.hidden() ? "hidden" : "exposed";
-        int color = alerted ? 0xFFFF8078 : state.hidden() ? 0xFF98DFD3 : 0xFFE2D4B8;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null && (mc.player.isShiftKeyDown() || alerted || state.blowTicks() > 0)) {
-            renderEye(graphics, graphics.guiWidth() / 2 - 6, graphics.guiHeight() / 2 - 19,
-                    color, alerted ? 4 : state.hidden() ? 0 : 2);
+    /** 状态栏拖到右下角时，技能提示改放在面板上方，预览也使用相同位置。 */
+    public static void renderSelectedSkill(GuiGraphics graphics, Font font, StatusPanel.Bounds panel) {
+        var skill = ClientDataCache.getAvailableSelectedSkill();
+        if (skill == null) return;
+        int width = graphics.guiWidth(), height = graphics.guiHeight();
+        Component label = Component.translatable("hud.lordofmysteries.selected_skill", skill.name());
+        boolean narrow = width - font.width(label) - 29 < width / 2 + 96;
+        if (narrow) label = skill.name();
+        int textX = width - font.width(label) - 10;
+        int iconX = narrow ? width - 26 : textX - 19;
+        int y = height - 29;
+        int top = narrow ? y - 11 : y;
+        if (panel.x() + panel.width() + 6 > Math.min(iconX, textX) && panel.y() + panel.height() + 6 > top) {
+            if (panel.y() >= (narrow ? 39 : 28)) {
+                y = panel.y() - 25;
+            } else {
+                // 极小窗口与大缩放下，面板上方可能放不下提示。
+                int shift = Math.max(0, width - panel.x());
+                textX = Math.max(23, textX - shift);
+                iconX = textX - 19;
+                y = Math.max(18, height - 70);
+            }
         }
-        graphics.drawString(font, Component.translatable("hud.lordofmysteries.assassin." + status), x, y, color);
-
-        // 即使切换轮盘选择，仍能看到另一项技能的生效窗口或冷却。
-        y += 13;
-        if (state.lightnessTicks() > 0 || state.lightnessCooldown() > 0) {
-            renderTimer(graphics, font, x, y, ModSkills.LIGHTNESS, state.lightnessTicks(), state.lightnessCooldown());
-            y += 12;
-        }
-        if (state.blowTicks() > 0 || state.blowCooldown() > 0) {
-            renderTimer(graphics, font, x, y, ModSkills.MIGHTY_BLOW, state.blowTicks(), state.blowCooldown());
-        }
-    }
-
-    private static void renderTimer(GuiGraphics graphics, Font font, int x, int y, ModSkills.SkillEntry skill,
-                                    int active, int cooldown) {
-        int seconds = Math.ceilDiv(active > 0 ? active : cooldown, 20);
-        Component text = active > 0
-                ? Component.translatable("hud.lordofmysteries.assassin." + skill.id(), seconds)
-                : Component.translatable("hud.lordofmysteries.assassin.cooldown", skill.name(), seconds);
-        graphics.drawString(font, text, x, y, active > 0 ? skill.color() : 0xFFB1ABB9);
+        SkillIcons.render(graphics, skill, iconX, y);
+        graphics.drawString(font, label, textX, narrow ? y - 11 : y + 4, skill.color(), true);
     }
 
     /** 闭眼为藏身，半睁为未藏身，睁眼仅表示当前目标正在追击自己。 */

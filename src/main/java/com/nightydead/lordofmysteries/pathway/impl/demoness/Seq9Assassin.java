@@ -9,10 +9,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -173,26 +174,26 @@ public class Seq9Assassin implements ISequence {
     }
 
     /** 水平夹角在目标背后左右各 60°，俯仰不影响判定。 */
-    private static boolean isBackstab(ServerPlayer player, Mob target) {
+    private static boolean isBackstab(ServerPlayer player, LivingEntity target) {
         Vec3 towardPlayer = player.position().subtract(target.position()).multiply(1, 0, 1);
         Vec3 facing = Vec3.directionFromRotation(0, target.getYHeadRot());
-        return target.getTarget() != player && facing.dot(towardPlayer.normalize()) <= -0.5;
+        return (!(target instanceof Mob mob) || mob.getTarget() != player)
+                && facing.dot(towardPlayer.normalize()) <= -0.5;
     }
 
     @SubscribeEvent
     public static void onCriticalHit(CriticalHitEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof Mob mob)
-                || !(mob instanceof Enemy) || mob instanceof OwnableEntity || player.isAlliedTo(mob) || mob.isAlliedTo(player)
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity target)
+                || target instanceof ArmorStand || !target.isAlive() || target == player
                 || player.isAutoSpinAttack() || player.getAttackStrengthScale(0.5F) < 1 || !active(player)) return;
         var state = player.getData(ModAttachments.ASSASSIN_STATE);
         if (!state.armed(player.level().getGameTime())) return;
-        boolean backstab = isBackstab(player, mob);
-        float power = player.getData(ModAttachments.PLAYER_DATA).getStackPowerMultiplier();
+        boolean backstab = isBackstab(player, target);
         // 使用原版主目标暴击通道，跳劈倍率不叠乘，横扫和附魔附加伤害不放大。
         event.setCriticalHit(true);
-        event.setDamageMultiplier(1 + (backstab ? 0.75F : 0.25F) * power);
+        event.setDamageMultiplier(backstab ? 1.5F : 1.25F);
         event.setDisableSweep(true);
-        state.markStrike(mob, backstab);
+        state.markStrike(target, backstab);
     }
 
     @SubscribeEvent
@@ -201,10 +202,10 @@ public class Seq9Assassin implements ISequence {
         if (event.getEntity() instanceof ServerPlayer victim && victim.hasData(ModAttachments.ASSASSIN_STATE)) {
             victim.getData(ModAttachments.ASSASSIN_STATE).reveal(victim);
         }
-        if (event.getEntity() instanceof Mob mob && event.getSource().is(DamageTypes.PLAYER_ATTACK)
+        if (event.getSource().is(DamageTypes.PLAYER_ATTACK)
                 && event.getSource().getDirectEntity() instanceof ServerPlayer player
                 && player.hasData(ModAttachments.ASSASSIN_STATE)) {
-            player.getData(ModAttachments.ASSASSIN_STATE).finishStrike(player, mob);
+            player.getData(ModAttachments.ASSASSIN_STATE).finishStrike(player, event.getEntity());
         }
     }
 }

@@ -5,6 +5,7 @@ import com.nightydead.lordofmysteries.data.LearnedRecipesData;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PotionRecipeData;
+import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.network.SyncLearnedRecipesPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -124,6 +125,12 @@ public class PotionRecipeItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         PotionRecipeData data = stack.get(ModDataComponents.RECIPE_DATA.get());
+
+        // 创造栏及旧存档的配方纸可能只保存了途径和序列，按相同的键查找完整配方。
+        if (data != null && data.mainMaterials().isEmpty() && data.auxiliaryMaterials().isEmpty()) {
+            var recipe = PotionRecipeRegistry.get(data.pathway(), data.sequence());
+            if (recipe != null) data = recipe;
+        }
 
         if (data != null) {
             String pathKey = "pathway." + LordofMysteries.MODID + "." + data.pathway().toLowerCase();

@@ -5,7 +5,6 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.client.gui.DivinationSkillWheelScreen;
 import com.nightydead.lordofmysteries.client.gui.KnowledgeScreen;
 import com.nightydead.lordofmysteries.network.C2SToggleVisionPacket;
-import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -34,7 +33,7 @@ public class ModKeyMappings {
             KEY_CATEGORY
     );
     
-    /** 🔮 定义"技能轮盘"按键，默认绑定为键盘 X 键（按住打开轮盘，松开记住选中） */
+    /** 🔮 定义"技能轮盘"按键，默认绑定为键盘 X 键（松开施放或选定） */
     public static final KeyMapping SKILL_WHEEL_KEY = new KeyMapping(
             "key." + LordofMysteries.MODID + ".skill_wheel",
             InputConstants.Type.KEYSYM,
@@ -84,14 +83,10 @@ public class ModKeyMappings {
 
         boolean xDown = SKILL_WHEEL_KEY.isDown();
 
-        // ──────── 🔮 技能轮盘：X 键按住打开，松开时由 Screen 记住选中并关闭 ────────
+        // ──────── 🔮 技能轮盘：X 键按住打开，松开时由 Screen 处理施放或选定 ────────
         // 上升沿检测：上一帧未按下，当前帧按下，且无其他 UI 遮挡
         if (xDown && !xWasDown && mc.level != null && mc.screen == null) {
-            var skills = ModSkills.getAvailableSkills(
-                    ClientDataCache.getPathway(),
-                    ClientDataCache.getSequence()
-            );
-            mc.setScreen(new DivinationSkillWheelScreen(skills));
+            mc.setScreen(new DivinationSkillWheelScreen(ClientPreferences.pool()));
         }
         xWasDown = xDown;
 

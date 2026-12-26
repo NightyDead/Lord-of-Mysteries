@@ -89,6 +89,8 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.STAR_CRYSTAL.get());
                         output.accept(ModItems.ADULT_HORNACIS_GRAY_GOAT_UNICORN_CRYSTAL.get());
                         output.accept(ModItems.COMPLETE_HUMAN_FACE_ROSE.get());
+                        output.accept(ModItems.SHADOW_POISON_FLOWER_ROOT.get());
+                        output.accept(ModItems.SERPENT_BIRD_BLACK_FEATHER.get());
                     }).withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "mod_block_tab"))
                     .build());
 
@@ -106,6 +108,10 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.MANDRAKE_JUICE.get());
                         output.accept(ModItems.BLACK_EDGED_SUNFLOWER_POWDER.get());
                         output.accept(ModItems.GOLDEN_CLOAK_GRASS_POWDER.get());
+                        output.accept(ModItems.STRONG_VINEGAR.get());
+                        output.accept(ModItems.SHADOW_POISON_FLOWER_PETALS.get());
+                        output.accept(ModItems.BUTTERCUP_OIL.get());
+                        output.accept(ModItems.CAPTURED_SPIDER.get());
                     }).withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "potion_material_tab"))
                     .build());
 

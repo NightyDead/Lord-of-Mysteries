@@ -206,6 +206,27 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("skill.lordofmysteries.divination", "占卜");
         add("skill.lordofmysteries.paper_knife", "化纸为刀");
         add("skill.lordofmysteries.spirituality_wall", "灵性之墙");
+        add("skill.lordofmysteries.wheel.empty_slot", "空槽");
+        add("skill.lordofmysteries.wheel.quick", "松开 %s 施放   ·   回中心取消");
+        add("skill.lordofmysteries.wheel.keep", "右键只选定");
+        add("screen.lordofmysteries.setup.open", "轮盘与界面");
+        add("screen.lordofmysteries.setup.title", "技能轮盘");
+        add("screen.lordofmysteries.setup.pool", "已解锁技能   %s");
+        add("screen.lordofmysteries.setup.none", "当前身份还没有主动技能。");
+        add("screen.lordofmysteries.setup.slot", "方向 %s");
+        add("screen.lordofmysteries.setup.empty", "空槽");
+        add("screen.lordofmysteries.setup.hud", "调整状态栏");
+        add("screen.lordofmysteries.setup.guide", "先选方向，再点下方技能。已装备的技能会交换位置，右键清空槽位。");
+        add("screen.lordofmysteries.setup.quick", "松开施放  ✓");
+        add("screen.lordofmysteries.setup.select", "松开只选定");
+        add("screen.lordofmysteries.setup.drag", "拖动状态栏调整位置，滚轮或加减按钮缩放");
+        add("acquisition.lordofmysteries.potion_recipe.demoness_9", "先放四份辅材，再放两份主材。每件材料已按配方分装。当前可在创造模式的魔药材料栏取用，野外采集尚未开放。");
+        add(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), "阴影毒花的根须");
+        add(ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), "蛇身怪鸟的黑羽");
+        add(ModItems.STRONG_VINEGAR.get(), "浓醋（100 毫升）");
+        add(ModItems.SHADOW_POISON_FLOWER_PETALS.get(), "阴影毒花花瓣（3 片）");
+        add(ModItems.BUTTERCUP_OIL.get(), "毛茛精油（10 滴）");
+        add(ModItems.CAPTURED_SPIDER.get(), "活蜘蛛（1 只）");
         add("skill.lordofmysteries.lightness", "轻身");
         add("skill.lordofmysteries.mighty_blow", "全力一击");
 
@@ -222,8 +243,8 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.assassin.once_per_fall", "§7每次下落只能施放一次轻身。");
         add("message.lordofmysteries.assassin.backstab", "§6背袭成功！");
         add("message.lordofmysteries.assassin.strike", "§d全力一击命中！");
-        add("screen.lordofmysteries.knowledge.abilities.lightness", "下落时消耗 8 点基础灵性，减缓下落，最多持续 3 秒。生效期间的落差不计入摔落伤害，施放前的落差仍会累积伤害。每次下落限用一次，冷却 8 秒。");
-        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "消耗 15 点基础灵性，冷却 12 秒。4 秒内，下一次蓄力完毕的近战攻击对敌怪造成 1.25 倍基础伤害。从尚未发现你的敌怪背后 120° 范围内出手，倍率改为 1.75。与原版暴击不叠加，无法横扫。");
+        add("screen.lordofmysteries.knowledge.abilities.lightness", "下落时施放，最多缓降 1 秒，只免计这 1 秒内的落差。过早或过晚使用仍会摔伤。每次下落限用一次，消耗 8 点基础灵性，冷却 8 秒。");
+        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "4 秒内，下一次满蓄力近战命中造成 1.25 倍基础伤害。从目标背后 120° 范围内出手为 1.5 倍，已锁定你的生物只受普通加成。可对玩家、动物及其他生物使用。与暴击不叠加，无法横扫。消耗 15 点基础灵性，冷却 12 秒。");
         add("screen.lordofmysteries.knowledge.abilities.agility.title", "敏捷与暗视");
         add("screen.lordofmysteries.knowledge.abilities.agility", "移动速度提高 8%%，暗处的景物也更清晰。暗视不消耗灵性，与灵视、夜视药水不叠加。");
         add("screen.lordofmysteries.knowledge.abilities.eagle_eye.title", "鹰眼");
@@ -360,7 +381,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.abilities.advance", "魔药完全消化后，可尝试晋升序列 %s「%s」。");
         add("screen.lordofmysteries.knowledge.abilities.vision.title", "灵视");
         add("screen.lordofmysteries.knowledge.abilities.vision", "按 [%s] 开启或关闭灵视。灵视可高亮显示附近的生物，开启期间持续消耗灵性。");
-        add("screen.lordofmysteries.knowledge.abilities.wheel", "按住 [%s] 选择技能，松开后确认。按 [%s] 施放选定的技能。");
+        add("screen.lordofmysteries.knowledge.abilities.wheel", "在「轮盘与界面」装备至多 4 个技能。按住 [%s] 指向技能，松开施放或选定，移回中心取消。按 [%s] 直接施放当前技能。");
         add("screen.lordofmysteries.knowledge.abilities.divination", "一手持黄水晶灵摆，另一手持矿物、植物或岩石，可分别占卜矿脉、群系或建筑的位置。成功占卜有助于消化魔药。");
         add("screen.lordofmysteries.knowledge.abilities.paper_knife", "消耗一张纸和 10 点基础灵性，沿准星直线掷出纸刀。射程 30 格，命中造成 5 点伤害，移动和跳跃不影响出手方向。");
         add("screen.lordofmysteries.knowledge.abilities.knowledge.title", "配方占卜");

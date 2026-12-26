@@ -207,6 +207,27 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("skill.lordofmysteries.divination", "Divination");
         add("skill.lordofmysteries.paper_knife", "Paper Knife");
         add("skill.lordofmysteries.spirituality_wall", "Wall of Spirituality");
+        add("skill.lordofmysteries.wheel.empty_slot", "Empty");
+        add("skill.lordofmysteries.wheel.quick", "Release %s to cast   ·   Center to cancel");
+        add("skill.lordofmysteries.wheel.keep", "Right-click to select");
+        add("screen.lordofmysteries.setup.open", "Wheel & HUD");
+        add("screen.lordofmysteries.setup.title", "Skill wheel");
+        add("screen.lordofmysteries.setup.pool", "Skill pool   %s");
+        add("screen.lordofmysteries.setup.none", "No active skills unlocked yet.");
+        add("screen.lordofmysteries.setup.slot", "Direction %s");
+        add("screen.lordofmysteries.setup.empty", "Empty");
+        add("screen.lordofmysteries.setup.hud", "Edit HUD");
+        add("screen.lordofmysteries.setup.guide", "Choose a slot, then a skill. Right-click a slot to clear it.");
+        add("screen.lordofmysteries.setup.quick", "Cast on release");
+        add("screen.lordofmysteries.setup.select", "Select on release");
+        add("screen.lordofmysteries.setup.drag", "Drag the HUD to move. Scroll or use − / + to resize.");
+        add("acquisition.lordofmysteries.potion_recipe.demoness_9", "Add all four auxiliaries before both main ingredients. Each item is one measured portion. Ingredients are currently available from the creative material tabs.");
+        add(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), "Shadow Poison Flower Root");
+        add(ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), "Serpent Bird's Black Feather");
+        add(ModItems.STRONG_VINEGAR.get(), "Strong Vinegar (100 mL)");
+        add(ModItems.SHADOW_POISON_FLOWER_PETALS.get(), "Shadow Poison Flower Petals (3)");
+        add(ModItems.BUTTERCUP_OIL.get(), "Buttercup Oil (10 drops)");
+        add(ModItems.CAPTURED_SPIDER.get(), "Live Spider (1)");
         add("skill.lordofmysteries.lightness", "Lightness");
         add("skill.lordofmysteries.mighty_blow", "Mighty Blow");
 
@@ -223,8 +244,8 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.assassin.once_per_fall", "§7You can use Lightness only once per fall.");
         add("message.lordofmysteries.assassin.backstab", "§6Backstab!");
         add("message.lordofmysteries.assassin.strike", "§dMighty Blow landed!");
-        add("screen.lordofmysteries.knowledge.abilities.lightness", "Spend 8 base Spirituality while falling to slow your descent for up to 3 seconds. Only the distance you fall while the skill is active is safe. Once per fall. Cooldown of 8 seconds.");
-        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "Spend 15 base Spirituality to prime your next fully charged melee hit against a hostile mob for 4 seconds. Deal 1.25× base damage, or 1.75× from the 120° arc behind an unaware foe. Replaces critical hits and prevents sweeping. Cooldown of 12 seconds.");
+        add("screen.lordofmysteries.knowledge.abilities.lightness", "Slow your fall for 1 second. Only distance covered during that second is safe. Once per fall. Costs 8 base Spirituality. Cooldown of 8 seconds.");
+        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "Your next fully charged melee hit within 4 seconds deals 1.25× base damage to any creature or player. Deal 1.5× in the rear 120° arc unless a mob is targeting you. Replaces critical hits and prevents sweeping. Costs 15 base Spirituality. Cooldown of 12 seconds.");
         add("screen.lordofmysteries.knowledge.abilities.agility.title", "Agility and Darkvision");
         add("screen.lordofmysteries.knowledge.abilities.agility", "Move 8%% faster and see more clearly in dim light. Darkvision costs no Spirituality and does not stack with Spirit Vision or Night Vision.");
         add("screen.lordofmysteries.knowledge.abilities.eagle_eye.title", "Eagle Eye");
@@ -361,7 +382,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.abilities.advance", "Once the potion is fully digested, you may attempt to advance to Sequence %s, %s.");
         add("screen.lordofmysteries.knowledge.abilities.vision.title", "Spirit Vision");
         add("screen.lordofmysteries.knowledge.abilities.vision", "Press [%s] to toggle Spirit Vision. It highlights nearby creatures and drains Spirituality while active.");
-        add("screen.lordofmysteries.knowledge.abilities.wheel", "Hold [%s] to select a skill and release to confirm. Press [%s] to cast the selected skill.");
+        add("screen.lordofmysteries.knowledge.abilities.wheel", "Equip up to 4 skills in Wheel & HUD. Hold [%s] and point, then release to cast or select. Return to center to cancel. Press [%s] to cast the current skill.");
         add("screen.lordofmysteries.knowledge.abilities.divination", "Pair a Citrine Pendulum with a mineral to locate ore, a plant to locate a biome or a stone to locate a structure. Hold one item in each hand. Successful divinations aid potion digestion.");
         add("screen.lordofmysteries.knowledge.abilities.paper_knife", "Spend one sheet of paper and 10 base Spirituality to throw a blade up to 30 blocks for 5 damage. Movement and jumps do not affect aim.");
         add("screen.lordofmysteries.knowledge.abilities.knowledge.title", "Recipe divination");

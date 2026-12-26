@@ -50,6 +50,14 @@ public class ModItems {
     /** 星水晶 - 占卜家途径序列 9 魔药主材 */
     public static final DeferredItem<Item> STAR_CRYSTAL = registerMainMaterial("star_crystal", "fool", 9);
 
+    // 刺客魔药。每件辅材为药方所需的一份，剂量标在物品名中。
+    public static final DeferredItem<Item> SHADOW_POISON_FLOWER_ROOT = registerMainMaterial("shadow_poison_flower_root", "demoness", 9);
+    public static final DeferredItem<Item> SERPENT_BIRD_BLACK_FEATHER = registerMainMaterial("serpent_bird_black_feather", "demoness", 9);
+    public static final DeferredItem<Item> STRONG_VINEGAR = registerAuxiliaryMaterial("strong_vinegar");
+    public static final DeferredItem<Item> SHADOW_POISON_FLOWER_PETALS = registerAuxiliaryMaterial("shadow_poison_flower_petals");
+    public static final DeferredItem<Item> BUTTERCUP_OIL = registerAuxiliaryMaterial("buttercup_oil");
+    public static final DeferredItem<Item> CAPTURED_SPIDER = registerAuxiliaryMaterial("captured_spider");
+
     // ==================== 纯水 ====================
     /** 纯水 - 炼药锅的基础溶剂 */
     public static final DeferredItem<Item> PURE_WATER = registerPureWater("pure_water");

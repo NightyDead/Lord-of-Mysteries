@@ -6,6 +6,7 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.network.SyncAssassinPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -37,7 +38,7 @@ public final class AssassinState {
     private int alertedId = -1;
     private SyncAssassinPacket lastSent;
     // 只在单次近战的暴击判定与实际扣血之间有效。
-    private Mob strikeTarget;
+    private LivingEntity strikeTarget;
     private boolean backstab;
 
     public AssassinState() {}
@@ -80,7 +81,7 @@ public final class AssassinState {
     }
 
     void startLightness(ServerPlayer player, long now) {
-        lightnessEnd = now + 60;
+        lightnessEnd = now + 20;
         lightnessReady = now + 160;
         usedThisFall = true;
         priorFall = player.fallDistance;
@@ -109,12 +110,12 @@ public final class AssassinState {
         return blowEnd > now;
     }
 
-    void markStrike(Mob target, boolean backstab) {
+    void markStrike(LivingEntity target, boolean backstab) {
         this.strikeTarget = target;
         this.backstab = backstab;
     }
 
-    void finishStrike(ServerPlayer player, Mob target) {
+    void finishStrike(ServerPlayer player, LivingEntity target) {
         if (strikeTarget != target) return;
         strikeTarget = null;
         blowEnd = 0;

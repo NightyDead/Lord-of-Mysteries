@@ -147,6 +147,8 @@ public class KnowledgeScreen extends Screen {
             addRenderableWidget(new ChapterButton(chapters[i], x, top + 28, end - x));
         }
         addRenderableWidget(new CloseButton(right - PANEL_PADDING - ICON_SIZE, top + 6));
+        addRenderableWidget(new PanelButton(right - PANEL_PADDING - ICON_SIZE - 89, top + 5, 82, 18,
+                SkillSetupScreen.text("open"), () -> minecraft.setScreen(new SkillSetupScreen(this))));
         index = null;
         cachedLearned = null;
         scrollGrabOffset = -1;
@@ -172,7 +174,7 @@ public class KnowledgeScreen extends Screen {
         graphics.fill(left + PANEL_PADDING, contentTop - 6, right - PANEL_PADDING, contentTop - 5, BORDER);
 
         int titleX = left + PANEL_PADDING + ICON_SIZE + 6;
-        int labelRight = right - PANEL_PADDING - ICON_SIZE - 9;
+        int labelRight = right - PANEL_PADDING - ICON_SIZE - 97;
         graphics.renderFakeItem(bookIcon, left + PANEL_PADDING, top + 6);
         graphics.drawString(font, title, titleX, top + 10, GOLD, false);
         int labelLeft = titleX + font.width(title) + 10;

@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries;
 
 import com.nightydead.lordofmysteries.block.ModBlockEntities;
 import com.nightydead.lordofmysteries.client.AlchemyCauldronRenderer;
+import com.nightydead.lordofmysteries.client.ClientPreferences;
 import com.nightydead.lordofmysteries.client.LavaOctopusRenderer;
 import com.nightydead.lordofmysteries.client.LostControlRenderer;
 import com.nightydead.lordofmysteries.client.RitualAltarRenderer;
@@ -14,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
@@ -35,6 +37,7 @@ public class LordofMysteriesClient {
      * @param container 模组容器，用于注册客户端扩展点
      */
     public LordofMysteriesClient(ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, ClientPreferences.SPEC);
         // 注册 NeoForge 内置的配置界面工厂
         // 玩家可以通过 Mods 界面 > 选择本模组 > 点击 Config 按钮访问配置
         // 注意：需要在 en_us.json 等语言文件中为配置项添加对应的翻译

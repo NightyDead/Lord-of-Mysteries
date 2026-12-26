@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nightydead.lordofmysteries.client.ClientDataCache;
+import com.nightydead.lordofmysteries.client.ClientPreferences;
 import com.nightydead.lordofmysteries.client.ModKeyMappings;
 import com.nightydead.lordofmysteries.client.SkillIcons;
 import com.nightydead.lordofmysteries.item.ModItems;
@@ -36,7 +37,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 按住轮盘键选择技能。松开保存选择，使用键或左键施放，Esc 取消。 */
+/** 轮盘有四个固定方向，松开可施放或只选定，回到中心取消。 */
 public class DivinationSkillWheelScreen extends Screen {
 
     /** 一整圈对应的弧度（2π） */
@@ -53,7 +54,9 @@ public class DivinationSkillWheelScreen extends Screen {
     private static final int TEXT = 0xFFE9DFD5;
 
     /** 可选技能列表 */
-    private final List<SkillEntry> skills;
+    private final SkillEntry[] slots;
+    private final boolean hasPool;
+    private final boolean quickCast = ClientPreferences.quickCast();
     /** 当前选中的扇区索引，-1 表示无选中 */
     private int selectedSector = -1;
     /** 轮盘中心 X 坐标 */
@@ -70,34 +73,23 @@ public class DivinationSkillWheelScreen extends Screen {
     /**
      * 构造技能轮盘界面
      *
-     * @param skills 可选技能列表；只有一个技能时自动选中，否则恢复上次选择的技能
+     * @param skills 当前身份的技能池
      */
     public DivinationSkillWheelScreen(List<SkillEntry> skills) {
         super(Component.translatable("skill.lordofmysteries.wheel.title"));
-        this.skills = List.copyOf(skills);
-        if (skills.size() == 1) {
-            selectedSector = 0;
-        }
-        String last = ClientDataCache.getSelectedSkillId();
-        for (int i = 0; i < skills.size(); i++) {
-            if (skills.get(i).id().equals(last)) {
-                selectedSector = i;
-                break;
-            }
-        }
+        hasPool = !skills.isEmpty();
+        slots = ClientPreferences.slots(ClientDataCache.getPathway(), skills);
     }
 
     /** 初始化轮盘尺寸与位置，按窗口大小自适应计算半径 */
     @Override
     protected void init() {
-        controls = skills.isEmpty() ? List.of() : controlLines();
+        controls = !hasPool ? List.of() : controlLines();
         int bottomSpace = controls.isEmpty() ? 12 : controls.size() * font.lineHeight + 24;
-        int topSpace = 26;
-        int wheelHeight = Math.max(2, height - topSpace - bottomSpace);
         centerX = width / 2;
-        centerY = topSpace + wheelHeight / 2;
-        outerRadius = Math.max(1, Math.min(skills.isEmpty() ? 46 : MAX_RADIUS,
-                Math.min((width - 16) / 2, wheelHeight / 2)));
+        centerY = height / 2;
+        outerRadius = Math.max(1, Math.min(hasPool ? MAX_RADIUS : 46,
+                Math.min((width - 16) / 2, centerY - Math.max(26, bottomSpace))));
         innerRadius = Math.max(1, Math.round(outerRadius * 0.43F));
     }
 
@@ -124,12 +116,14 @@ public class DivinationSkillWheelScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    /** 松开轮盘键时保存选择并关闭界面 */
+    /** 松开时按落点施放，快速划动不依赖上一帧的扇区 */
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         if (ModKeyMappings.SKILL_WHEEL_KEY.matches(keyCode, scanCode)) {
-            saveSelection();
-            onClose();
+            var window = minecraft.getWindow();
+            selectSector(minecraft.mouseHandler.xpos() * width / window.getScreenWidth(),
+                    minecraft.mouseHandler.ypos() * height / window.getScreenHeight());
+            releaseWheel();
             return true;
         }
         return super.keyReleased(keyCode, scanCode, modifiers);
@@ -149,14 +143,19 @@ public class DivinationSkillWheelScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (ModKeyMappings.SKILL_WHEEL_KEY.matchesMouse(button)) {
             selectSector(mouseX, mouseY);
-            saveSelection();
-            onClose();
+            releaseWheel();
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT
                 || ModKeyMappings.USE_SKILL_KEY.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(button))) {
             selectSector(mouseX, mouseY);
             executeAndClose();
+            return true;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            selectSector(mouseX, mouseY);
+            saveSelection();
+            onClose();
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -174,16 +173,15 @@ public class DivinationSkillWheelScreen extends Screen {
         renderControls(graphics);
     }
 
-    /** 根据鼠标相对轮盘中心的角度计算选中扇区；指针在内圈空白区内时不改变选择 */
+    /** 方向从上开始顺时针排列，回到中心取消选择 */
     private void selectSector(double mouseX, double mouseY) {
         double dx = mouseX - centerX;
         double dy = mouseY - centerY;
-        if (skills.isEmpty() || dx * dx + dy * dy < innerRadius * innerRadius) {
+        if (!hasPool || dx * dx + dy * dy < innerRadius * innerRadius) {
+            selectedSector = -1;
             return;
         }
-        // 从右侧顺时针编号。两个技能时，第一个在下半环，第二个在上半环。
-        double angle = (Math.atan2(dy, dx) + FULL_TURN) % FULL_TURN;
-        selectedSector = Math.min(skills.size() - 1, (int) (angle * skills.size() / FULL_TURN));
+        selectedSector = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
     }
 
     /** 绘制轮盘底盘：外圈阴影、主盘、边框、内圈与各扇区（选中扇区高亮） */
@@ -194,14 +192,14 @@ public class DivinationSkillWheelScreen extends Screen {
         addArc(mesh, pose, 0, outerRadius + 3, 0, FULL_TURN, 0xD00D0913);
         addArc(mesh, pose, 0, outerRadius, 0, FULL_TURN, PANEL);
         addArc(mesh, pose, outerRadius - 1, outerRadius, 0, FULL_TURN, 0xFF69533E);
-        if (!skills.isEmpty()) {
-            double sectorAngle = FULL_TURN / skills.size();
-            double gap = skills.size() > 1 ? 0.026 : 0;
+        if (hasPool) {
+            double sectorAngle = FULL_TURN / slots.length;
+            double gap = 0.026;
             addArc(mesh, pose, innerRadius, innerRadius + 1, 0, FULL_TURN, 0xFF544655);
-            for (int index = 0; index < skills.size(); index++) {
-                double start = index * sectorAngle + gap;
-                double end = (index + 1) * sectorAngle - gap;
-                boolean selected = index == selectedSector;
+            for (int index = 0; index < slots.length; index++) {
+                double start = (index - 1.5) * sectorAngle + gap;
+                double end = (index - 0.5) * sectorAngle - gap;
+                boolean selected = index == selectedSector && slots[index] != null;
                 addArc(mesh, pose, innerRadius + 2, outerRadius - 3, start, end,
                         selected ? 0xFF48364A : 0xFF272031);
                 if (selected) {
@@ -220,13 +218,18 @@ public class DivinationSkillWheelScreen extends Screen {
 
     /** 在各扇区中心绘制技能图标，选中扇区的框体为金色 */
     private void renderSkillIcons(GuiGraphics graphics) {
+        if (!hasPool) return;
         double radius = (outerRadius + innerRadius) / 2.0;
         int halfSlot = Math.clamp((outerRadius - innerRadius - 3) / 2, 3, 11);
         float iconScale = Math.min(1, (halfSlot * 2 - 4) / 16.0F);
-        for (int index = 0; index < skills.size(); index++) {
-            double angle = skills.size() == 1 ? -Math.PI / 2 : (index + 0.5) * FULL_TURN / skills.size();
+        for (int index = 0; index < slots.length; index++) {
+            double angle = (index - 1) * FULL_TURN / slots.length;
             int x = centerX + (int) Math.round(Math.cos(angle) * radius);
             int y = centerY + (int) Math.round(Math.sin(angle) * radius);
+            if (slots[index] == null) {
+                graphics.renderOutline(x - 3, y - 3, 7, 7, 0xFF60556A);
+                continue;
+            }
             int color = index == selectedSector ? GOLD : 0xFF5A4C60;
             graphics.fill(x - halfSlot, y - halfSlot, x + halfSlot, y + halfSlot, color);
             graphics.fill(x - halfSlot + 1, y - halfSlot + 1, x + halfSlot - 1, y + halfSlot - 1, PANEL);
@@ -234,16 +237,17 @@ public class DivinationSkillWheelScreen extends Screen {
             pose.pushPose();
             pose.translate(x, y, 0);
             pose.scale(iconScale, iconScale, 1);
-            SkillIcons.render(graphics, skills.get(index), -8, -8);
+            SkillIcons.render(graphics, slots[index], -8, -8);
             pose.popPose();
         }
     }
 
     /** 在轮盘中心绘制选中技能名称；无选中或无技能时绘制提示文本 */
     private void renderCenter(GuiGraphics graphics) {
-        Component label = hasSelection() ? skills.get(selectedSector).name() : Component.translatable(skills.isEmpty()
-                ? "skill.lordofmysteries.wheel.mortal_hint" : "skill.lordofmysteries.wheel.choose");
-        int labelWidth = skills.isEmpty() ? outerRadius * 2 - 12 : innerRadius * 2 - 8;
+        Component label = hasSelection() ? slots[selectedSector].name() : Component.translatable(!hasPool
+                ? "skill.lordofmysteries.wheel.mortal_hint" : selectedSector >= 0
+                ? "skill.lordofmysteries.wheel.empty_slot" : "skill.lordofmysteries.wheel.choose");
+        int labelWidth = !hasPool ? outerRadius * 2 - 12 : innerRadius * 2 - 8;
         var lines = font.split(label, Math.max(18, labelWidth));
         int y = centerY - lines.size() * font.lineHeight / 2;
         for (FormattedCharSequence line : lines) {
@@ -259,6 +263,14 @@ public class DivinationSkillWheelScreen extends Screen {
                 ModKeyMappings.SKILL_WHEEL_KEY.getTranslatedKeyMessage());
         var wheelBinding = ModKeyMappings.SKILL_WHEEL_KEY;
         var useBinding = ModKeyMappings.USE_SKILL_KEY;
+        if (quickCast) {
+            Component hint = Component.translatable("skill.lordofmysteries.wheel.quick", wheelBinding.getTranslatedKeyMessage());
+            if (!wheelBinding.matchesMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT)
+                    && !useBinding.matchesMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+                hint = hint.copy().append("   ·   ").append(Component.translatable("skill.lordofmysteries.wheel.keep"));
+            }
+            return font.split(hint, maxWidth);
+        }
         boolean sameBinding = wheelBinding.getKey().equals(useBinding.getKey())
                 && wheelBinding.getKeyModifier() == useBinding.getKeyModifier();
         Component castKey = !useBinding.isUnbound() && !sameBinding ? useBinding.getTranslatedKeyMessage() : null;
@@ -302,20 +314,29 @@ public class DivinationSkillWheelScreen extends Screen {
 
     /** 是否已选中有效扇区 */
     private boolean hasSelection() {
-        return selectedSector >= 0 && selectedSector < skills.size();
+        return selectedSector >= 0 && slots[selectedSector] != null;
     }
 
     /** 将当前选中技能 ID 写入客户端缓存（跨界面保持） */
     private void saveSelection() {
         if (hasSelection()) {
-            ClientDataCache.setSelectedSkillId(skills.get(selectedSector).id());
+            ClientDataCache.setSelectedSkillId(slots[selectedSector].id());
+        }
+    }
+
+    private void releaseWheel() {
+        if (quickCast) executeAndClose();
+        else {
+            saveSelection();
+            onClose();
         }
     }
 
     /** 保存选择、关闭轮盘并执行当前选中的可用技能 */
     private void executeAndClose() {
         saveSelection();
-        SkillEntry skill = hasSelection() ? ClientDataCache.getAvailableSelectedSkill() : null;
+        SkillEntry skill = hasSelection() && ClientDataCache.getAvailableSelectedSkill() == slots[selectedSector]
+                ? slots[selectedSector] : null;
         onClose();
         if (skill != null) {
             executeSkill(skill);
