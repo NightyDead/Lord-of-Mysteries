@@ -9,8 +9,10 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.nightydead.lordofmysteries.client.ClientDataCache;
 import com.nightydead.lordofmysteries.client.ModKeyMappings;
+import com.nightydead.lordofmysteries.client.SkillIcons;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
+import com.nightydead.lordofmysteries.network.C2SAssassinSkillPacket;
 import com.nightydead.lordofmysteries.network.C2SDivinationPacket;
 import com.nightydead.lordofmysteries.network.C2SKnowledgeDivinationPacket;
 import com.nightydead.lordofmysteries.network.C2SPaperKnifePacket;
@@ -232,7 +234,7 @@ public class DivinationSkillWheelScreen extends Screen {
             pose.pushPose();
             pose.translate(x, y, 0);
             pose.scale(iconScale, iconScale, 1);
-            graphics.renderFakeItem(skills.get(index).icon().get(), -8, -8);
+            SkillIcons.render(graphics, skills.get(index), -8, -8);
             pose.popPose();
         }
     }
@@ -328,6 +330,10 @@ public class DivinationSkillWheelScreen extends Screen {
      */
     public static boolean executeSkill(SkillEntry skill) {
         if (skill == null) return false;
+        if (skill.id().equals(ModSkills.ID_LIGHTNESS) || skill.id().equals(ModSkills.ID_MIGHTY_BLOW)) {
+            PacketDistributor.sendToServer(new C2SAssassinSkillPacket(skill.id()));
+            return true;
+        }
         if (skill.id().equals(ModSkills.ID_DIVINATION)) {
             // 知识载体占卜：知识载体 + 魔药主材 → 发送网络包
             if (isHoldingKnowledgeVesselAndMainMaterial()) {

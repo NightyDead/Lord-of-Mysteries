@@ -1,5 +1,6 @@
 package com.nightydead.lordofmysteries.client;
 
+import com.nightydead.lordofmysteries.pathway.impl.demoness.DemonessPathway;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 
 import java.util.Set;
@@ -38,6 +39,23 @@ public class ClientDataCache {
 
     /** 当前在技能轮盘中选中的技能 ID（null 表示未选中），供 C 键使用与右下角 HUD 显示 */
     private static String selectedSkillId = null;
+
+    /** 服务端同步的刺客状态。持续时间与冷却均为剩余游戏刻，不在客户端预测。 */
+    public record AssassinState(boolean hidden, int alertedEntityId, int lightnessTicks, int blowTicks,
+                                int lightnessCooldown, int blowCooldown) {
+        private static final AssassinState EMPTY = new AssassinState(false, -1, 0, 0, 0, 0);
+    }
+    private static AssassinState assassinState = AssassinState.EMPTY;
+
+    public static void setAssassinState(boolean hidden, int alertedEntityId, int lightnessTicks, int blowTicks,
+                                        int lightnessCooldown, int blowCooldown) {
+        assassinState = new AssassinState(hidden, alertedEntityId, lightnessTicks, blowTicks,
+                lightnessCooldown, blowCooldown);
+    }
+
+    public static AssassinState getAssassinState() { return assassinState; }
+
+    public static boolean isAssassin() { return DemonessPathway.isAssassin(pathway, sequence); }
 
     // ==================== 理智 (Sanity) ====================
 
@@ -89,7 +107,11 @@ public class ClientDataCache {
     public static String getPathway() { return pathway; }
 
     /** 设置当前序列号 */
-    public static void setSequence(int value) { sequence = value; }
+    public static void setSequence(int value) {
+        sequence = value;
+        // 途径同步和登出均先写入途径再写入序列，避免上个角色的倒计时残留。
+        if (!isAssassin()) assassinState = AssassinState.EMPTY;
+    }
     /** 获取当前序列号 */
     public static int getSequence() { return sequence; }
 

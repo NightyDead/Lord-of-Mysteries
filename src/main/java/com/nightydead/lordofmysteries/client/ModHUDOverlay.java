@@ -1,6 +1,7 @@
 package com.nightydead.lordofmysteries.client;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -142,14 +143,80 @@ public class ModHUDOverlay {
             graphics.fill(startX, currentY + 10, startX + digBarWidth, currentY + 14, digColor); //
         }
 
+        if (ClientDataCache.isAssassin() && mc.player.isAlive() && !mc.player.isSpectator()) {
+            renderAssassinStatus(graphics, font, startX, currentY + 19);
+        }
+
         // ==================== 🎯 右下角：当前选中技能（X 键轮盘选中，C 键使用） ====================
         var selectedSkill = ClientDataCache.getAvailableSelectedSkill();
         if (selectedSkill != null) {
             Component selectedText = Component.translatable(
                     "hud.lordofmysteries.selected_skill", selectedSkill.name());
             int textX = width - font.width(selectedText) - 10;
-            graphics.renderFakeItem(selectedSkill.icon().get(), textX - 19, height - 29);
-            graphics.drawString(font, selectedText, textX, height - 25, selectedSkill.color(), true);
+            // 小窗口中改用两行，避开屏幕中央的原版快捷栏。
+            if (ClientDataCache.isAssassin() && textX - 19 < width / 2 + 96) {
+                SkillIcons.render(graphics, selectedSkill, width - 26, height - 29);
+                graphics.drawString(font, selectedSkill.name(), width - font.width(selectedSkill.name()) - 10,
+                        height - 40, selectedSkill.color(), true);
+            } else {
+                SkillIcons.render(graphics, selectedSkill, textX - 19, height - 29);
+                graphics.drawString(font, selectedText, textX, height - 25, selectedSkill.color(), true);
+            }
         }
+    }
+
+    private static void renderAssassinStatus(GuiGraphics graphics, Font font, int x, int y) {
+        var state = ClientDataCache.getAssassinState();
+        boolean alerted = AssassinVision.isTargetAlerted();
+        String status = alerted ? "alerted" : state.hidden() ? "hidden" : "exposed";
+        int color = alerted ? 0xFFFF8078 : state.hidden() ? 0xFF98DFD3 : 0xFFE2D4B8;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null && (mc.player.isShiftKeyDown() || alerted || state.blowTicks() > 0)) {
+            renderEye(graphics, graphics.guiWidth() / 2 - 6, graphics.guiHeight() / 2 - 19,
+                    color, alerted ? 4 : state.hidden() ? 0 : 2);
+        }
+        graphics.drawString(font, Component.translatable("hud.lordofmysteries.assassin." + status), x, y, color);
+
+        // 即使切换轮盘选择，仍能看到另一项技能的生效窗口或冷却。
+        y += 13;
+        if (state.lightnessTicks() > 0 || state.lightnessCooldown() > 0) {
+            renderTimer(graphics, font, x, y, ModSkills.LIGHTNESS, state.lightnessTicks(), state.lightnessCooldown());
+            y += 12;
+        }
+        if (state.blowTicks() > 0 || state.blowCooldown() > 0) {
+            renderTimer(graphics, font, x, y, ModSkills.MIGHTY_BLOW, state.blowTicks(), state.blowCooldown());
+        }
+    }
+
+    private static void renderTimer(GuiGraphics graphics, Font font, int x, int y, ModSkills.SkillEntry skill,
+                                    int active, int cooldown) {
+        int seconds = Math.ceilDiv(active > 0 ? active : cooldown, 20);
+        Component text = active > 0
+                ? Component.translatable("hud.lordofmysteries.assassin." + skill.id(), seconds)
+                : Component.translatable("hud.lordofmysteries.assassin.cooldown", skill.name(), seconds);
+        graphics.drawString(font, text, x, y, active > 0 ? skill.color() : 0xFFB1ABB9);
+    }
+
+    /** 闭眼为藏身，半睁为未藏身，睁眼仅表示当前目标正在追击自己。 */
+    private static void renderEye(GuiGraphics graphics, int x, int y, int color, int opening) {
+        graphics.fill(x - 1, y - 5, x + 14, y + 6, 0xA0181421);
+        graphics.fill(x, y, x + 2, y + 1, color);
+        graphics.fill(x + 11, y, x + 13, y + 1, color);
+        if (opening == 0) {
+            graphics.fill(x + 2, y + 1, x + 11, y + 2, color);
+            graphics.fill(x + 2, y + 2, x + 3, y + 3, color);
+            graphics.fill(x + 6, y + 2, x + 7, y + 4, color);
+            graphics.fill(x + 10, y + 2, x + 11, y + 3, color);
+            return;
+        }
+        for (int offset = 1; offset < opening; offset++) {
+            graphics.fill(x + offset, y - offset, x + offset + 2, y - offset + 1, color);
+            graphics.fill(x + offset, y + offset, x + offset + 2, y + offset + 1, color);
+            graphics.fill(x + 11 - offset, y - offset, x + 13 - offset, y - offset + 1, color);
+            graphics.fill(x + 11 - offset, y + offset, x + 13 - offset, y + offset + 1, color);
+        }
+        graphics.fill(x + opening, y - opening, x + 13 - opening, y - opening + 1, color);
+        graphics.fill(x + opening, y + opening, x + 13 - opening, y + opening + 1, color);
+        graphics.fill(x + 5, y - opening + 2, x + 8, y + opening - 1, color);
     }
 }

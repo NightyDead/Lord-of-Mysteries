@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.skills;
 
 import com.google.common.base.Suppliers;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.pathway.impl.demoness.DemonessPathway;
 import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +18,7 @@ import java.util.function.Supplier;
  * 凡人（无途径）→ 返回空列表，轮盘显示灰色空盘 + "凡人之躯"提示
  * 占卜家（愚者途径·序列9）→ 占卜、灵性之墙
  * 小丑（愚者途径·序列8及以上）→ 额外解锁化纸为刀
+ * 刺客（魔女途径·序列9）→ 轻身、全力一击
  * 灵视为通用技能，由 V 键直接切换，不走轮盘
  */
 public class ModSkills {
@@ -53,8 +55,21 @@ public class ModSkills {
             Suppliers.memoize(() -> new ItemStack(ModItems.RITUAL_DAGGER.get()))
     );
 
+    public static final String ID_LIGHTNESS = "lightness";
+    public static final SkillEntry LIGHTNESS = new SkillEntry(
+            ID_LIGHTNESS, Component.translatable("skill.lordofmysteries.lightness"), 0xFF98DFD3,
+            Suppliers.memoize(() -> new ItemStack(Items.FEATHER))
+    );
+
+    public static final String ID_MIGHTY_BLOW = "mighty_blow";
+    public static final SkillEntry MIGHTY_BLOW = new SkillEntry(
+            ID_MIGHTY_BLOW, Component.translatable("skill.lordofmysteries.mighty_blow"), 0xFFFF9AA8,
+            Suppliers.memoize(() -> new ItemStack(Items.IRON_SWORD))
+    );
+
     private static final List<SkillEntry> SEER_SKILLS = List.of(DIVINATION, WALL);
     private static final List<SkillEntry> CLOWN_SKILLS = List.of(DIVINATION, PAPER_KNIFE, WALL);
+    private static final List<SkillEntry> ASSASSIN_SKILLS = List.of(LIGHTNESS, MIGHTY_BLOW);
 
     /**
      * 根据技能 ID 查找对应的技能条目
@@ -66,6 +81,8 @@ public class ModSkills {
         if (ID_DIVINATION.equals(id)) return DIVINATION;
         if (ID_WALL.equals(id)) return WALL;
         if (ID_PAPER_KNIFE.equals(id)) return PAPER_KNIFE;
+        if (ID_LIGHTNESS.equals(id)) return LIGHTNESS;
+        if (ID_MIGHTY_BLOW.equals(id)) return MIGHTY_BLOW;
         return null;
     }
 
@@ -77,6 +94,7 @@ public class ModSkills {
      * @return 可用技能列表，凡人或未实现途径返回空列表
      */
     public static List<SkillEntry> getAvailableSkills(String pathway, int sequence) {
+        if (DemonessPathway.isAssassin(pathway, sequence)) return ASSASSIN_SKILLS;
         if (!FoolPathway.isSeer(pathway, sequence)) {
             return List.of();
         }

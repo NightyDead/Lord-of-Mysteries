@@ -16,6 +16,7 @@ import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
+import com.nightydead.lordofmysteries.pathway.impl.demoness.Seq9Assassin;
 import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.pathway.impl.fool.Seq9Seer;
 import net.minecraft.core.BlockPos;
@@ -86,6 +87,7 @@ public class ModEventHandlers {
         if (player.level().isClientSide || !player.isAlive()) return;
 
         if (player.isSpectator()) {
+            if (player.hasData(ModAttachments.ASSASSIN_STATE)) Seq9Assassin.clear(player);
             if (player.tickCount % 20 == 0) Seq9Seer.clearSenses(player);
             return;
         }

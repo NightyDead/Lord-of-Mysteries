@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.pathway;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.pathway.abstracts.AbstractPathway;
+import com.nightydead.lordofmysteries.pathway.impl.demoness.DemonessPathway;
 import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.resources.ResourceLocation;
 
@@ -21,6 +22,7 @@ public class PathwayRegistry {
     static {
         // 注册占卜家（Fool）途径
         register(new FoolPathway());
+        register(new DemonessPathway());
         // 后续添加新途径只需在此处追加一行：
         // register(new ErrorPathway());
     }

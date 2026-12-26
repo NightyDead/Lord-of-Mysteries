@@ -1,0 +1,210 @@
+package com.nightydead.lordofmysteries.pathway.impl.demoness;
+
+import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.network.SyncSpiritualityPacket;
+import com.nightydead.lordofmysteries.pathway.abstracts.ISequence;
+import com.nightydead.lordofmysteries.skills.ModSkills;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+@EventBusSubscriber(modid = LordofMysteries.MODID)
+public class Seq9Assassin implements ISequence {
+    private static final AttributeModifier SPEED = new AttributeModifier(
+            ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "assassin_speed"),
+            0.08, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+    @Override
+    public int getSequenceNumber() { return 9; }
+
+    @Override
+    public String getTranslationKey() { return "sequence.lordofmysteries.demoness.9"; }
+
+    private static boolean active(ServerPlayer player) {
+        var data = player.getData(ModAttachments.PLAYER_DATA);
+        return player.isAlive() && !player.isSpectator()
+                && DemonessPathway.isAssassin(data.getCurrentPathway(), data.getCurrentSequence());
+    }
+
+    private static void grantSpeed(Player player) {
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (!speed.hasModifier(SPEED.id())) speed.addTransientModifier(SPEED);
+    }
+
+    @Override
+    public void onAbsorbed(Player player) {
+        var data = player.getData(ModAttachments.PLAYER_DATA);
+        data.setMaxSpirituality(100);
+        data.setSpirituality(100);
+        if (!player.isSpectator()) grantSpeed(player);
+    }
+
+    @Override
+    public void onRemoved(Player player) {
+        removePassives(player);
+        var data = player.getData(ModAttachments.PLAYER_DATA);
+        data.setMaxSpirituality(20);
+        data.setSpirituality(Math.min(data.getSpirituality(), 20));
+    }
+
+    @Override
+    public void removePassives(Player player) {
+        clear(player);
+    }
+
+    public static void clear(Player player) {
+        player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SPEED.id());
+        if (player instanceof ServerPlayer server && player.hasData(ModAttachments.ASSASSIN_STATE)) {
+            player.getData(ModAttachments.ASSASSIN_STATE).clear(server);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity().hasData(ModAttachments.ASSASSIN_STATE)) clear(event.getEntity());
+    }
+
+    @Override
+    public void tick(Player player) {
+        if (!(player instanceof ServerPlayer server)) return;
+        // 创造物品也能晋升到尚未实装的序列，此时撤下刺客的临时属性。
+        if (!active(server)) {
+            clear(player);
+            return;
+        }
+        grantSpeed(player);
+        server.getData(ModAttachments.ASSASSIN_STATE).tick(server);
+    }
+
+    static void message(ServerPlayer player, String key, Object... args) {
+        player.displayClientMessage(Component.translatable("message.lordofmysteries.assassin." + key, args), true);
+    }
+
+    public static void cast(ServerPlayer player, String skillId) {
+        boolean lightness = ModSkills.ID_LIGHTNESS.equals(skillId);
+        if (!lightness && !ModSkills.ID_MIGHTY_BLOW.equals(skillId)) return;
+        if (!active(player)) {
+            message(player, "not_assassin");
+            return;
+        }
+        var state = player.getData(ModAttachments.ASSASSIN_STATE);
+        long now = player.level().getGameTime();
+        if (lightness) {
+            if (!AssassinState.airborne(player) || player.fallDistance <= 0 || player.getKnownMovement().y >= 0) {
+                message(player, "fall_only");
+                return;
+            }
+            if (state.usedThisFall()) {
+                message(player, "once_per_fall");
+                return;
+            }
+        }
+        int cooldown = state.cooldown(now, lightness);
+        if (cooldown > 0) {
+            message(player, "cooldown", (cooldown + 19) / 20);
+            return;
+        }
+        var data = player.getData(ModAttachments.PLAYER_DATA);
+        int cost = Math.round((lightness ? 8 : 15) * data.getStackCostMultiplier());
+        if (data.getSpirituality() < cost) {
+            message(player, "no_spirituality", cost);
+            return;
+        }
+        if (lightness) state.startLightness(player, now);
+        else state.primeBlow(now);
+        data.addSpirituality(-cost);
+        PacketDistributor.sendToPlayer(player, new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+        state.sync(player);
+    }
+
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && active(player)) {
+            var state = player.getData(ModAttachments.ASSASSIN_STATE);
+            event.setDistance(state.limitFallDistance(event.getDistance()));
+        }
+    }
+
+    /** 只缩短初次发现距离，不改写已锁定的目标或特殊感知。 */
+    @SubscribeEvent
+    public static void onVisibility(LivingEvent.LivingVisibilityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getLookingEntity() instanceof Mob mob
+                && mob instanceof Enemy && mob.getTarget() != player && mob.distanceToSqr(player) > 9
+                && player.hasData(ModAttachments.ASSASSIN_STATE) && player.getData(ModAttachments.ASSASSIN_STATE).hidden()
+                && active(player) && AssassinState.canHide(player)) {
+            event.modifyVisibility(0.60);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAttack(AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.hasData(ModAttachments.ASSASSIN_STATE)) {
+            player.getData(ModAttachments.ASSASSIN_STATE).reveal(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onShoot(EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && !event.loadedFromDisk()
+                && event.getEntity() instanceof Projectile projectile
+                && projectile.getOwner() instanceof ServerPlayer player && player.hasData(ModAttachments.ASSASSIN_STATE)) {
+            player.getData(ModAttachments.ASSASSIN_STATE).reveal(player);
+        }
+    }
+
+    /** 水平夹角在目标背后左右各 60°，俯仰不影响判定。 */
+    private static boolean isBackstab(ServerPlayer player, Mob target) {
+        Vec3 towardPlayer = player.position().subtract(target.position()).multiply(1, 0, 1);
+        Vec3 facing = Vec3.directionFromRotation(0, target.getYHeadRot());
+        return target.getTarget() != player && facing.dot(towardPlayer.normalize()) <= -0.5;
+    }
+
+    @SubscribeEvent
+    public static void onCriticalHit(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof Mob mob)
+                || !(mob instanceof Enemy) || mob instanceof OwnableEntity || player.isAlliedTo(mob) || mob.isAlliedTo(player)
+                || player.isAutoSpinAttack() || player.getAttackStrengthScale(0.5F) < 1 || !active(player)) return;
+        var state = player.getData(ModAttachments.ASSASSIN_STATE);
+        if (!state.armed(player.level().getGameTime())) return;
+        boolean backstab = isBackstab(player, mob);
+        float power = player.getData(ModAttachments.PLAYER_DATA).getStackPowerMultiplier();
+        // 使用原版主目标暴击通道，跳劈倍率不叠乘，横扫和附魔附加伤害不放大。
+        event.setCriticalHit(true);
+        event.setDamageMultiplier(1 + (backstab ? 0.75F : 0.25F) * power);
+        event.setDisableSweep(true);
+        state.markStrike(mob, backstab);
+    }
+
+    @SubscribeEvent
+    public static void onDamage(LivingDamageEvent.Post event) {
+        if (event.getNewDamage() <= 0) return;
+        if (event.getEntity() instanceof ServerPlayer victim && victim.hasData(ModAttachments.ASSASSIN_STATE)) {
+            victim.getData(ModAttachments.ASSASSIN_STATE).reveal(victim);
+        }
+        if (event.getEntity() instanceof Mob mob && event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                && event.getSource().getDirectEntity() instanceof ServerPlayer player
+                && player.hasData(ModAttachments.ASSASSIN_STATE)) {
+            player.getData(ModAttachments.ASSASSIN_STATE).finishStrike(player, mob);
+        }
+    }
+}

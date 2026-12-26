@@ -5,6 +5,7 @@ import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.client.ClientDataCache;
 import com.nightydead.lordofmysteries.client.KnowledgeGuide;
 import com.nightydead.lordofmysteries.client.ModKeyMappings;
+import com.nightydead.lordofmysteries.client.SkillIcons;
 import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
@@ -212,7 +213,8 @@ public class KnowledgeScreen extends Screen {
             x += CARD_PADDING;
             textY += CARD_PADDING;
             if (!row.icon().isEmpty()) {
-                graphics.renderFakeItem(row.icon(), x, y + CARD_PADDING);
+                if (row.skill() != null) SkillIcons.render(graphics, row.skill(), x, y + CARD_PADDING);
+                else graphics.renderFakeItem(row.icon(), x, y + CARD_PADDING);
                 x += ICON_SIZE + 6;
             }
             if (row.lines().size() == 1 && !row.icon().isEmpty()) {
@@ -454,7 +456,7 @@ public class KnowledgeScreen extends Screen {
                 ModKeyMappings.USE_SKILL_KEY.getTranslatedKeyMessage()), BODY);
         for (var skill : skills) {
             addCard(skill.name(), skill.icon().get(), skill.color(),
-                    List.of(new Paragraph(text("abilities." + skill.id()), MUTED)));
+                    List.of(new Paragraph(text("abilities." + skill.id()), MUTED)), skill);
         }
         if (skills.contains(ModSkills.DIVINATION)) {
             note("abilities.omen", ModItems.CITRINE_PENDULUM.get(), GOLD);
@@ -466,6 +468,13 @@ public class KnowledgeScreen extends Screen {
             note("abilities.foresight", Items.ARROW, GOLD);
             note("abilities.balance", Items.FEATHER, GOLD);
             note("abilities.composure", Items.CARVED_PUMPKIN, GOLD);
+        }
+        if (skills.contains(ModSkills.LIGHTNESS)) {
+            note("abilities.agility", Items.LEATHER_BOOTS, GOLD);
+            note("abilities.eagle_eye", Items.SPYGLASS, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(),
+                    minecraft.options.keyUse.getTranslatedKeyMessage());
+            note("abilities.shadows", Items.BLACK_DYE, GOLD);
+            note("abilities.awareness", Items.ENDER_PEARL, GOLD);
         }
     }
 
@@ -512,12 +521,16 @@ public class KnowledgeScreen extends Screen {
         wrap(lines, text, color, contentRight - contentLeft);
         if (!rows.isEmpty()) contentHeight += 3;
         int height = lineHeight() * lines.size();
-        rows.add(new BookRow(contentHeight, height, lines, false, color, ItemStack.EMPTY));
+        rows.add(new BookRow(contentHeight, height, lines, false, color, ItemStack.EMPTY, null));
         contentHeight += height + 2;
     }
 
     /** 添加卡片行：标题加若干详情段落，带图标与左侧强调条 */
     private void addCard(Component title, ItemStack icon, int accent, List<Paragraph> details) {
+        addCard(title, icon, accent, details, null);
+    }
+
+    private void addCard(Component title, ItemStack icon, int accent, List<Paragraph> details, ModSkills.SkillEntry skill) {
         var lines = new ArrayList<BookLine>();
         int textWidth = contentRight - contentLeft - 2 * CARD_PADDING - (icon.isEmpty() ? 0 : ICON_SIZE + 6);
         wrap(lines, title, details.isEmpty() ? BODY : accent, textWidth);
@@ -525,7 +538,7 @@ public class KnowledgeScreen extends Screen {
             wrap(lines, detail.text(), detail.color(), textWidth);
         }
         int height = Math.max(icon.isEmpty() ? 0 : ICON_SIZE, lineHeight() * lines.size()) + 2 * CARD_PADDING;
-        rows.add(new BookRow(contentHeight, height, lines, true, accent, icon));
+        rows.add(new BookRow(contentHeight, height, lines, true, accent, icon, skill));
         contentHeight += height + CARD_GAP;
     }
 
@@ -675,7 +688,8 @@ public class KnowledgeScreen extends Screen {
      * @param accent 强调色（卡片左侧竖条 / 标题色）
      * @param icon   行图标（无图标为空栈）
      */
-    private record BookRow(int top, int height, List<BookLine> lines, boolean card, int accent, ItemStack icon) {}
+    private record BookRow(int top, int height, List<BookLine> lines, boolean card, int accent, ItemStack icon,
+                           ModSkills.SkillEntry skill) {}
 
     /** 配方唯一标识：途径 + 序列（用于已展示去重） */
     private record RecipeKey(String pathway, int sequence) {}

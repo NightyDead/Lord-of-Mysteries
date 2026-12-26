@@ -94,6 +94,7 @@ public final class KnowledgeGuide {
         readyTicks = 0;
         KnowledgeScreen.clearBookmarks();
         ClientDataCache.setLearnedRecipes(Set.of());
+        ClientDataCache.setSelectedSkillId(null);
         ClientDataCache.setPathway("none");
         ClientDataCache.setSequence(10);
     }

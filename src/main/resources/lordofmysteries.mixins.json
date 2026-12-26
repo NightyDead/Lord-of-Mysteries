@@ -3,7 +3,7 @@
   "package": "com.nightydead.lordofmysteries.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["MobEffectInstanceMixin"],
-  "client": ["MinecraftMixin"],
+  "client": ["MinecraftMixin", "LightTextureMixin"],
   "injectors": {
     "defaultRequire": 1
   },

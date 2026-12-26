@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "lordofmysteries:item/potion/shared_potion"
+    "layer0": "lordofmysteries:item/potion/assassin_potion"
   }
 }

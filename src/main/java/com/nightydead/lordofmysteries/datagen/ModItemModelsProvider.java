@@ -44,20 +44,21 @@ public class ModItemModelsProvider extends ItemModelProvider {
                 ResourceLocation key = BuiltInRegistries.ITEM.getKey(seqEntry.getValue().get());
                 String modelPath = "item/" + key.getPath();
                 ResourceLocation texture = switch (key.getPath()) {
-                    case "characteristic/seer_characteristic", "characteristic/clown_characteristic" -> modLoc(modelPath);
+                    case "characteristic/seer_characteristic", "characteristic/clown_characteristic",
+                            "characteristic/assassin_characteristic" -> modLoc(modelPath);
                     default -> charTexture;
                 };
                 withExistingParent(modelPath, mcLoc("item/generated"))
                         .texture("layer0", texture);
             }
         }
-        // 已实装配方使用专属贴图，其余魔药使用通用贴图。
+        // 已有专属贴图的魔药，其余使用通用贴图。
         for (Map.Entry<String, Map<Integer, Supplier<Item>>> pwEntry : ModItems.POTION_MAP.entrySet()) {
             for (Map.Entry<Integer, Supplier<Item>> seqEntry : pwEntry.getValue().entrySet()) {
                 ResourceLocation key = BuiltInRegistries.ITEM.getKey(seqEntry.getValue().get());
                 String modelPath = "item/" + key.getPath();
                 ResourceLocation texture = switch (key.getPath()) {
-                    case "potion/seer_potion", "potion/clown_potion" -> modLoc(modelPath);
+                    case "potion/seer_potion", "potion/clown_potion", "potion/assassin_potion" -> modLoc(modelPath);
                     default -> sharedPotionTexture;
                 };
                 withExistingParent(modelPath, mcLoc("item/generated"))
