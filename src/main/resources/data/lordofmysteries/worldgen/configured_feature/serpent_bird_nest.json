@@ -1,0 +1,11 @@
+{
+  "type": "lordofmysteries:assassin_habitat",
+  "config": {
+    "state": {
+      "Name": "lordofmysteries:serpent_bird_nest",
+      "Properties": {
+        "available": "true"
+      }
+    }
+  }
+}

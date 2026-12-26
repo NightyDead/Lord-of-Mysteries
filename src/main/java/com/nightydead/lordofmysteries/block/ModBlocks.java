@@ -28,6 +28,21 @@ public class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS =
             DeferredRegister.createBlocks(LordofMysteries.MODID);
 
+    public static final DeferredBlock<Block> BUTTERCUP = registerBlock("buttercup", () ->
+            new HerbBlock(MobEffects.MOVEMENT_SPEED, 2, BlockBehaviour.Properties.of()
+                    .noCollission().instabreak().sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY)));
+    public static final DeferredBlock<ForageBlock> SHADOW_POISON_FLOWER =
+            forage("shadow_poison_flower", ForageBlock.Kind.FLOWER, SoundType.GRASS);
+    public static final DeferredBlock<ForageBlock> FOREST_WEB =
+            forage("forest_web", ForageBlock.Kind.WEB, SoundType.WOOL);
+    public static final DeferredBlock<ForageBlock> SERPENT_BIRD_NEST =
+            forage("serpent_bird_nest", ForageBlock.Kind.NEST, SoundType.WOOD);
+
+    private static DeferredBlock<ForageBlock> forage(String id, ForageBlock.Kind kind, SoundType sound) {
+        return registerBlock(id, () -> new ForageBlock(kind, BlockBehaviour.Properties.of()
+                .noCollission().strength(0.3F).sound(sound).pushReaction(PushReaction.DESTROY)));
+    }
+
     /**
      * 示例方块
      * 硬度 1.5（挖掘时间参考石头），爆炸抗性 6.0

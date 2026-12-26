@@ -1,0 +1,17 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "lordofmysteries:block/serpent_bird_nest_empty",
+    "feather": "lordofmysteries:item/main_material/serpent_bird_black_feather"
+  },
+  "elements": [
+    {
+      "from": [0, 1, 8], "to": [16, 17, 8],
+      "rotation": {"origin": [8, 9, 8], "axis": "x", "angle": 45},
+      "faces": {
+        "north": {"uv": [16, 0, 0, 16], "texture": "#feather"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#feather"}
+      }
+    }
+  ]
+}

@@ -97,6 +97,27 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("pathway.lordofmysteries.morgany", "欲望母树");
 
         // ==================== 魔药配方物品 ====================
+        add(ModBlocks.BUTTERCUP.get(), "毛茛");
+        add(ModBlocks.SHADOW_POISON_FLOWER.get(), "阴影毒花");
+        add(ModBlocks.FOREST_WEB.get(), "林下蛛网");
+        add(ModBlocks.SERPENT_BIRD_NEST.get(), "蛇身怪鸟巢");
+        add(ModItems.SPIDER_BOX.get(), "捕虫盒");
+        add(ModItems.SERPENT_BIRD_SPAWN_EGG.get(), "蛇身怪鸟刷怪蛋");
+        add("entity.lordofmysteries.serpent_bird", "蛇身怪鸟");
+        add("message.lordofmysteries.forage.guarded", "怪鸟正在守巢。潜行并空手取羽。");
+        add("message.lordofmysteries.forage.empty", "这里已被采过，过段时间再来。");
+        add("message.lordofmysteries.assassin.acting_strike", "§6背袭成功！消化 +%s（%s/%s）");
+        add("message.lordofmysteries.assassin.acting_feather", "§6悄然取羽。消化 +%s（%s/%s）");
+        add("screen.lordofmysteries.knowledge.journal.assassin.title", "风中的黑羽");
+        add("screen.lordofmysteries.knowledge.journal.assassin", "到草甸、风袭丘陵或石岸的崖边找蛇身怪鸟。用纸右击鸟巢，抄录残页上的刺客魔药配方。双手留空，潜行右击取羽。");
+        add("screen.lordofmysteries.knowledge.abilities.assassin_acting.title", "刺客的扮演");
+        add("screen.lordofmysteries.knowledge.abilities.assassin_acting", "用全力一击从背后打伤未警觉的怪物，消化 +2，普通动物 +1。两分钟内同一目标只计一次。潜行从有怪鸟看守的巢中取羽，消化 +3。");
+        add("screen.lordofmysteries.knowledge.habitat.buttercup", "在平原、草甸、繁花森林和樱花树林的向阳处寻找黄花。");
+        add("screen.lordofmysteries.knowledge.touch.buttercup", "触碰会短暂提高移动速度。");
+        add("screen.lordofmysteries.knowledge.processing.buttercup", "将一株毛茛与一个玻璃瓶合成一份精油（10 滴）。");
+        add("screen.lordofmysteries.knowledge.habitat.shadow_poison_flower", "生长在森林、针叶林、沼泽和丛林的树荫下。林下蛛网也常出现在这些地方。");
+        add("screen.lordofmysteries.knowledge.touch.shadow_poison_flower", "触碰盛开的花会短暂中毒。潜行靠近可避开毒素。");
+        add("screen.lordofmysteries.knowledge.processing.shadow_poison_flower", "用剪刀取花瓣，留下的根会再开花。用锄头挖取根须，未剪的花瓣也会一起掉落。");
         add(ModItems.POTION_RECIPE.get(), "魔药配方");
 
         // ==================== 魔药主材与特殊物品 ====================
@@ -220,7 +241,11 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.setup.quick", "松开施放  ✓");
         add("screen.lordofmysteries.setup.select", "松开只选定");
         add("screen.lordofmysteries.setup.drag", "拖动状态栏调整位置，滚轮或加减按钮缩放");
-        add("acquisition.lordofmysteries.potion_recipe.demoness_9", "先放四份辅材，再放两份主材。每件材料已按配方分装。当前可在创造模式的魔药材料栏取用，野外采集尚未开放。");
+        add("screen.lordofmysteries.knowledge.recipe.nest.title", "崖边鸟巢");
+        add("screen.lordofmysteries.knowledge.recipe.nest", "在草甸、风袭丘陵或石岸寻找蛇身怪鸟。双手留空，潜行右击巢沿取羽。保留鸟巢，约一个游戏日后可再取。流浪商人偶尔出售黑羽或根须。");
+        add("screen.lordofmysteries.knowledge.recipe.web.title", "林下捕蛛");
+        add("screen.lordofmysteries.knowledge.recipe.web", "在林荫下空手右击蛛网取线。用一根线和两块木板合成捕虫盒，持盒右击有红眼小蜘蛛的网。采过的网约两分钟后恢复。");
+        add("acquisition.lordofmysteries.potion_recipe.demoness_9", "苹果、糖和玻璃瓶合成浓醋。四份辅材先入锅，再放根须和黑羽。");
         add(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), "阴影毒花的根须");
         add(ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), "蛇身怪鸟的黑羽");
         add(ModItems.STRONG_VINEGAR.get(), "浓醋（100 毫升）");

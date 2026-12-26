@@ -18,6 +18,10 @@ public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, LordofMysteries.MODID);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<SerpentBird>> SERPENT_BIRD =
+            ENTITY_TYPES.register("serpent_bird", () -> EntityType.Builder.of(SerpentBird::new, MobCategory.CREATURE)
+                    .sized(0.95F, 0.8F).clientTrackingRange(8).build("serpent_bird"));
+
     /**
      * 非凡物品的掉落实体类型，按物品决定免伤和碎裂行为。
      */

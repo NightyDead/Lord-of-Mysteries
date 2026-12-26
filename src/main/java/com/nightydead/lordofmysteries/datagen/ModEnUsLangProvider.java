@@ -98,6 +98,27 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("pathway.lordofmysteries.morgany", "Mother Tree of Desire");
 
         // ==================== 魔药配方物品 ====================
+        add(ModBlocks.BUTTERCUP.get(), "Buttercup");
+        add(ModBlocks.SHADOW_POISON_FLOWER.get(), "Shadow Poison Flower");
+        add(ModBlocks.FOREST_WEB.get(), "Forest Web");
+        add(ModBlocks.SERPENT_BIRD_NEST.get(), "Serpent Bird Nest");
+        add(ModItems.SPIDER_BOX.get(), "Spider Box");
+        add(ModItems.SERPENT_BIRD_SPAWN_EGG.get(), "Serpent Bird Spawn Egg");
+        add("entity.lordofmysteries.serpent_bird", "Serpent Bird");
+        add("message.lordofmysteries.forage.guarded", "A serpent bird guards the nest. Sneak and use an empty hand.");
+        add("message.lordofmysteries.forage.empty", "Already gathered. Come back later.");
+        add("message.lordofmysteries.assassin.acting_strike", "§6Backstab! Digestion +%s (%s/%s)");
+        add("message.lordofmysteries.assassin.acting_feather", "§6Feather stolen. Digestion +%s (%s/%s)");
+        add("screen.lordofmysteries.knowledge.journal.assassin.title", "A Feather on the Wind");
+        add("screen.lordofmysteries.knowledge.journal.assassin", "Look for serpent birds on ledges in meadows, windswept hills and stony shores. Use paper on a nest to copy the Assassin formula from a torn page. Empty both hands and sneak to take a feather.");
+        add("screen.lordofmysteries.knowledge.abilities.assassin_acting.title", "Acting as an Assassin");
+        add("screen.lordofmysteries.knowledge.abilities.assassin_acting", "Backstab an unaware monster with Mighty Blow for 2 digestion or an animal for 1. Each target counts once every two minutes. Sneak and take a feather from a guarded nest for 3.");
+        add("screen.lordofmysteries.knowledge.habitat.buttercup", "Look for yellow flowers in sunny plains, meadows, flower forests and cherry groves.");
+        add("screen.lordofmysteries.knowledge.touch.buttercup", "Touching a buttercup briefly boosts movement speed.");
+        add("screen.lordofmysteries.knowledge.processing.buttercup", "Craft one buttercup with one glass bottle for 10 drops of oil.");
+        add("screen.lordofmysteries.knowledge.habitat.shadow_poison_flower", "Search the shade of trees in forests, taigas, swamps and jungles. Forest webs grow in the same places.");
+        add("screen.lordofmysteries.knowledge.touch.shadow_poison_flower", "Touching the blossoms briefly poisons you. Sneak to avoid the poison.");
+        add("screen.lordofmysteries.knowledge.processing.shadow_poison_flower", "Shear the flowers for petals and leave the roots to bloom again. A hoe harvests the roots and any remaining petals.");
         add(ModItems.POTION_RECIPE.get(), "Potion Recipe");
 
         // ==================== 魔药主材与特殊物品 ====================
@@ -221,7 +242,11 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.setup.quick", "Cast on release");
         add("screen.lordofmysteries.setup.select", "Select on release");
         add("screen.lordofmysteries.setup.drag", "Drag the HUD to move. Scroll or use − / + to resize.");
-        add("acquisition.lordofmysteries.potion_recipe.demoness_9", "Add all four auxiliaries before both main ingredients. Each item is one measured portion. Ingredients are currently available from the creative material tabs.");
+        add("screen.lordofmysteries.knowledge.recipe.nest.title", "Cliffside Nests");
+        add("screen.lordofmysteries.knowledge.recipe.nest", "Look for serpent birds in meadows, windswept hills or stony shores. Empty both hands, sneak and use the nest. A feather returns after one game day. Wandering traders sometimes sell feathers or roots.");
+        add("screen.lordofmysteries.knowledge.recipe.web.title", "Catching Spiders");
+        add("screen.lordofmysteries.knowledge.recipe.web", "Use an empty hand on a forest web for string. Craft one string with two planks to make a box. Use it on a web with a red-eyed spider. Empty webs recover in about two minutes.");
+        add("acquisition.lordofmysteries.potion_recipe.demoness_9", "Craft vinegar from an apple, sugar and a glass bottle. Add all four auxiliaries before the roots and feather.");
         add(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), "Shadow Poison Flower Root");
         add(ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), "Serpent Bird's Black Feather");
         add(ModItems.STRONG_VINEGAR.get(), "Strong Vinegar (100 mL)");

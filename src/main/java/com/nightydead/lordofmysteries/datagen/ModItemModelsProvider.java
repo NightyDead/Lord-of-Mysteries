@@ -71,6 +71,12 @@ public class ModItemModelsProvider extends ItemModelProvider {
                 .texture("layer0", charTexture);
 
         basicItem(ModItems.LAVA_OCTOPUS_BLOOD.get());
+        basicItem(ModItems.SPIDER_BOX.get());
+        withExistingParent("serpent_bird_spawn_egg", mcLoc("item/template_spawn_egg"));
+        makeBlockItemModel("buttercup");
+        makeBlockItemModel("shadow_poison_flower");
+        makeBlockItemModel("forest_web");
+        makeBlockItemModel("serpent_bird_nest");
         basicItem(ModItems.STAR_CRYSTAL.get());
         // 名字本身包含目录时 basicItem 不会补 item/，需显式匹配模型加载路径。
         for (var material : java.util.List.of(ModItems.SHADOW_POISON_FLOWER_ROOT, ModItems.SERPENT_BIRD_BLACK_FEATHER,

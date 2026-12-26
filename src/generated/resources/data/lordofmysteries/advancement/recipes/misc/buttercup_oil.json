@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_buttercup": {
+      "conditions": {
+        "items": [
+          {
+            "items": "lordofmysteries:buttercup"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "lordofmysteries:buttercup_oil"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_buttercup"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "lordofmysteries:buttercup_oil"
+    ]
+  }
+}

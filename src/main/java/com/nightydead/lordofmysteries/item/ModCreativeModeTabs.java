@@ -128,6 +128,10 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.MANDRAKE_HERB.get());
                         output.accept(ModBlocks.BLACK_EDGED_SUNFLOWER.get());
                         output.accept(ModBlocks.GOLDEN_CLOAK_GRASS.get());
+                        output.accept(ModBlocks.BUTTERCUP.get());
+                        output.accept(ModBlocks.SHADOW_POISON_FLOWER.get());
+                        output.accept(ModBlocks.FOREST_WEB.get());
+                        output.accept(ModBlocks.SERPENT_BIRD_NEST.get());
                         output.accept(ModBlocks.CITRINE_CLUSTER.get());
                         output.accept(ModItems.CITRINE_SHARD.get());
                     }).withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "potion_auxiliary_materials"))
@@ -142,6 +146,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.RITUAL_DAGGER.get());
                         output.accept(ModItems.CITRINE_PENDULUM.get());
                         output.accept(ModItems.KNOWLEDGE_VESSEL.get());
+                        output.accept(ModItems.SPIDER_BOX.get());
                         output.accept(ModItems.MYSTIC_DUST.get());
                     }).withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "natural_item_tab"))
                     .build());
@@ -153,6 +158,7 @@ public class ModCreativeModeTabs {
                     .title(Component.translatable("itemGroup.spawn_egg_tab"))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.LAVA_OCTOPUS_SPAWN_EGG.get());
+                        output.accept(ModItems.SERPENT_BIRD_SPAWN_EGG.get());
                     }).withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "mod_item_tab"))
                     .build());
 

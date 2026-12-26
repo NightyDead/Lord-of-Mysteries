@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "available=true": {
+      "model": "lordofmysteries:block/forest_web"
+    },
+    "available=false": {
+      "model": "lordofmysteries:block/forest_web_empty"
+    }
+  }
+}

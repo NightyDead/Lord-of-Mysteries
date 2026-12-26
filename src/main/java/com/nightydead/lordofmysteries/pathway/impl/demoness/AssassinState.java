@@ -14,13 +14,18 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
 
 /** 每个玩家独立持有。用世界游戏刻保存冷却，离线期间仍可自然恢复。 */
 public final class AssassinState {
     public static final Codec<AssassinState> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.LONG.fieldOf("lightness_ready").forGetter((AssassinState s) -> s.lightnessReady),
-            Codec.LONG.fieldOf("blow_ready").forGetter((AssassinState s) -> s.blowReady)
+            Codec.LONG.fieldOf("blow_ready").forGetter((AssassinState s) -> s.blowReady),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("acting_until", Map.of())
+                    .forGetter((AssassinState s) -> s.actingUntil)
     ).apply(builder, AssassinState::new));
 
     private static final AttributeModifier LIGHTNESS = new AttributeModifier(
@@ -28,6 +33,7 @@ public final class AssassinState {
             -0.95, ADD_MULTIPLIED_TOTAL);
     private static final int HIDE_TICKS = 20;
 
+    private final Map<String, Long> actingUntil = new HashMap<>();
     private long lightnessReady;
     private long blowReady;
     private long lightnessEnd;
@@ -43,9 +49,18 @@ public final class AssassinState {
 
     public AssassinState() {}
 
-    private AssassinState(long lightnessReady, long blowReady) {
+    private AssassinState(long lightnessReady, long blowReady, Map<String, Long> actingUntil) {
+        this.actingUntil.putAll(actingUntil);
         this.lightnessReady = lightnessReady;
         this.blowReady = blowReady;
+    }
+
+    // 有效的全力一击至少间隔 12 秒。只保留近期目标，避免在存档中积累历史实体。
+    boolean recordAct(String key, long now) {
+        actingUntil.values().removeIf(until -> until <= now);
+        if (actingUntil.containsKey(key) || actingUntil.size() >= 64) return false;
+        actingUntil.put(key, now + 2400);
+        return true;
     }
 
     static boolean canHide(ServerPlayer player) {
@@ -119,7 +134,9 @@ public final class AssassinState {
         if (strikeTarget != target) return;
         strikeTarget = null;
         blowEnd = 0;
-        Seq9Assassin.message(player, backstab ? "backstab" : "strike");
+        if (!backstab || !AssassinActing.backstab(player, target)) {
+            Seq9Assassin.message(player, backstab ? "backstab" : "strike");
+        }
         sync(player);
     }
 

@@ -44,7 +44,7 @@ public class ModAttachments {
     public static final Supplier<AttachmentType<SeerSenses>> SEER_SENSES = ATTACHMENT_TYPES.register(
             "seer_senses", () -> AttachmentType.builder(SeerSenses::new).build());
 
-    /** 仅保留刺客的冷却截止时间，隐蔽、轻身与蓄力随玩家实例重置。 */
+    /** 保留技能冷却和近期扮演目标的截止时间，隐蔽、轻身与蓄力随玩家实例重置。 */
     public static final Supplier<AttachmentType<AssassinState>> ASSASSIN_STATE = ATTACHMENT_TYPES.register(
             "assassin_state", () -> AttachmentType.builder(AssassinState::new).serialize(AssassinState.CODEC).build());
 

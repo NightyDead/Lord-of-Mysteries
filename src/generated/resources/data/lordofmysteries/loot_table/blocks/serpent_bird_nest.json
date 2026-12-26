@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "block": "lordofmysteries:serpent_bird_nest",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "available": "true"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "lordofmysteries:main_material/serpent_bird_black_feather"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "lordofmysteries:blocks/serpent_bird_nest"
+}

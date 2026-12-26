@@ -1,0 +1,11 @@
+{
+  "type": "lordofmysteries:assassin_habitat",
+  "config": {
+    "state": {
+      "Name": "lordofmysteries:forest_web",
+      "Properties": {
+        "available": "true"
+      }
+    }
+  }
+}

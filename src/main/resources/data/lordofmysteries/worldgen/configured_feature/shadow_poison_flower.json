@@ -1,0 +1,11 @@
+{
+  "type": "lordofmysteries:assassin_habitat",
+  "config": {
+    "state": {
+      "Name": "lordofmysteries:shadow_poison_flower",
+      "Properties": {
+        "available": "true"
+      }
+    }
+  }
+}

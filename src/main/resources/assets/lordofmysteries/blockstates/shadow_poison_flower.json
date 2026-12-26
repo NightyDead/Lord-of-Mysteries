@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "available=true": {
+      "model": "lordofmysteries:block/shadow_poison_flower"
+    },
+    "available=false": {
+      "model": "lordofmysteries:block/shadow_poison_flower_clipped"
+    }
+  }
+}

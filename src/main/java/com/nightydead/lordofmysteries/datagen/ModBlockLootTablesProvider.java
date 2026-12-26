@@ -1,5 +1,6 @@
 package com.nightydead.lordofmysteries.datagen;
 
+import com.nightydead.lordofmysteries.block.ForageBlock;
 import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.item.ModItems;
 import net.minecraft.advancements.critereon.EnchantmentPredicate;
@@ -14,6 +15,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -63,6 +66,16 @@ public class ModBlockLootTablesProvider extends BlockLootSubProvider {
         // 各种神秘学草药掉落自身
         dropSelf(ModBlocks.NIGHT_PERFUME_HERB.get());
         dropSelf(ModBlocks.GOLD_MINT_HERB.get());
+        dropSelf(ModBlocks.BUTTERCUP.get());
+        // 采后状态不再重复掉落花瓣、蛛丝或黑羽。直接挖整株时同时保留根须与未剪的花瓣。
+        var flower = ModBlocks.SHADOW_POISON_FLOWER.get();
+        add(flower, LootTable.lootTable()
+                .withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.SHADOW_POISON_FLOWER_ROOT.get())))
+                .withPool(availableDrop(flower, ModItems.SHADOW_POISON_FLOWER_PETALS.get())));
+        var web = ModBlocks.FOREST_WEB.get();
+        add(web, LootTable.lootTable().withPool(availableDrop(web, Items.STRING)));
+        var nest = ModBlocks.SERPENT_BIRD_NEST.get();
+        add(nest, LootTable.lootTable().withPool(availableDrop(nest, ModItems.SERPENT_BIRD_BLACK_FEATHER.get())));
         dropSelf(ModBlocks.POISON_HEMLOCK_HERB.get());
         dropSelf(ModBlocks.DRAGON_BLOOD_HERB.get());
         dropSelf(ModBlocks.MANDRAKE_HERB.get());
@@ -120,5 +133,12 @@ public class ModBlockLootTablesProvider extends BlockLootSubProvider {
     @Override
     protected Iterable<Block> getKnownBlocks() {
         return ModBlocks.BLOCKS.getEntries().stream().map(Holder::value)::iterator;
+    }
+
+    private static LootPool.Builder availableDrop(Block block, Item item) {
+        return LootPool.lootPool().add(LootItem.lootTableItem(item))
+                .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                        .setProperties(StatePropertiesPredicate.Builder.properties()
+                                .hasProperty(ForageBlock.AVAILABLE, true)));
     }
 }

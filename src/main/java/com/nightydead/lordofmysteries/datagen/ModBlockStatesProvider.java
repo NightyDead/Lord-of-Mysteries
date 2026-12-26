@@ -42,6 +42,7 @@ public class ModBlockStatesProvider extends BlockStateProvider {
         // 为各种神秘学草药生成十字交叉模型 (Cross Model)，使用 cutout 渲染层实现透明效果
         makeFlower(ModBlocks.NIGHT_PERFUME_HERB.get());
         makeFlower(ModBlocks.GOLD_MINT_HERB.get());
+        makeFlower(ModBlocks.BUTTERCUP.get());
         makeFlower(ModBlocks.POISON_HEMLOCK_HERB.get());
         makeFlower(ModBlocks.DRAGON_BLOOD_HERB.get());
         makeFlower(ModBlocks.MANDRAKE_HERB.get());

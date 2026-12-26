@@ -320,6 +320,7 @@ public class KnowledgeScreen extends Screen {
         addHeading(text("journal.intro"), BODY);
         if (!cachedLearned.isEmpty()) note("journal.learned", ModItems.POTION_RECIPE.get(), GOLD);
         note("journal.ruins", Items.CHEST, GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
+        note("journal.assassin", ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), GOLD);
         note(cachedSequence == 9 ? "journal.apprentice" : "journal.cleric", Items.EMERALD, GOLD);
         if (cachedHerbs.isEmpty()) {
             note("journal.wild", Items.FERN, GREEN);
@@ -343,14 +344,17 @@ public class KnowledgeScreen extends Screen {
                         new Paragraph(text("touch." + herb.id()), MUTED)));
                 addCard(herb.product().getDescription(), new ItemStack(herb.product()), GOLD,
                         List.of(new Paragraph(processing(herb), MUTED)));
-                note("herb.brewing", Items.BREWING_STAND, GREEN);
-                note("herb.growing", Items.BONE_MEAL, GREEN);
+                if (herb != Herb.BUTTERCUP && herb != Herb.SHADOW_POISON_FLOWER) {
+                    note("herb.brewing", Items.BREWING_STAND, GREEN);
+                }
+                if (herb != Herb.SHADOW_POISON_FLOWER) note("herb.growing", Items.BONE_MEAL, GREEN);
             });
         }
     }
 
     private Component processing(Herb herb) {
         return switch (herb) {
+            case BUTTERCUP, SHADOW_POISON_FLOWER -> text("processing." + herb.id());
             case NIGHT_PERFUME_HERB, POISON_HEMLOCK_HERB, MANDRAKE_HERB ->
                     text("herb.juice", herb.plant().getDescription());
             default -> text("herb.craft", herb.plant().getDescription(), herb == Herb.DRAGON_BLOOD_HERB ? 3 : 2);
@@ -407,6 +411,12 @@ public class KnowledgeScreen extends Screen {
         addHeading(text("recipe.sources"), GOLD);
         if (data.acquisition() != null && !data.acquisition().isBlank()) {
             addCard(Component.translatable(data.acquisition()), ItemStack.EMPTY, GOLD, List.of());
+        }
+        if (data.mainMaterials().contains("serpent_bird_black_feather")) {
+            note("recipe.nest", ModBlocks.SERPENT_BIRD_NEST.get(), GOLD);
+        }
+        if (data.auxiliaryMaterials().contains("captured_spider")) {
+            note("recipe.web", ModItems.SPIDER_BOX.get(), GREEN);
         }
         for (String id : data.auxiliaryMaterials()) {
             for (Herb herb : Herb.values()) {
@@ -477,6 +487,7 @@ public class KnowledgeScreen extends Screen {
                     minecraft.options.keyUse.getTranslatedKeyMessage());
             note("abilities.shadows", Items.BLACK_DYE, GOLD);
             note("abilities.awareness", Items.ENDER_PEARL, GOLD);
+            note("abilities.assassin_acting", ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), GOLD);
         }
     }
 

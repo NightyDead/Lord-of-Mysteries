@@ -5,6 +5,7 @@ import com.nightydead.lordofmysteries.client.AlchemyCauldronRenderer;
 import com.nightydead.lordofmysteries.client.ClientPreferences;
 import com.nightydead.lordofmysteries.client.LavaOctopusRenderer;
 import com.nightydead.lordofmysteries.client.LostControlRenderer;
+import com.nightydead.lordofmysteries.client.SerpentBirdRenderer;
 import com.nightydead.lordofmysteries.client.RitualAltarRenderer;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import net.minecraft.client.Minecraft;
@@ -71,6 +72,7 @@ public class LordofMysteriesClient {
         event.registerEntityRenderer(ModEntities.PAPER_KNIFE.get(), ThrownItemRenderer::new);
         // 拉瓦章鱼：使用荧光鱿鱼模型 + 岩浆色纹理渲染
         event.registerEntityRenderer(ModEntities.LAVA_OCTOPUS.get(), LavaOctopusRenderer::new);
+        event.registerEntityRenderer(ModEntities.SERPENT_BIRD.get(), SerpentBirdRenderer::new);
         event.registerEntityRenderer(ModEntities.LOST_CONTROL.get(), LostControlRenderer::new);
     }
 }

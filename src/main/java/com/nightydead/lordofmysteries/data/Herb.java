@@ -22,7 +22,9 @@ public enum Herb implements StringRepresentable {
     DRAGON_BLOOD_HERB(ModBlocks.DRAGON_BLOOD_HERB, ModItems.DRAGON_BLOOD_POWDER),
     MANDRAKE_HERB(ModBlocks.MANDRAKE_HERB, ModItems.MANDRAKE_JUICE),
     BLACK_EDGED_SUNFLOWER(ModBlocks.BLACK_EDGED_SUNFLOWER, ModItems.BLACK_EDGED_SUNFLOWER_POWDER),
-    GOLDEN_CLOAK_GRASS(ModBlocks.GOLDEN_CLOAK_GRASS, ModItems.GOLDEN_CLOAK_GRASS_POWDER);
+    GOLDEN_CLOAK_GRASS(ModBlocks.GOLDEN_CLOAK_GRASS, ModItems.GOLDEN_CLOAK_GRASS_POWDER),
+    BUTTERCUP(ModBlocks.BUTTERCUP, ModItems.BUTTERCUP_OIL),
+    SHADOW_POISON_FLOWER(ModBlocks.SHADOW_POISON_FLOWER, ModItems.SHADOW_POISON_FLOWER_PETALS);
 
     // 配方和存档编解码器会在物品注册之前初始化，首次查询时再构建索引。
     private static final Supplier<Map<Item, Herb>> BY_ITEM = Suppliers.memoize(() -> {
@@ -31,6 +33,7 @@ public enum Herb implements StringRepresentable {
             index.put(herb.plant(), herb);
             index.put(herb.product(), herb);
         }
+        index.put(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), SHADOW_POISON_FLOWER);
         return index;
     });
 

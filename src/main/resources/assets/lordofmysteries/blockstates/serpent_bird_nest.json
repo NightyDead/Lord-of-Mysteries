@@ -1,0 +1,6 @@
+{
+  "multipart": [
+    {"apply": {"model": "lordofmysteries:block/serpent_bird_nest"}},
+    {"when": {"available": "true"}, "apply": {"model": "lordofmysteries:block/nest_feather"}}
+  ]
+}

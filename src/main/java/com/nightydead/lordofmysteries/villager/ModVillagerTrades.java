@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.neoforged.neoforge.event.village.WandererTradesEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -27,6 +28,16 @@ import java.util.Set;
  * 配方从 PotionRecipeRegistry 动态读取，后续新增配方 JSON 会自动纳入交易池
  */
 public class ModVillagerTrades {
+
+    /** 旧区块不补生成采集点。为流浪商人的稀有货池增加一个限购的主材货位。 */
+    public static void onWandererTrades(WandererTradesEvent event) {
+        event.getRareTrades().add((trader, random) -> {
+            boolean feather = random.nextBoolean();
+            var material = feather ? ModItems.SERPENT_BIRD_BLACK_FEATHER : ModItems.SHADOW_POISON_FLOWER_ROOT;
+            return new MerchantOffer(new ItemCost(Items.EMERALD, feather ? 16 : 12),
+                    new ItemStack(material.get()), 1, 0, 0.05F);
+        });
+    }
 
     // 仅用于牧师的配方来源。永暗与灾祸五途径相邻，交易分组不影响玩家晋升。
     private static final List<Set<String>> RECIPE_GROUPS = List.of(

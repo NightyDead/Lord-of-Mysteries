@@ -43,6 +43,19 @@ public class ModRecipesProvider extends RecipeProvider implements IConditionBuil
      */
     @Override
     protected void buildRecipes(RecipeOutput recipeOutput) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.STRONG_VINEGAR.get())
+                .requires(Items.APPLE).requires(Items.SUGAR).requires(Items.GLASS_BOTTLE)
+                .unlockedBy("has_apple", has(Items.APPLE))
+                .save(recipeOutput, "lordofmysteries:strong_vinegar");
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.BUTTERCUP_OIL.get())
+                .requires(ModBlocks.BUTTERCUP.get()).requires(Items.GLASS_BOTTLE)
+                .unlockedBy("has_buttercup", has(ModBlocks.BUTTERCUP.get()))
+                .save(recipeOutput, "lordofmysteries:buttercup_oil");
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.SPIDER_BOX.get())
+                .requires(ItemTags.PLANKS).requires(ItemTags.PLANKS).requires(Items.STRING)
+                .unlockedBy("has_string", has(Items.STRING))
+                .save(recipeOutput);
+
         // 金薄荷方块 → 2个金薄荷叶（无形状配方）
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.GOLD_MINT_LEAF.get(), 2)
                 .requires(ModBlocks.GOLD_MINT_HERB.get())

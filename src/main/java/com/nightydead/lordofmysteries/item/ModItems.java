@@ -57,6 +57,10 @@ public class ModItems {
     public static final DeferredItem<Item> SHADOW_POISON_FLOWER_PETALS = registerAuxiliaryMaterial("shadow_poison_flower_petals");
     public static final DeferredItem<Item> BUTTERCUP_OIL = registerAuxiliaryMaterial("buttercup_oil");
     public static final DeferredItem<Item> CAPTURED_SPIDER = registerAuxiliaryMaterial("captured_spider");
+    public static final DeferredItem<Item> SPIDER_BOX = ITEMS.registerSimpleItem("spider_box", new Item.Properties());
+    @SuppressWarnings("deprecation")
+    public static final DeferredItem<Item> SERPENT_BIRD_SPAWN_EGG = ITEMS.register("serpent_bird_spawn_egg", () ->
+            new SpawnEggItem(ModEntities.SERPENT_BIRD.get(), 0x19192F, 0x6386BC, new Item.Properties()));
 
     // ==================== 纯水 ====================
     /** 纯水 - 炼药锅的基础溶剂 */

@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "lordofmysteries:main_material/shadow_poison_flower_root"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "block": "lordofmysteries:shadow_poison_flower",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "available": "true"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "lordofmysteries:auxiliary_material/shadow_poison_flower_petals"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "lordofmysteries:blocks/shadow_poison_flower"
+}

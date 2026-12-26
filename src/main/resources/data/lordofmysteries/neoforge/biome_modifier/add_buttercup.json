@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow",
+    "minecraft:flower_forest",
+    "minecraft:cherry_grove"
+  ],
+  "features": "lordofmysteries:buttercup_placed",
+  "step": "vegetal_decoration"
+}
