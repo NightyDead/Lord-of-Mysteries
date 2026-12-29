@@ -8,7 +8,6 @@ import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -19,11 +18,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -160,7 +161,7 @@ public class Seq9Assassin implements ISequence {
     @SubscribeEvent
     public static void onAttack(AttackEntityEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.hasData(ModAttachments.ASSASSIN_STATE)) {
-            player.getData(ModAttachments.ASSASSIN_STATE).reveal(player);
+            player.getData(ModAttachments.ASSASSIN_STATE).beginAttack(player);
         }
     }
 
@@ -189,23 +190,31 @@ public class Seq9Assassin implements ISequence {
         var state = player.getData(ModAttachments.ASSASSIN_STATE);
         if (!state.armed(player.level().getGameTime())) return;
         boolean backstab = isBackstab(player, target);
+        if (!state.markStrike(target, backstab)) return;
         // 使用原版主目标暴击通道，跳劈倍率不叠乘，横扫和附魔附加伤害不放大。
         event.setCriticalHit(true);
         event.setDamageMultiplier(backstab ? 1.5F : 1.25F);
         event.setDisableSweep(true);
-        state.markStrike(target, backstab);
+    }
+
+    // 在吸收、盾牌和减伤之前消费。即使命中只打掉黄心，也不能再用同一次蓄势。
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getAmount() > 0 && event.getSource().getDirectEntity() instanceof ServerPlayer player
+                && player.hasData(ModAttachments.ASSASSIN_STATE)) {
+            player.getData(ModAttachments.ASSASSIN_STATE).spendStrike(player, event.getEntity());
+        }
     }
 
     @SubscribeEvent
     public static void onDamage(LivingDamageEvent.Post event) {
-        if (event.getNewDamage() <= 0) return;
-        if (event.getEntity() instanceof ServerPlayer victim && victim.hasData(ModAttachments.ASSASSIN_STATE)) {
+        boolean dealtDamage = event.getNewDamage() > 0;
+        if (dealtDamage && event.getEntity() instanceof ServerPlayer victim && victim.hasData(ModAttachments.ASSASSIN_STATE)) {
             victim.getData(ModAttachments.ASSASSIN_STATE).reveal(victim);
         }
-        if (event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                && event.getSource().getDirectEntity() instanceof ServerPlayer player
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer player
                 && player.hasData(ModAttachments.ASSASSIN_STATE)) {
-            player.getData(ModAttachments.ASSASSIN_STATE).finishStrike(player, event.getEntity());
+            player.getData(ModAttachments.ASSASSIN_STATE).finishStrike(player, event.getEntity(), dealtDamage);
         }
     }
 }

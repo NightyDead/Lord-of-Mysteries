@@ -1,7 +1,6 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
-import com.nightydead.lordofmysteries.data.KnowledgeProgress;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +26,7 @@ public record KnowledgeHintSeenPacket() implements CustomPacketPayload {
             var type = ModAttachments.KNOWLEDGE_PROGRESS.get();
             var progress = player.getData(type);
             if (!progress.hintShown()) {
-                player.setData(type, new KnowledgeProgress(true, progress.herbs()));
+                player.setData(type, progress.acknowledge());
             }
         });
     }

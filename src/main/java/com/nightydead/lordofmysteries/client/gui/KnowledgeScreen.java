@@ -7,6 +7,7 @@ import com.nightydead.lordofmysteries.client.KnowledgeGuide;
 import com.nightydead.lordofmysteries.client.ModKeyMappings;
 import com.nightydead.lordofmysteries.client.SkillIcons;
 import com.nightydead.lordofmysteries.data.Herb;
+import com.nightydead.lordofmysteries.data.KnowledgeProgress.CliffClue;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
 import com.nightydead.lordofmysteries.item.ModItems;
@@ -80,6 +81,7 @@ public class KnowledgeScreen extends Screen {
     private KnowledgeIndex index;
     private Set<String> cachedLearned;
     private Set<Herb> cachedHerbs;
+    private CliffClue cachedClue;
     private String cachedPathway;
     private int cachedSequence;
     private int cachedDigestion;
@@ -118,8 +120,13 @@ public class KnowledgeScreen extends Screen {
         super(Component.translatable(TEXT_KEY));
     }
 
-    public static void clearBookmarks() {
+    /** 收到手记更新后，下次开书先看新线索，其他章节的条目书签照常保留。 */
+    public static void bookmarkJournal() {
         lastChapter = Chapter.JOURNAL;
+    }
+
+    public static void clearBookmarks() {
+        bookmarkJournal();
         BOOKMARKS.clear();
     }
 
@@ -252,11 +259,13 @@ public class KnowledgeScreen extends Screen {
         int maximum = chapter == Chapter.ABILITIES ? ClientDataCache.getMaxDigestion() : 0;
         if (cachedLearned != null && cachedSequence == sequence && Objects.equals(cachedPathway, pathway)
                 && cachedLearned.equals(learned) && cachedHerbs.equals(herbs)
+                && cachedClue == KnowledgeGuide.cliffClue()
                 && cachedDigestion == digestion && cachedMaxDigestion == maximum) return;
         cachedPathway = pathway;
         cachedSequence = sequence;
         cachedLearned = learned;
         cachedHerbs = herbs;
+        cachedClue = KnowledgeGuide.cliffClue();
         cachedDigestion = digestion;
         cachedMaxDigestion = maximum;
 
@@ -315,12 +324,33 @@ public class KnowledgeScreen extends Screen {
                 List.of(new Paragraph(text(key, args), MUTED)));
     }
 
+    private boolean knowsAssassinRecipe() {
+        return cachedLearned.contains("demoness:9") || ("demoness".equals(cachedPathway) && cachedSequence <= 9);
+    }
+
+    private void addCliffNote() {
+        if (ClientDataCache.isAssassin()) {
+            note("journal.cliff.assassin", ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), GOLD);
+            return;
+        }
+        if (knowsAssassinRecipe()) {
+            note("journal.cliff.read", ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), GOLD);
+            return;
+        }
+        switch (cachedClue) {
+            case RUMOR -> note("journal.cliff.rumor", Items.FEATHER, GOLD);
+            case BIRD -> note("journal.cliff.bird", Items.SPYGLASS, GOLD);
+            case NEST -> note("journal.cliff.nest", Items.PAPER, GOLD,
+                    minecraft.options.keyUse.getTranslatedKeyMessage());
+        }
+    }
+
     private void addJournal() {
         addHeading(text("journal.title"), GOLD);
         addHeading(text("journal.intro"), BODY);
+        addCliffNote();
         if (!cachedLearned.isEmpty()) note("journal.learned", ModItems.POTION_RECIPE.get(), GOLD);
         note("journal.ruins", Items.CHEST, GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
-        note("journal.assassin", ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), GOLD);
         note(cachedSequence == 9 ? "journal.apprentice" : "journal.cleric", Items.EMERALD, GOLD);
         if (cachedHerbs.isEmpty()) {
             note("journal.wild", Items.FERN, GREEN);
@@ -342,11 +372,15 @@ public class KnowledgeScreen extends Screen {
                 addCard(plant.getHoverName(), plant, GREEN, List.of(
                         new Paragraph(text("habitat." + herb.id()), BODY),
                         new Paragraph(text("touch." + herb.id()), MUTED)));
-                addCard(herb.product().getDescription(), new ItemStack(herb.product()), GOLD,
-                        List.of(new Paragraph(processing(herb), MUTED)));
-                if (herb != Herb.BUTTERCUP && herb != Herb.SHADOW_POISON_FLOWER) {
-                    note("herb.brewing", Items.BREWING_STAND, GREEN);
+                boolean cliffHerb = herb == Herb.BUTTERCUP || herb == Herb.SHADOW_POISON_FLOWER;
+                if (!cliffHerb || knowsAssassinRecipe()) {
+                    addCard(herb.product().getDescription(), new ItemStack(herb.product()), GOLD,
+                            List.of(new Paragraph(processing(herb), MUTED)));
                 }
+                if (cliffHerb) {
+                    addCard(text("herb.brewing.title"), new ItemStack(Items.BREWING_STAND), GREEN,
+                            List.of(new Paragraph(text("brewing." + herb.id()), MUTED)));
+                } else note("herb.brewing", Items.BREWING_STAND, GREEN);
                 if (herb != Herb.SHADOW_POISON_FLOWER) note("herb.growing", Items.BONE_MEAL, GREEN);
             });
         }

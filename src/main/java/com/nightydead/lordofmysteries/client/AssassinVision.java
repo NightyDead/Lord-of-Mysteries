@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.client;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.block.ForageBlock;
+import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.pathway.impl.demoness.DemonessPathway;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.effect.MobEffects;
@@ -52,9 +53,12 @@ public final class AssassinVision {
 
     private static boolean canFocus(Minecraft mc) {
         if (!hasAssassinView(mc) || mc.screen != null) return false;
-        // 空手潜行拾羽与鹰眼共用使用键，命中可采集方块时优先交互。
-        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-                && mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof ForageBlock) return false;
+        // 注入灵性、取回祭品和拾羽都需要潜行使用。按键拦截与视野缩放共用此判定。
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            var state = mc.level.getBlockState(hit.getBlockPos());
+            if (state.getBlock() instanceof ForageBlock || state.is(ModBlocks.ALCHEMY_CAULDRON.get())
+                    || state.is(ModBlocks.RITUAL_ALTAR.get())) return false;
+        }
         var player = mc.player;
         return player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
                 && player.isShiftKeyDown() && player.onGround() && !player.input.jumping

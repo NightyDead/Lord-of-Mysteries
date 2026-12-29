@@ -25,6 +25,16 @@
   {
     "base": "minecraft:awkward",
     "ingredients": [
+      "lordofmysteries:buttercup",
+      "lordofmysteries:auxiliary_material/buttercup_oil"
+    ],
+    "output_potion": "minecraft:swiftness"
+  },
+  {
+    "base": "minecraft:awkward",
+    "ingredients": [
+      "lordofmysteries:shadow_poison_flower",
+      "lordofmysteries:auxiliary_material/shadow_poison_flower_petals",
       "lordofmysteries:poison_hemlock_herb",
       "lordofmysteries:auxiliary_material/poison_hemlock_juice",
       "lordofmysteries:mandrake_herb",

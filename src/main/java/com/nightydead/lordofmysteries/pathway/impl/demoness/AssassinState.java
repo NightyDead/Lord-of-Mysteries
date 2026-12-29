@@ -43,7 +43,7 @@ public final class AssassinState {
     private int shadowTicks;
     private int alertedId = -1;
     private SyncAssassinPacket lastSent;
-    // 只在单次近战的暴击判定与实际扣血之间有效。
+    // 只在单次近战中有效。伤害进入结算时消耗蓄势，实际扣血后才结算扮演。
     private LivingEntity strikeTarget;
     private boolean backstab;
 
@@ -125,19 +125,32 @@ public final class AssassinState {
         return blowEnd > now;
     }
 
-    void markStrike(LivingEntity target, boolean backstab) {
-        this.strikeTarget = target;
-        this.backstab = backstab;
+    void beginAttack(ServerPlayer player) {
+        // 上一次攻击可能被无敌、友伤规则或其他模组拒绝，没有进入伤害事件。
+        strikeTarget = null;
+        reveal(player);
     }
 
-    void finishStrike(ServerPlayer player, LivingEntity target) {
+    boolean markStrike(LivingEntity target, boolean backstab) {
+        if (strikeTarget != null) return false;
+        this.strikeTarget = target;
+        this.backstab = backstab;
+        return true;
+    }
+
+    void spendStrike(ServerPlayer player, LivingEntity target) {
+        if (strikeTarget != target || blowEnd == 0) return;
+        blowEnd = 0;
+        sync(player);
+    }
+
+    void finishStrike(ServerPlayer player, LivingEntity target, boolean dealtDamage) {
         if (strikeTarget != target) return;
         strikeTarget = null;
-        blowEnd = 0;
+        if (!dealtDamage) return;
         if (!backstab || !AssassinActing.backstab(player, target)) {
             Seq9Assassin.message(player, backstab ? "backstab" : "strike");
         }
-        sync(player);
     }
 
     void tick(ServerPlayer player) {

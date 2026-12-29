@@ -22,7 +22,7 @@ import java.util.function.Supplier;
 /**
  * 箱子战利品修饰器 —— 在指定结构的箱子中概率掉落魔药配方
  * <p>
- * 从 PotionRecipeRegistry 已加载的配方中随机选取一个，以设定概率注入箱子战利品。
+ * 按设定概率从所有途径中随机选取已加载的低序列配方。
  * 每个箱子最多注入 1 个配方（由 GLM 匹配机制保证：每个箱子战利品表只匹配一次）。
  */
 public class ChestLootModifier extends LootModifier {
@@ -58,27 +58,14 @@ public class ChestLootModifier extends LootModifier {
      */
     @Override
     protected @NotNull ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
-        // 检查是否有可用配方
-        List<String> keys = PotionRecipeRegistry.getAllKeys();
-        if (keys.isEmpty()) {
-            return generatedLoot;
-        }
+        if (context.getRandom().nextFloat() >= chance) return generatedLoot;
+        List<PotionRecipeData> candidates = PotionRecipeRegistry.getAll().stream()
+                .filter(PotionRecipeData::isDiscoverable).toList();
+        if (candidates.isEmpty()) return generatedLoot;
 
-        // 概率摇号
-        if (context.getRandom().nextFloat() < this.chance) {
-            // 随机选取一个已加载的配方
-            String key = keys.get(context.getRandom().nextInt(keys.size()));
-            PotionRecipeData data = PotionRecipeRegistry.get(
-                    key.split(":")[0],
-                    Integer.parseInt(key.split(":")[1])
-            );
-            if (data != null) {
-                ItemStack recipeStack = new ItemStack(ModItems.POTION_RECIPE.get(), 1);
-                recipeStack.set(ModDataComponents.RECIPE_DATA.get(), data);
-                generatedLoot.add(recipeStack);
-            }
-        }
-
+        var paper = new ItemStack(ModItems.POTION_RECIPE.get());
+        paper.set(ModDataComponents.RECIPE_DATA.get(), candidates.get(context.getRandom().nextInt(candidates.size())));
+        generatedLoot.add(paper);
         return generatedLoot;
     }
 

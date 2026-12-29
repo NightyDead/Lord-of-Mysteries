@@ -109,14 +109,27 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.forage.empty", "Already gathered. Come back later.");
         add("message.lordofmysteries.assassin.acting_strike", "§6Backstab! Digestion +%s (%s/%s)");
         add("message.lordofmysteries.assassin.acting_feather", "§6Feather stolen. Digestion +%s (%s/%s)");
-        add("screen.lordofmysteries.knowledge.journal.assassin.title", "A Feather on the Wind");
-        add("screen.lordofmysteries.knowledge.journal.assassin", "Look for serpent birds on ledges in meadows, windswept hills and stony shores. Use paper on a nest to copy the Assassin formula from a torn page. Empty both hands and sneak to take a feather.");
+        add("screen.lordofmysteries.knowledge.hint.bird", "New note · Circling wings");
+        add("screen.lordofmysteries.knowledge.hint.nest", "New note · A torn page");
+        add("screen.lordofmysteries.knowledge.journal.cliff.rumor.title", "A Shepherd’s Tale");
+        add("screen.lordofmysteries.knowledge.journal.cliff.rumor", "A shepherd swears a black-winged snake lives above the meadow cliffs. Fishers tell a similar tale. Look up when you reach a cliff or a stony shore.");
+        add("screen.lordofmysteries.knowledge.journal.cliff.bird.title", "Always the Same Ledge");
+        add("screen.lordofmysteries.knowledge.journal.cliff.bird", "The shadow is a bird with a serpent’s tail. It keeps circling back to rest on the same ledge. Wait for it to fold its wings, then take a closer look at the ring of twigs beneath it.");
+        add("screen.lordofmysteries.knowledge.journal.cliff.nest.title", "Writing Among the Twigs");
+        add("screen.lordofmysteries.knowledge.journal.cliff.nest", "A brittle page lines the nest. Hold a sheet of paper and press [%s] on the nest to copy it. Hold the copy and use it while looking away from blocks to read it.");
+        add("screen.lordofmysteries.knowledge.journal.cliff.read.title", "The Purpose of the Feather");
+        add("screen.lordofmysteries.knowledge.journal.cliff.read", "The sketch in the Assassin formula matches a feather shed by the cliff bird. See Recipes for ingredients and preparation. Tread softly and leave the nest intact.");
+        add("screen.lordofmysteries.knowledge.journal.cliff.assassin.title", "Back to the Cliffs");
+        add("screen.lordofmysteries.knowledge.journal.cliff.assassin", "Even the twigs in the cracks stand out now. Turn to Abilities to learn your new skills. Can you slip a feather out from under the watchful bird?");
+        add("screen.lordofmysteries.knowledge.brewing.buttercup", "Brew an Awkward Potion with a buttercup or buttercup oil to make a Potion of Swiftness.");
+        add("screen.lordofmysteries.knowledge.brewing.shadow_poison_flower", "Brew an Awkward Potion with a shadow poison flower or its petals to make a Potion of Poison.");
+        add("tooltip.lordofmysteries.recipe.read_cliff_notes", "Use this paper to study the formula. Quantities and sources appear in the Book of Knowledge.");
         add("screen.lordofmysteries.knowledge.abilities.assassin_acting.title", "Acting as an Assassin");
         add("screen.lordofmysteries.knowledge.abilities.assassin_acting", "Backstab an unaware monster with Mighty Blow for 2 digestion or an animal for 1. Each target counts once every two minutes. Sneak and take a feather from a guarded nest for 3.");
         add("screen.lordofmysteries.knowledge.habitat.buttercup", "Look for yellow flowers in sunny plains, meadows, flower forests and cherry groves.");
         add("screen.lordofmysteries.knowledge.touch.buttercup", "Touching a buttercup briefly boosts movement speed.");
         add("screen.lordofmysteries.knowledge.processing.buttercup", "Craft one buttercup with one glass bottle for 10 drops of oil.");
-        add("screen.lordofmysteries.knowledge.habitat.shadow_poison_flower", "Search the shade of trees in forests, taigas, swamps and jungles. Forest webs grow in the same places.");
+        add("screen.lordofmysteries.knowledge.habitat.shadow_poison_flower", "Found in the shade of trees in forests, taigas, swamps and jungles.");
         add("screen.lordofmysteries.knowledge.touch.shadow_poison_flower", "Touching the blossoms briefly poisons you. Sneak to avoid the poison.");
         add("screen.lordofmysteries.knowledge.processing.shadow_poison_flower", "Shear the flowers for petals and leave the roots to bloom again. A hoe harvests the roots and any remaining petals.");
         add(ModItems.POTION_RECIPE.get(), "Potion Recipe");
@@ -245,7 +258,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.recipe.nest.title", "Cliffside Nests");
         add("screen.lordofmysteries.knowledge.recipe.nest", "Look for serpent birds in meadows, windswept hills or stony shores. Empty both hands, sneak and use the nest. A feather returns after one game day. Wandering traders sometimes sell feathers or roots.");
         add("screen.lordofmysteries.knowledge.recipe.web.title", "Catching Spiders");
-        add("screen.lordofmysteries.knowledge.recipe.web", "Use an empty hand on a forest web for string. Craft one string with two planks to make a box. Use it on a web with a red-eyed spider. Empty webs recover in about two minutes.");
+        add("screen.lordofmysteries.knowledge.recipe.web", "Use an empty hand on a forest web for string. Craft one string with two planks, then use the box in either hand on a web with a red-eyed spider. Empty webs recover in about two minutes.");
         add("acquisition.lordofmysteries.potion_recipe.demoness_9", "Craft vinegar from an apple, sugar and a glass bottle. Add all four auxiliaries before the roots and feather.");
         add(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), "Shadow Poison Flower Root");
         add(ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), "Serpent Bird's Black Feather");
@@ -270,11 +283,11 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.assassin.backstab", "§6Backstab!");
         add("message.lordofmysteries.assassin.strike", "§dMighty Blow landed!");
         add("screen.lordofmysteries.knowledge.abilities.lightness", "Slow your fall for 1 second. Only distance covered during that second is safe. Once per fall. Costs 8 base Spirituality. Cooldown of 8 seconds.");
-        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "Your next fully charged melee hit within 4 seconds deals 1.25× base damage to any creature or player. Deal 1.5× in the rear 120° arc unless a mob is targeting you. Replaces critical hits and prevents sweeping. Costs 15 base Spirituality. Cooldown of 12 seconds.");
+        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "Your next fully charged melee hit within 4 seconds deals 1.25× base damage to any creature or player. Deal 1.5× in the rear 120° arc unless a mob is targeting you. Even a fully absorbed hit spends the charge. Replaces critical hits and prevents sweeping. Costs 15 base Spirituality. Cooldown of 12 seconds.");
         add("screen.lordofmysteries.knowledge.abilities.agility.title", "Agility and Darkvision");
         add("screen.lordofmysteries.knowledge.abilities.agility", "Move 8%% faster and see more clearly in dim light. Darkvision costs no Spirituality and does not stack with Spirit Vision or Night Vision.");
         add("screen.lordofmysteries.knowledge.abilities.eagle_eye.title", "Eagle Eye");
-        add("screen.lordofmysteries.knowledge.abilities.eagle_eye", "Empty both hands and sneak with [%s] while standing still. Hold [%s] for 1.5× zoom. Interactions with blocks and creatures are suspended until you move or release the key.");
+        add("screen.lordofmysteries.knowledge.abilities.eagle_eye", "With empty hands, sneak with [%s] and stand still. Hold [%s] for 1.5× zoom. Cauldrons, ritual altars and gathering sites take priority. Release or move to stop.");
         add("screen.lordofmysteries.knowledge.abilities.shadows.title", "Shadow Stealth");
         add("screen.lordofmysteries.knowledge.abilities.shadows", "Sneak on the ground for 1 second at light level 7 or lower. Ordinary hostile mobs detect you from 40%% closer. This has no effect within 3 blocks or on existing pursuers. Attacking, taking damage, leaving cover or ending your sneak exposes you.");
         add("screen.lordofmysteries.knowledge.abilities.awareness.title", "Reading the Eye");
@@ -413,7 +426,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.abilities.knowledge.title", "Recipe divination");
         add("screen.lordofmysteries.knowledge.abilities.knowledge", "Hold a Knowledge Vessel in one hand and a main ingredient in the other. A successful divination turns the vessel into the corresponding recipe. Divining a higher sequence costs more Spirituality and Sanity.");
         add("screen.lordofmysteries.knowledge.journal.apprentice.title", "Cleric ranks and recipes");
-        add("screen.lordofmysteries.knowledge.journal.apprentice", "Novice clerics may sell Sequence 9 recipes. Trading raises their rank. At Apprentice rank, they may offer Sequence 8 recipes. Each cleric’s recipes belong to the same or neighboring pathways.");
+        add("screen.lordofmysteries.knowledge.journal.apprentice", "Clerics collect manuscripts from many pathways. Novices may offer Sequence 9, apprentices Sequence 8 and journeymen Sequence 7. A new offer may belong to a different pathway.");
         add("screen.lordofmysteries.knowledge.recipe.mortal", "Mortals risk losing control if they drink this potion. Sequence 9 is the recommended starting point.");
 
         // ==================== Minecraft 结构名称翻译 ====================

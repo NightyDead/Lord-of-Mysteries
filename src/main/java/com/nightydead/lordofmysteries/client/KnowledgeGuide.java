@@ -27,6 +27,7 @@ import java.util.Set;
 public final class KnowledgeGuide {
     private static final String KEY = "screen.lordofmysteries.knowledge.hint.";
     private static final SystemToast.SystemToastId INTRO = new SystemToast.SystemToastId(8000L);
+    private static final SystemToast.SystemToastId DISCOVERY = new SystemToast.SystemToastId(6000L);
     private static final int DELAY_TICKS = 60;
     private static KnowledgeProgress progress;
     private static boolean opened;
@@ -34,9 +35,21 @@ public final class KnowledgeGuide {
     private static int readyTicks;
 
     public static void sync(KnowledgeProgress data) {
+        boolean discovered = progress != null && data.cliffClue().ordinal() > progress.cliffClue().ordinal();
         progress = data;
         acknowledged |= data.hintShown();
         if (opened) acknowledge();
+        if (discovered && !ClientDataCache.hasLearnedRecipe("demoness", 9)
+                && !ClientDataCache.isAssassin() && !(Minecraft.getInstance().screen instanceof KnowledgeScreen)) {
+            KnowledgeScreen.bookmarkJournal();
+            var toasts = Minecraft.getInstance().getToasts();
+            SystemToast.addOrUpdate(toasts, DISCOVERY,
+                    Component.translatable(KEY + data.cliffClue().getSerializedName()), shortcut());
+        }
+    }
+
+    public static KnowledgeProgress.CliffClue cliffClue() {
+        return progress == null ? KnowledgeProgress.CliffClue.RUMOR : progress.cliffClue();
     }
 
     public static Set<Herb> herbs() {
@@ -46,6 +59,7 @@ public final class KnowledgeGuide {
     public static void bookOpened() {
         opened = true;
         SystemToast.forceHide(Minecraft.getInstance().getToasts(), INTRO);
+        SystemToast.forceHide(Minecraft.getInstance().getToasts(), DISCOVERY);
         acknowledge();
     }
 
@@ -88,6 +102,7 @@ public final class KnowledgeGuide {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        SystemToast.forceHide(Minecraft.getInstance().getToasts(), DISCOVERY);
         progress = null;
         opened = false;
         acknowledged = false;

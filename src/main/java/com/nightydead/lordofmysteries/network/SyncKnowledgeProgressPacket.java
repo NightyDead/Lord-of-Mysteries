@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.EnumSet;
 
-/** 只向玩家本人同步开书提示状态和已发现的草药。 */
+/** 仅向玩家本人同步开书提示、已发现的草药和山崖见闻。 */
 public record SyncKnowledgeProgressPacket(KnowledgeProgress progress) implements CustomPacketPayload {
     public static final Type<SyncKnowledgeProgressPacket> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "sync_knowledge_progress"));
@@ -23,8 +23,10 @@ public record SyncKnowledgeProgressPacket(KnowledgeProgress progress) implements
                 var herbs = EnumSet.noneOf(Herb.class);
                 herbs.addAll(packet.progress.herbs());
                 buf.writeEnumSet(herbs, Herb.class);
+                buf.writeEnum(packet.progress.cliffClue());
             },
-            buf -> new SyncKnowledgeProgressPacket(new KnowledgeProgress(buf.readBoolean(), buf.readEnumSet(Herb.class)))
+            buf -> new SyncKnowledgeProgressPacket(new KnowledgeProgress(buf.readBoolean(), buf.readEnumSet(Herb.class),
+                    buf.readEnum(KnowledgeProgress.CliffClue.class)))
     );
 
     @Override
@@ -33,6 +35,6 @@ public record SyncKnowledgeProgressPacket(KnowledgeProgress progress) implements
     }
 
     public static void register(PayloadRegistrar registrar) {
-        registrar.playToClient(TYPE, STREAM_CODEC, (packet, context) -> KnowledgeGuide.sync(packet.progress()));
+        registrar.versioned("2").playToClient(TYPE, STREAM_CODEC, (packet, context) -> KnowledgeGuide.sync(packet.progress()));
     }
 }

@@ -132,6 +132,10 @@ public final class ForageBlock extends BushBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (kind == Kind.FLOWER || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        // 原版先调用主手空手交互，返回 PASS 才会继续尝试副手。
+        var offhand = player.getOffhandItem();
+        if ((kind == Kind.WEB && offhand.is(ModItems.SPIDER_BOX.get()))
+                || (kind == Kind.NEST && offhand.is(Items.PAPER))) return InteractionResult.PASS;
         if (player instanceof ServerPlayer server && level instanceof ServerLevel world) {
             boolean guarded = kind == Kind.NEST && !world.getEntities(ModEntities.SERPENT_BIRD.get(),
                     new AABB(pos).inflate(7), bird -> bird.isAlive() && bird.guards(pos)).isEmpty();

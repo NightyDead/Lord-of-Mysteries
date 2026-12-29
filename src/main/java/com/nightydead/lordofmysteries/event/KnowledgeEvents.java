@@ -1,21 +1,28 @@
 package com.nightydead.lordofmysteries.event;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
+import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress;
+import com.nightydead.lordofmysteries.data.KnowledgeProgress.CliffClue;
 import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.entity.SerpentBird;
 import com.nightydead.lordofmysteries.network.SyncKnowledgeProgressPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** 沿用原版背包变动通知，避免每个游戏刻遍历所有玩家的物品。 */
+/** 背包用原版变动通知，野外见闻按玩家的实际视线记录。 */
 @EventBusSubscriber(modid = LordofMysteries.MODID)
 public class KnowledgeEvents {
     @SubscribeEvent
@@ -38,6 +45,41 @@ public class KnowledgeEvents {
         }
         sync(player, progress);
         player.inventoryMenu.addSlotListener(new InventoryListener(player));
+    }
+
+    @SubscribeEvent
+    public static void onObserve(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive()
+                || (player.tickCount + player.getId()) % 10 != 0) return;
+        var progress = player.getData(ModAttachments.KNOWLEDGE_PROGRESS);
+        if (progress.cliffClue() == CliffClue.NEST
+                || player.getData(ModAttachments.LEARNED_RECIPES).hasLearned("demoness", 9)) return;
+
+        if (player.pick(12, 1, false) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && player.level().getBlockState(hit.getBlockPos()).is(ModBlocks.SERPENT_BIRD_NEST.get())) {
+            sync(player, progress.discover(CliffClue.NEST));
+            return;
+        }
+        if (progress.cliffClue() != CliffClue.RUMOR) return;
+        var eye = player.getEyePosition();
+        var view = player.getLookAngle();
+        // 飞鸟无需精确对准准星。只记录视线前方、没有被岩壁遮住的活鸟。
+        for (var bird : player.level().getEntitiesOfClass(SerpentBird.class, player.getBoundingBox().inflate(32))) {
+            if (!bird.isAlive() || bird.isInvisibleTo(player) || player.distanceToSqr(bird) > 32 * 32) continue;
+            if (view.dot(bird.getEyePosition().subtract(eye).normalize()) >= 0.82 && player.hasLineOfSight(bird)) {
+                sync(player, progress.discover(CliffClue.BIRD));
+                return;
+            }
+        }
+    }
+
+    // 快速右击可能发生在两次观察之间，先发现空巢也应能读到残页。
+    @SubscribeEvent
+    public static void onInspectNest(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()
+                || !event.getLevel().getBlockState(event.getPos()).is(ModBlocks.SERPENT_BIRD_NEST.get())) return;
+        var progress = player.getData(ModAttachments.KNOWLEDGE_PROGRESS);
+        if (progress.cliffClue() != CliffClue.NEST) sync(player, progress.discover(CliffClue.NEST));
     }
 
     @SubscribeEvent

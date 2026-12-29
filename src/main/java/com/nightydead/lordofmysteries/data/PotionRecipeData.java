@@ -46,6 +46,12 @@ public record PotionRecipeData(
             PotionRecipeData::new
     );
 
+    /** 遗迹和牧师共用低序列配方池，空白的占位配方不进入生存掉落。 */
+    public boolean isDiscoverable() {
+        return sequence >= 7 && sequence <= 9 && !pathway.isBlank()
+                && (!mainMaterials.isEmpty() || !auxiliaryMaterials.isEmpty());
+    }
+
     /** 创建仅包含途径+序列的精简配方数据（创造模式标签页用） */
     public static PotionRecipeData simple(String pathway, int sequence) {
         return new PotionRecipeData(pathway, sequence, List.of(), List.of(), "");

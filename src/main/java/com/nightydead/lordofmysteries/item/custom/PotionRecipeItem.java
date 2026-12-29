@@ -120,7 +120,7 @@ public class PotionRecipeItem extends Item {
 
     /**
      * 添加物品悬停提示文本
-     * 显示途径、序列、主材、辅材和获取方式
+     * 显示途径和序列。刺客配方的详细内容留待研读后查看。
      */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
@@ -142,6 +142,14 @@ public class PotionRecipeItem extends Item {
                     data.sequence(),
                     Component.translatable(seqKey)
             ).withStyle(ChatFormatting.DARK_RED));
+
+            // 鸟巢、宝箱和交易得到的刺客配方纸只有题名。材料与制法在研读后的知识之书内。
+            if ("demoness".equals(data.pathway()) && data.sequence() == 9) {
+                tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.recipe.read_cliff_notes")
+                        .withStyle(ChatFormatting.GRAY));
+                super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                return;
+            }
 
             // 主材列表
             List<String> mainMats = data.mainMaterials();

@@ -108,14 +108,27 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.forage.empty", "这里已被采过，过段时间再来。");
         add("message.lordofmysteries.assassin.acting_strike", "§6背袭成功！消化 +%s（%s/%s）");
         add("message.lordofmysteries.assassin.acting_feather", "§6悄然取羽。消化 +%s（%s/%s）");
-        add("screen.lordofmysteries.knowledge.journal.assassin.title", "风中的黑羽");
-        add("screen.lordofmysteries.knowledge.journal.assassin", "到草甸、风袭丘陵或石岸的崖边找蛇身怪鸟。用纸右击鸟巢，抄录残页上的刺客魔药配方。双手留空，潜行右击取羽。");
+        add("screen.lordofmysteries.knowledge.hint.bird", "手记更新 · 盘旋的黑影");
+        add("screen.lordofmysteries.knowledge.hint.nest", "手记更新 · 巢里的残页");
+        add("screen.lordofmysteries.knowledge.journal.cliff.rumor.title", "牧羊人的怪谈");
+        add("screen.lordofmysteries.knowledge.journal.cliff.rumor", "牧羊人说，草甸尽头的断崖上有条长着黑翅膀的蛇。渔夫也在石岸见过它。下回路过，记得抬头看看。");
+        add("screen.lordofmysteries.knowledge.journal.cliff.bird.title", "总在同一处盘旋");
+        add("screen.lordofmysteries.knowledge.journal.cliff.bird", "黑影原来是只拖着蛇尾的怪鸟。它飞不远，总回到同一块岩台歇脚。等它收起翅膀，去看看它身下那圈枯枝。");
+        add("screen.lordofmysteries.knowledge.journal.cliff.nest.title", "藏在枯枝间的字迹");
+        add("screen.lordofmysteries.knowledge.journal.cliff.nest", "巢底垫着一张残页，纸脆得揭不下来。拿一张纸，对着鸟巢按 [%s] 抄下字迹。再拿起抄本，朝空中使用，就能读出上面的秘密。");
+        add("screen.lordofmysteries.knowledge.journal.cliff.read.title", "黑羽的用途");
+        add("screen.lordofmysteries.knowledge.journal.cliff.read", "刺客配方上画的黑羽，和崖边怪鸟落下的一模一样。翻到「魔药配方」查找材料和制法。取羽时放轻脚步，留好鸟巢。");
+        add("screen.lordofmysteries.knowledge.journal.cliff.assassin.title", "重返断崖");
+        add("screen.lordofmysteries.knowledge.journal.cliff.assassin", "如今，连岩缝里的细枝都看得清了。翻到「非凡能力」熟悉刺客的本领。再去崖边时，能悄悄从怪鸟眼皮底下取走一根黑羽吗？");
+        add("screen.lordofmysteries.knowledge.brewing.buttercup", "在酿造台给粗制的药水加入毛茛或毛茛精油，可以酿出迅捷药水。");
+        add("screen.lordofmysteries.knowledge.brewing.shadow_poison_flower", "在酿造台给粗制的药水加入阴影毒花或花瓣，可以酿出剧毒药水。");
+        add("tooltip.lordofmysteries.recipe.read_cliff_notes", "手持研读后，可在知识之书中查阅用量与出处。");
         add("screen.lordofmysteries.knowledge.abilities.assassin_acting.title", "刺客的扮演");
         add("screen.lordofmysteries.knowledge.abilities.assassin_acting", "用全力一击从背后打伤未警觉的怪物，消化 +2，普通动物 +1。两分钟内同一目标只计一次。潜行从有怪鸟看守的巢中取羽，消化 +3。");
         add("screen.lordofmysteries.knowledge.habitat.buttercup", "在平原、草甸、繁花森林和樱花树林的向阳处寻找黄花。");
         add("screen.lordofmysteries.knowledge.touch.buttercup", "触碰会短暂提高移动速度。");
         add("screen.lordofmysteries.knowledge.processing.buttercup", "将一株毛茛与一个玻璃瓶合成一份精油（10 滴）。");
-        add("screen.lordofmysteries.knowledge.habitat.shadow_poison_flower", "生长在森林、针叶林、沼泽和丛林的树荫下。林下蛛网也常出现在这些地方。");
+        add("screen.lordofmysteries.knowledge.habitat.shadow_poison_flower", "常藏在森林、针叶林、沼泽和丛林的树荫下。");
         add("screen.lordofmysteries.knowledge.touch.shadow_poison_flower", "触碰盛开的花会短暂中毒。潜行靠近可避开毒素。");
         add("screen.lordofmysteries.knowledge.processing.shadow_poison_flower", "用剪刀取花瓣，留下的根会再开花。用锄头挖取根须，未剪的花瓣也会一起掉落。");
         add(ModItems.POTION_RECIPE.get(), "魔药配方");
@@ -244,7 +257,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.recipe.nest.title", "崖边鸟巢");
         add("screen.lordofmysteries.knowledge.recipe.nest", "在草甸、风袭丘陵或石岸寻找蛇身怪鸟。双手留空，潜行右击巢沿取羽。保留鸟巢，约一个游戏日后可再取。流浪商人偶尔出售黑羽或根须。");
         add("screen.lordofmysteries.knowledge.recipe.web.title", "林下捕蛛");
-        add("screen.lordofmysteries.knowledge.recipe.web", "在林荫下空手右击蛛网取线。用一根线和两块木板合成捕虫盒，持盒右击有红眼小蜘蛛的网。采过的网约两分钟后恢复。");
+        add("screen.lordofmysteries.knowledge.recipe.web", "在林荫下空手右击蛛网取线。一根线和两块木板能合成捕虫盒。用主手或副手持盒，右击有红眼小蜘蛛的网。采过的网约两分钟后恢复。");
         add("acquisition.lordofmysteries.potion_recipe.demoness_9", "苹果、糖和玻璃瓶合成浓醋。四份辅材先入锅，再放根须和黑羽。");
         add(ModItems.SHADOW_POISON_FLOWER_ROOT.get(), "阴影毒花的根须");
         add(ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), "蛇身怪鸟的黑羽");
@@ -269,11 +282,11 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.assassin.backstab", "§6背袭成功！");
         add("message.lordofmysteries.assassin.strike", "§d全力一击命中！");
         add("screen.lordofmysteries.knowledge.abilities.lightness", "下落时施放，最多缓降 1 秒，只免计这 1 秒内的落差。过早或过晚使用仍会摔伤。每次下落限用一次，消耗 8 点基础灵性，冷却 8 秒。");
-        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "4 秒内，下一次满蓄力近战命中造成 1.25 倍基础伤害。从目标背后 120° 范围内出手为 1.5 倍，已锁定你的生物只受普通加成。可对玩家、动物及其他生物使用。与暴击不叠加，无法横扫。消耗 15 点基础灵性，冷却 12 秒。");
+        add("screen.lordofmysteries.knowledge.abilities.mighty_blow", "4 秒内，下一次满蓄力近战命中造成 1.25 倍基础伤害。从目标背后 120° 范围内出手为 1.5 倍，已锁定你的生物只受普通加成。命中玩家或生物后即消耗，即使只打掉了吸收生命值。与暴击不叠加，无法横扫。消耗 15 点基础灵性，冷却 12 秒。");
         add("screen.lordofmysteries.knowledge.abilities.agility.title", "敏捷与暗视");
         add("screen.lordofmysteries.knowledge.abilities.agility", "移动速度提高 8%%，暗处的景物也更清晰。暗视不消耗灵性，与灵视、夜视药水不叠加。");
         add("screen.lordofmysteries.knowledge.abilities.eagle_eye.title", "鹰眼");
-        add("screen.lordofmysteries.knowledge.abilities.eagle_eye", "双手留空，按 [%s] 潜行并原地站稳。按住 [%s] 可放大 1.5 倍观察，期间不会与方块或生物交互。松开或移动即可退出。");
+        add("screen.lordofmysteries.knowledge.abilities.eagle_eye", "双手留空，按 [%s] 潜行并站稳，按住 [%s] 可放大 1.5 倍观察。瞄准炼药锅、仪式祭坛或采集点时优先交互。松开或移动即可退出。");
         add("screen.lordofmysteries.knowledge.abilities.shadows.title", "阴影潜行");
         add("screen.lordofmysteries.knowledge.abilities.shadows", "在亮度不超过 7 的地面上潜行 1 秒，普通敌怪首次发现你的距离缩短 40%%。3 格内或已被追击时无效。攻击、受伤、停止潜行或离开暗处会暴露自己。");
         add("screen.lordofmysteries.knowledge.abilities.awareness.title", "察看敌情");
@@ -412,7 +425,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.abilities.knowledge.title", "配方占卜");
         add("screen.lordofmysteries.knowledge.abilities.knowledge", "一手持知识载体，另一手持魔药主材。占卜成功后，知识载体化为对应的配方纸。越级占卜需消耗更多灵性与理智。");
         add("screen.lordofmysteries.knowledge.journal.apprentice.title", "牧师等级与配方");
-        add("screen.lordofmysteries.knowledge.journal.apprentice", "与牧师交易可提升其等级。新手牧师可能出售序列 9 配方，升至学徒后可能出售序列 8 配方。每位牧师出售的配方仅限同一途径或相邻途径。");
+        add("screen.lordofmysteries.knowledge.journal.apprentice", "牧师的藏书各有来历。新手偶尔出售序列 9 的配方，学徒和熟练牧师可能另有序列 8 和 7 的藏本。不同等级的藏本可能来自不同途径。");
         add("screen.lordofmysteries.knowledge.recipe.mortal", "凡人直接服用此魔药有较高的失控风险，宜从序列 9 开始。");
 
         // ==================== Minecraft 结构名称翻译 ====================

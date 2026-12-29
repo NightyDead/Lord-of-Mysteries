@@ -20,7 +20,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 
 /**
  * 牧师村民交易注册类
@@ -39,28 +38,8 @@ public class ModVillagerTrades {
         });
     }
 
-    // 仅用于牧师的配方来源。永暗与灾祸五途径相邻，交易分组不影响玩家晋升。
-    private static final List<Set<String>> RECIPE_GROUPS = List.of(
-            Set.of("fool", "error", "door"),
-            Set.of("visionary", "hanged_man", "tyrant", "sun", "white_tower"),
-            Set.of("hermit", "paragon"),
-            Set.of("darkness", "death", "twilight_giant", "red_priest", "demoness"),
-            Set.of("abyss", "chained"),
-            Set.of("moon", "mother"),
-            Set.of("justiciar", "black_emperor"),
-            Set.of("wheel_of_fortune")
-    );
-
-    private static Set<String> recipeGroup(String pathway) {
-        for (var group : RECIPE_GROUPS) {
-            if (group.contains(pathway)) return group;
-        }
-        // 未定义相邻关系的自定义途径仅与自身匹配。
-        return Set.of(pathway);
-    }
-
     /**
-     * 牧师生成新交易时，按职业等级和已有配方筛选候选项。
+     * 每次新报价仅按牧师等级筛选序列，途径独立抽取。已有交易由原版保留。
      *
      * @param sequence 出售配方对应的序列号
      * @param price    出售价格（绿宝石数量）
@@ -73,25 +52,9 @@ public class ModVillagerTrades {
         public @Nullable MerchantOffer getOffer(Entity entity, RandomSource random) {
             if (!(entity instanceof AbstractVillager villager) || villager.level().isClientSide) return null;
 
-            // 原版会保存交易列表，售罄、补货和重进世界均保留首张配方的途径。
-            Set<String> allowed = null;
-            for (MerchantOffer offer : villager.getOffers()) {
-                ItemStack result = offer.getResult();
-                if (!result.is(ModItems.POTION_RECIPE.get())) continue;
-                PotionRecipeData known = result.get(ModDataComponents.RECIPE_DATA.get());
-                if (known == null || known.pathway().isBlank()) continue;
-                if (allowed == null) {
-                    allowed = recipeGroup(known.pathway());
-                } else if (!allowed.contains(known.pathway())) {
-                    // 旧存档中已有互不相邻的报价时，保留原交易并停止追加配方。
-                    return null;
-                }
-            }
-
             List<PotionRecipeData> candidates = new ArrayList<>();
             for (PotionRecipeData recipe : PotionRecipeRegistry.getAll()) {
-                if (recipe.sequence() != sequence || recipe.pathway().isBlank()) continue;
-                if (allowed == null || allowed.contains(recipe.pathway())) candidates.add(recipe);
+                if (recipe.isDiscoverable() && recipe.sequence() == sequence) candidates.add(recipe);
             }
             if (candidates.isEmpty()) return null;
 
