@@ -14,6 +14,9 @@ import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
+import com.nightydead.lordofmysteries.network.SyncLearnedRecipesPacket;
+import com.nightydead.lordofmysteries.network.SyncSpiritualityPacket;
+import com.nightydead.lordofmysteries.network.SyncVisionPacket;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
 import com.nightydead.lordofmysteries.pathway.impl.demoness.Seq9Assassin;
 import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
@@ -31,8 +34,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.common.util.TriState;
-import com.nightydead.lordofmysteries.network.SyncVisionPacket;
-import com.nightydead.lordofmysteries.network.SyncLearnedRecipesPacket;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -51,10 +52,9 @@ import java.util.List;
 @EventBusSubscriber(modid = LordofMysteries.MODID)
 public class ModEventHandlers {
 
-    /** 灵视灵性消耗频率：每 8 tick（0.4秒）消耗 2 点灵性（约 5点/秒，100点 ~20秒耗尽） */
-    private static final int VISION_SPIRITUALITY_DRAIN_INTERVAL = 8;
-    /** 灵视每次消耗的灵性点数 */
-    private static final int VISION_SPIRITUALITY_DRAIN_AMOUNT = 2;
+    /** 正常 20 TPS 下每 0.2 秒消耗 1 点，合计每秒 5 点。 */
+    private static final int VISION_SPIRITUALITY_DRAIN_INTERVAL = 4;
+    private static final int VISION_SPIRITUALITY_DRAIN_AMOUNT = 1;
 
     /**
      * 玩家登录事件 - 在玩家加入世界时同步所有神秘学数据到客户端
@@ -152,67 +152,38 @@ public class ModEventHandlers {
             }
         }
 
-        // 5. 定期兜底数据传输（合并优化减少发包）
-        if (player.tickCount % 20 == 0 && player instanceof ServerPlayer serverPlayer) {
-            ModMysticalMechanics.syncAllData(serverPlayer, data);
-        }
-
-        // 6. 灵视灵性消耗
-        handleVisionDrain(player, data);
-    }
-
-    /**
-     * 服务端灵视灵性消耗处理
-     * 灵视激活时持续消耗灵性，灵性耗尽时自动关闭灵视并施加反胃 + 失明 debuff
-     *
-     * @param player 当前 Tick 的玩家
-     * @param data   玩家非凡数据
-     */
-    private static void handleVisionDrain(Player player, PlayerData data) {
-        if (player.level().isClientSide()) return;
-
-        boolean visionActive = data.isVisionActive();
-        if (!visionActive) return;
-
-        // ==================== 🔮 灵视灵性消耗机制 ====================
-        // 灵视持续消耗灵性：每 8 tick（0.4秒）消耗 2 点灵性，约 20 秒耗尽
-        if (player.tickCount % VISION_SPIRITUALITY_DRAIN_INTERVAL == 0 && !player.isCreative()) {
-            int currentSp = data.getSpirituality();
-            if (currentSp > 0) {
-                data.addSpirituality(-VISION_SPIRITUALITY_DRAIN_AMOUNT);
-            }
-
-            // 灵性耗尽：自动关闭灵视 + 施加头晕眼花 debuff
-            if (data.getSpirituality() <= 0) {
-                data.setVisionActive(false);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-
-                // 同步灵视关闭状态到客户端
-                if (player instanceof ServerPlayer serverPlayer) {
+        // 先结算本刻灵视，再同步。整秒的全量同步已包含灵性与灵视状态。
+        boolean visionUpdated = handleVisionDrain(player, data);
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (player.tickCount % 20 == 0) {
+                ModMysticalMechanics.syncAllData(serverPlayer, data);
+            } else if (visionUpdated) {
+                PacketDistributor.sendToPlayer(serverPlayer,
+                        new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+                if (!data.isVisionActive()) {
                     PacketDistributor.sendToPlayer(serverPlayer, new SyncVisionPacket(false));
                 }
-
-                // 施加反胃 + 失明效果（头晕眼花），持续 10 秒（200 tick）
-                player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 0));
-
-                player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.spirituality_exhausted"), true);
-                return; // 灵视已关闭
             }
         }
+    }
 
-        // 灵性为 0 但灵视仍激活（极端情况兜底）：强制关闭 + debuff
-        if (data.getSpirituality() <= 0 && !player.isCreative()) {
+    /** 本刻扣除了灵性或因灵性耗尽关闭灵视时返回 true。 */
+    private static boolean handleVisionDrain(Player player, PlayerData data) {
+        if (!data.isVisionActive() || player.isCreative()) return false;
+        if (data.getSpirituality() > 0) {
+            if (player.tickCount % VISION_SPIRITUALITY_DRAIN_INTERVAL != 0) return false;
+            data.addSpirituality(-VISION_SPIRITUALITY_DRAIN_AMOUNT);
+        }
+
+        // 其他能力也可能在两次扣费之间耗尽灵性，须立即关闭灵视。
+        if (data.getSpirituality() <= 0) {
             data.setVisionActive(false);
             player.setData(ModAttachments.PLAYER_DATA.get(), data);
-            if (player instanceof ServerPlayer serverPlayer) {
-                PacketDistributor.sendToPlayer(serverPlayer, new SyncVisionPacket(false));
-            }
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
             player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 0));
             player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.spirituality_exhausted"), true);
-            return;
         }
+        return true;
     }
 
     /**
