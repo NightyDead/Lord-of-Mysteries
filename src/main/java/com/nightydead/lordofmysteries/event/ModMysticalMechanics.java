@@ -2,9 +2,12 @@ package com.nightydead.lordofmysteries.event;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.LearnedRecipesData;
+import com.nightydead.lordofmysteries.data.BrewRecovery;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PlayerData;
+import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.network.*;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
@@ -22,8 +25,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.List;
-
 /**
  * 神秘学核心机制处理器
  * 负责处理玩家吸收非凡特性/魔药的完整晋升、跨途径、堆叠与疯狂判定
@@ -31,40 +32,55 @@ import java.util.List;
 @EventBusSubscriber(modid = LordofMysteries.MODID)
 public class ModMysticalMechanics {
 
-    /**
-     * 玩家使用物品完成事件 - 处理非凡特性/魔药的吸收逻辑
-     * 区分聚合特性物品和单体特性/魔药物品两种吸收场景
-     *
-     * @param event 物品使用完成事件
-     */
+    private static boolean canAbsorb(Player player, ItemStack stack) {
+        if (!(stack.getItem() instanceof CharacteristicItem || stack.getItem() instanceof ModPotionItem)) return true;
+        int count = 1;
+        if (stack.is(ModItems.AGGREGATED_CHARACTERISTIC.get())) {
+            var features = stack.get(ModDataComponents.AGGREGATED_FEATURES.get());
+            if (BrewRecovery.hasResidue(stack) || features == null || features.isEmpty()
+                    || features.stream().anyMatch(key -> BrewRecovery.characteristic(key) == null)) {
+                if (!player.level().isClientSide()) {
+                    player.displayClientMessage(Component.translatable(BrewRecovery.hasResidue(stack)
+                            ? "message.lordofmysteries.cauldron.separate_first"
+                            : "message.lordofmysteries.ritual.separate_failed"), true);
+                }
+                return false;
+            }
+            count = features.size();
+        }
+        if (!player.level().isClientSide() && player.getData(ModAttachments.PLAYER_DATA)
+                .getAbsorbedCharacteristics().size() + count > ModDataComponents.MAX_AGGREGATED_FEATURES) {
+            player.displayClientMessage(Component.translatable("message.lordofmysteries.absorption.full",
+                    ModDataComponents.MAX_AGGREGATED_FEATURES), true);
+            return false;
+        }
+        return true;
+    }
+
+    /** 含主材的聚合物必须分离。开始使用时阻止消耗，避免丢失物品。 */
+    @SubscribeEvent
+    public static void onStartAbsorption(LivingEntityUseItemEvent.Start event) {
+        if (event.getEntity() instanceof Player player && !canAbsorb(player, event.getItem())) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onAbsorbCharacteristic(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
 
         ItemStack stack = event.getItem();
+        if (!(stack.getItem() instanceof CharacteristicItem || stack.getItem() instanceof ModPotionItem)) return;
+        if (!canAbsorb(player, stack)) {
+            event.setResultStack(stack.copy());
+            return;
+        }
         var data = player.getData(ModAttachments.PLAYER_DATA.get());
 
-        // 1. 处理"聚合特性"物品（死亡后析出的复合特性）
-        // 直接吞服聚合特性 = 强行容纳整团生鲜特性：不再逐条吸收，理智直接清空并触发失控倒计时
-        // 非凡特性不灭：吞入的每份特性都真实并入析出记录（同序列可多份共存，不去重），失控死亡时与原有已吸收特性一起析出为聚合特性
-        if (stack.has(ModDataComponents.AGGREGATED_FEATURES.get())) {
+        // 仅吞服确实存在的纯特性，保留同序列的重复份数。
+        var features = stack.get(ModDataComponents.AGGREGATED_FEATURES.get());
+        if (stack.is(ModItems.AGGREGATED_CHARACTERISTIC.get()) && features != null) {
+            var absorbed = data.getAbsorbedCharacteristics();
             player.displayClientMessage(Component.translatable("message.lordofmysteries.absorption.start"), true);
-            List<String> features = stack.get(ModDataComponents.AGGREGATED_FEATURES.get());
-            if (features != null) {
-                List<String> absorbed = data.getAbsorbedCharacteristics();
-                for (String featureStr : features) {
-                    // 只并入合法特性记录（"途径:序列"），跳过失败酿造产物的主材名等非特性条目
-                    // 不去重：体内已有同序列特性再吞一份 = 两份共存，每份特性都必须真实析出（不灭定律）
-                    String[] split = featureStr.split(":");
-                    if (split.length == 2) {
-                        try {
-                            Integer.parseInt(split[1]);
-                            absorbed.add(featureStr);
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
-                }
-            }
+            absorbed.addAll(features);
             data.setSanity(0); // 清空理智值
             triggerMadnessOnSanityZero(player, data); // 失明 + 反胃 + 300 tick 失控倒计时
             if (player instanceof ServerPlayer serverPlayer) {
@@ -120,18 +136,16 @@ public class ModMysticalMechanics {
         // 扣除理智值
         data.addSanity(-sanityCost);
 
-        if (player instanceof ServerPlayer serverPlayer) {
-            syncAllData(serverPlayer, data);
-        }
-
-        // 理智崩溃判定
+        // 堆叠成功会降低理智上限。此时特性已入账，理智归零只触发失控。
         if (data.getSanity() <= 0) {
             if (ticksBefore == -1 && data.getSdcTicks() != -1) {
                 player.displayClientMessage(Component.translatable("message.lordofmysteries.sanity.collapse.irreversible"), true);
             } else if (ticksBefore == -1) {
-                player.displayClientMessage(Component.translatable("message.lordofmysteries.sanity.collapse.immediate"), true);
-                handleContaminationAndMadness(player, data, pathway, seq);
+                triggerMadnessOnSanityZero(player, data);
             }
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            syncAllData(serverPlayer, data);
         }
     }
 

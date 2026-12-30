@@ -59,6 +59,48 @@ public class ModEnUsLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "Find star crystal and lava octopus blood at the observatory. The apothecary has pure water and both juices. Craft leaves and powder from gold mint and dragon blood herb in its garden. Both ruins have a cauldron and a bottle.");
+        add("screen.lordofmysteries.knowledge.recipe.seer_ruins.title", "Tower and herb garden");
+        add("screen.lordofmysteries.knowledge.journal.survey", "Look for survey maps in shipwreck map chests, cartographer houses, ruined portals and outposts. Each ruin also holds a map to the other. A red cross marks the site. A blank map means none was found nearby.");
+        add("screen.lordofmysteries.knowledge.journal.survey.title", "Survey maps");
+        add("screen.lordofmysteries.knowledge.journal.cottage", "A brick chimney rises above the broken roof. Herbs grow inside the fence. Search indoors for herbal juices, pure water, the Assassin formula and an alchemy cauldron.");
+        add("screen.lordofmysteries.knowledge.journal.cottage.title", "Ruined Apothecary");
+        add("screen.lordofmysteries.knowledge.journal.observatory", "Look for a broken stone tower crowned by a copper ring and a glowing crystal. A chest near the ground-floor shelves holds the Seer formula and its main ingredients.");
+        add("screen.lordofmysteries.knowledge.journal.observatory.title", "Abandoned Observatory");
+        add("tooltip.lordofmysteries.potion.advancement", "For advancement. Mortals should start at Sequence 9.");
+        add("map.lordofmysteries.apothecary_ruin", "Ruined Apothecary Survey");
+        add("map.lordofmysteries.abandoned_observatory", "Abandoned Observatory Survey");
+        add("message.lordofmysteries.cauldron.finished_potion", "A finished potion cannot be used as an ingredient.");
+        add("message.lordofmysteries.absorption.full", "Absorbing this would exceed the limit of %s characteristics. You keep the item.");
+        add("merchant.lordofmysteries.supply.title", "Apothecary");
+        add("merchant.lordofmysteries.supply.borrow", "Sneak and use a glass bottle on a cleric or wandering trader to borrow a cauldron.");
+        add("merchant.lordofmysteries.supply.receipt", "Order · %s");
+        add("merchant.lordofmysteries.supply.price", "%1$s emeralds total, %2$s deposit, %3$s due.");
+        add("merchant.lordofmysteries.supply.delivery", "After one day of play, bring paper to any cleric or wandering trader to pay the balance.");
+        add("merchant.lordofmysteries.supply.refund", "Exchange paper for a refund. One order per player. No receipt required.");
+        add("merchant.lordofmysteries.supply.placed", "Ordered %1$s. Collect it after one day of play.");
+        add("merchant.lordofmysteries.supply.waiting", "%1$s will be ready in about %2$s minutes. Trade one paper to cancel for a refund.");
+        add("merchant.lordofmysteries.supply.ready", "%1$s is ready. Pay %2$s emeralds or trade one paper to cancel for a refund.");
+        add("merchant.lordofmysteries.supply.paid", "Balance paid. Collected %1$s.");
+        add("merchant.lordofmysteries.supply.cancelled", "Order cancelled. Deposit refunded.");
+        add("message.lordofmysteries.cauldron.unrecoverable", "These ingredients are ambiguous or exceed 256 components. The contents are unchanged.");
+        add("message.lordofmysteries.cauldron.separate_first", "Separate the contents at a ritual altar first.");
+        add("message.lordofmysteries.cauldron.borrowed", "A cauldron has been placed nearby. It will be reclaimed when empty.");
+        add("message.lordofmysteries.cauldron.nearby", "Follow the sparks to the shared cauldron nearby.");
+        add("message.lordofmysteries.cauldron.no_space", "There is no space nearby. Try borrowing a cauldron on open, level ground.");
+        add("screen.lordofmysteries.cauldron.scroll", "Scroll  %1$s–%2$s");
+        add("screen.lordofmysteries.knowledge.journal.supply.title", "Apothecary services");
+        add("screen.lordofmysteries.knowledge.journal.supply", "Hold paper in your main hand and press [%1$s] + [%2$s] on a cleric or wandering trader to browse ingredients and formulas. Sell wheat, beetroot or oak logs for emeralds.");
+        add("screen.lordofmysteries.knowledge.alchemy.borrow.title", "Borrowing a cauldron");
+        add("screen.lordofmysteries.knowledge.alchemy.borrow", "Hold a glass bottle in your main hand and press [%1$s] + [%2$s] on a cleric or wandering trader. Sparks mark the shared cauldron. Keep the bottle for the potion. Empty cauldrons are reclaimed.");
+        add("screen.lordofmysteries.knowledge.recipe.supply.title", "Ingredients and processing");
+        add("screen.lordofmysteries.knowledge.recipe.supply", "Use [%1$s] + [%2$s] with paper on a cleric or wandering trader to buy pure water, auxiliary or main ingredients. Trade herbs and a water bottle for juice, or a buttercup and an empty bottle for oil.");
+        add("screen.lordofmysteries.knowledge.recipe.procurement.title", "Placing an order");
+        add("screen.lordofmysteries.knowledge.recipe.procurement", "Once you know the formula, order one main ingredient for one paper and a deposit of 4 emeralds. After one day of play, bring paper to any supplier and pay the balance. One order at a time. Trade paper to cancel.");
+        add("screen.lordofmysteries.knowledge.recipe.supply.seer.title", "Seer ingredients");
+        add("screen.lordofmysteries.knowledge.recipe.supply.seer", "Star crystal costs 16 emeralds in stock or 12 by order. Lava octopus blood costs 20 or 16. Both are available in the Overworld.");
+        add("screen.lordofmysteries.knowledge.recipe.supply.assassin.title", "Assassin ingredients");
+        add("screen.lordofmysteries.knowledge.recipe.supply.assassin", "Shadow poison flower root costs 12 emeralds in stock or 9 by order. Serpent bird's black feather costs 16 or 12.");
         // ==================== 聚合并凡特性 ====================
         add(ModItems.AGGREGATED_CHARACTERISTIC.get(), "Aggregated Characteristic");
 
@@ -199,11 +241,12 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.cauldron.brew.failed", "§c[Alchemy Cauldron] §4Brewing failed! The materials have been corrupted...");
         add("message.lordofmysteries.cauldron.brew.failed_no_main", "§7[Alchemy Cauldron] Brewing failed, but no main materials were involved. The materials have dissipated.");
         add("message.lordofmysteries.cauldron.brew.penalty", "§4[Alchemy Cauldron] §cThe failed brew surges with chaotic energy, draining your vitality and sanity!");
+        add("message.lordofmysteries.cauldron.need_beyonder", "§e[Alchemy Cauldron] §fOnly a Beyonder can infuse Sequence %s to 0 potions. The ingredients are still in the cauldron.");
+        add("message.lordofmysteries.cauldron.need_spirituality", "§e[Alchemy Cauldron] §fThis potion requires %s Spirituality. The ingredients are still in the cauldron.");
         add("message.lordofmysteries.cauldron.potion_taken", "§a[Alchemy Cauldron] §fYou collected the potion from the cauldron.");
         add("message.lordofmysteries.cauldron.characteristic_taken", "§e[Alchemy Cauldron] §fYou retrieved the aggregated characteristic.");
+        add("message.lordofmysteries.cauldron.empty_hand", "§e[Alchemy Cauldron] §fEmpty both hands, then sneak and use the cauldron to mix the potion.");
         add("message.lordofmysteries.cauldron.use_bottle", "§e[Alchemy Cauldron] §fUse a glass bottle to collect the potion.");
-        add("message.lordofmysteries.cauldron.need_beyonder", "§c[Alchemy Cauldron] §4Only a Beyonder can infuse spirituality to trigger brewing. (Shift + Right-click with empty hand)");
-        add("message.lordofmysteries.cauldron.need_spirituality", "§c[Alchemy Cauldron] §4Not enough spirituality! You need at least 5 points.");
         add("message.lordofmysteries.cauldron.brewed_block", "§e[Alchemy Cauldron] §fThe cauldron has finished brewing. Collect the result first.");
 
         // ==================== 仪式祭坛交互消息 ====================
@@ -213,10 +256,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.ritual.need_spirituality", "§c[Ritual Altar] Not enough spirituality! Requires %s points.");
         add("message.lordofmysteries.ritual.need_sanity", "§c[Ritual Altar] Not enough sanity! Requires %s points.");
         add("message.lordofmysteries.ritual.success", "§6[Ritual Altar] §eLightning strikes! The characteristic has been separated!");
-        add("message.lordofmysteries.ritual.separate_failed", "§c[Ritual Altar] §4Separation failed! Aggregated characteristic data is corrupted, unable to identify.");
-
-        // ==================== 仪式匕首消息 ====================
-        add("message.lordofmysteries.ritual_dagger.cauldron_brew", "§5[Ritual Dagger] §fYou channel spirituality through the dagger into the cauldron...");
+        add("message.lordofmysteries.ritual.separate_failed", "§eThe contents cannot be identified. The original item is unchanged.");
 
         // ==================== 配方学习消息 ====================
         add("message.lordofmysteries.recipe.learned", "§a[Recipe] §fLearned the %s Pathway potion recipe for Sequence %d, %s.");
@@ -341,6 +381,12 @@ public class ModEnUsLangProvider extends LanguageProvider {
         // ==================== UI 界面 ====================
         add("screen.lordofmysteries.biome_divination", "Biome Divination");
         add("screen.lordofmysteries.biome_divination.search", "Search biomes…");
+
+        add("screen.lordofmysteries.cauldron.mix", "Empty hands [%1$s]+[%2$s] Mix");
+        add("screen.lordofmysteries.cauldron.order", "Ingredient order · %s added");
+        add("screen.lordofmysteries.cauldron.order_full", "Ingredient order · Full (%s)");
+        add("screen.lordofmysteries.cauldron.row", "%1$s. %2$s");
+        add("screen.lordofmysteries.cauldron.withdraw", "Empty main hand [%s] Undo");
         add("screen.lordofmysteries.biome_divination.hint", "↑↓ Select  Enter Confirm  Esc Cancel");
         add("screen.lordofmysteries.structure_divination", "Structure Divination");
         add("screen.lordofmysteries.structure_divination.search", "Search structures…");
@@ -352,8 +398,8 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.pathway_recipes", "Pathway Recipes");
         add("screen.lordofmysteries.knowledge.current_identity", "Current Identity");
         add("screen.lordofmysteries.knowledge.skills", "Mastered Skills");
-        add("screen.lordofmysteries.knowledge.main_materials", "Main Materials:");
-        add("screen.lordofmysteries.knowledge.aux_materials", "Auxiliary Materials:");
+        add("screen.lordofmysteries.knowledge.main_materials", "Then · Main ingredients (%s)");
+        add("screen.lordofmysteries.knowledge.aux_materials", "First · Auxiliary ingredients (%s)");
         add("screen.lordofmysteries.knowledge.acquisition", "Acquisition:");
 
         // 知识之书与探索引导
@@ -367,9 +413,9 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.tab.alchemy", "Alchemy");
         add("screen.lordofmysteries.knowledge.tab.abilities", "Abilities");
         add("screen.lordofmysteries.knowledge.journal.title", "Traces of the Old World");
-        add("screen.lordofmysteries.knowledge.journal.intro", "A flower native to the swamps grants night vision on contact. Sketches of the same flower appear in manuscripts recovered from shipwrecks.");
+        add("screen.lordofmysteries.knowledge.journal.intro", "On plains and meadows, a glimmer above the trees or a patch of carefully planted herbs may mark a ruin.");
         add("screen.lordofmysteries.knowledge.journal.ruins.title", "Ruins and shipwrecks");
-        add("screen.lordofmysteries.knowledge.journal.ruins", "Chests in shipwrecks, mineshafts and desert pyramids may contain potion recipes. Hold the recipe and press [%s] to study it.");
+        add("screen.lordofmysteries.knowledge.journal.ruins", "Some ruins hold finished potions. Mortals should start with Sequence 9. Hold a formula and press [%s] to study it. Shipwrecks, mineshafts and desert temples can also contain formulas.");
         add("screen.lordofmysteries.knowledge.journal.cleric.title", "Cleric trades");
         add("screen.lordofmysteries.knowledge.journal.cleric", "Village clerics wear purple robes and accept emeralds. Novice clerics may sell Sequence 9 recipes suitable for mortals.");
         add("screen.lordofmysteries.knowledge.journal.wild.title", "Herb gathering");
@@ -400,21 +446,24 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.touch.black_edged_sunflower", "Contact briefly makes you glow.");
         add("screen.lordofmysteries.knowledge.touch.golden_cloak_grass", "Touching it briefly grants Absorption.");
         add("screen.lordofmysteries.knowledge.recipe.empty.title", "Recipe sources");
-        add("screen.lordofmysteries.knowledge.recipe.empty", "Potion recipes can be found in chests at ruins or purchased from village clerics. Hold the recipe and press [%s] to learn it and reveal its ingredient sources.");
+        add("screen.lordofmysteries.knowledge.recipe.empty", "Search ruined observatories and apothecaries on plains and meadows. Hold a formula and press [%s] to study its ingredients.");
         add("screen.lordofmysteries.knowledge.recipe.entry", "%s · %s");
+        add("screen.lordofmysteries.knowledge.recipe.infusion", "A Beyonder must spend %s Spirituality to mix this potion.");
         add("screen.lordofmysteries.knowledge.recipe.missing", "Only the potion’s name survives. Its ingredients and preparation method are lost.");
         add("screen.lordofmysteries.knowledge.recipe.sources", "Ingredient sources");
         add("screen.lordofmysteries.knowledge.recipe.caution", "Sanity must exceed %s before consumption.");
         add("screen.lordofmysteries.knowledge.alchemy.empty.title", "Alchemy guide");
         add("screen.lordofmysteries.knowledge.alchemy.empty", "Learn a potion recipe or become a Beyonder to reveal the equipment and brewing instructions.");
-        add("screen.lordofmysteries.knowledge.alchemy.tools.title", "Equipment crafting");
-        add("screen.lordofmysteries.knowledge.alchemy.tools", "Surround a standard cauldron with eight blocks of blackstone to craft an alchemy cauldron. For a ritual dagger, arrange an iron ingot, a flower and a stick in a column from top to bottom.");
+        add("screen.lordofmysteries.knowledge.alchemy.tools.title", "Equipment");
+        add("screen.lordofmysteries.knowledge.alchemy.tools", "Both ruins have an alchemy cauldron and a glass bottle in the chest. To make your own cauldron, surround a regular cauldron with eight blackstone blocks in a crafting table.");
         add("screen.lordofmysteries.knowledge.alchemy.order.title", "Ingredient order");
-        add("screen.lordofmysteries.knowledge.alchemy.order", "Add all auxiliary ingredients before the main ingredients. Press [%s] on the cauldron to add one item. An empty hand retrieves the last item added. One pure characteristic of the same pathway and sequence can replace all main ingredients.");
-        add("screen.lordofmysteries.knowledge.alchemy.finish.title", "Infusion and bottling");
-        add("screen.lordofmysteries.knowledge.alchemy.finish", "Hold a ritual dagger and press [%s] + [%s] on the cauldron to infuse Spirituality. Beyonders may perform the same action empty-handed for 5 Spirituality. On success, collect the potion with a glass bottle in the main hand.");
+        add("screen.lordofmysteries.knowledge.alchemy.order", "Press [%s] on the cauldron to add one item. Add all auxiliary ingredients first, then the main ingredients. Order within each group is up to you. One pure characteristic of the same pathway and sequence can replace all main ingredients.");
+        add("screen.lordofmysteries.knowledge.alchemy.check.title", "Checking ingredients");
+        add("screen.lordofmysteries.knowledge.alchemy.check", "The cauldron holds 16 items. Aim at it to check the order and scroll through long lists. Before mixing, press [%s] with your main hand empty to take back the last item.");
+        add("screen.lordofmysteries.knowledge.alchemy.finish.title", "Mixing and bottling");
+        add("screen.lordofmysteries.knowledge.alchemy.finish", "Empty both hands and press [%1$s] + [%2$s] to mix. Anyone can mix Sequences 9–7 without Spirituality. Sequences %3$s–0 require a Beyonder to spend %4$s Spirituality. Use a glass bottle in your main hand to collect the potion.");
         add("screen.lordofmysteries.knowledge.alchemy.risk.title", "Brewing and consumption risks");
-        add("screen.lordofmysteries.knowledge.alchemy.risk", "A failed brew can reduce the health and Sanity of nearby players. Mortals should begin with a Sequence 9 potion. Low Sanity, switching pathways or skipping a sequence can lead to loss of control.");
+        add("screen.lordofmysteries.knowledge.alchemy.risk", "A failed brew consumes the auxiliary ingredients and can drain nearby players’ health and Sanity. Mortals should begin with a Sequence 9 potion. Low Sanity, switching pathways or skipping a sequence can lead to loss of control.");
         add("screen.lordofmysteries.knowledge.abilities.empty.title", "Mortal");
         add("screen.lordofmysteries.knowledge.abilities.empty", "Becoming a Beyonder reveals the current pathway, sequence, abilities and potion digestion progress.");
         add("screen.lordofmysteries.knowledge.abilities.advance", "Once the potion is fully digested, you may attempt to advance to Sequence %s, %s.");

@@ -1,0 +1,104 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "lordofmysteries:potion_recipe",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "lordofmysteries:recipe_data": {
+                  "pathway": "demoness",
+                  "sequence": 9
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:glass_bottle" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:map",
+          "functions": [
+            {
+              "function": "minecraft:exploration_map",
+              "destination": "lordofmysteries:abandoned_observatory",
+              "decoration": "minecraft:red_x",
+              "zoom": 2,
+              "search_radius": 3,
+              "skip_existing_chunks": false
+            },
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "translate": "map.lordofmysteries.abandoned_observatory"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "lordofmysteries:pure_water/pure_water" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "lordofmysteries:auxiliary_material/night_perfume_juice" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "lordofmysteries:auxiliary_material/poison_hemlock_juice" }
+      ]
+    },
+    {
+      "rolls": 2,
+      "entries": [
+        { "type": "minecraft:item", "name": "lordofmysteries:auxiliary_material/buttercup_oil" },
+        { "type": "minecraft:item", "name": "lordofmysteries:auxiliary_material/strong_vinegar" },
+        { "type": "minecraft:item", "name": "lordofmysteries:auxiliary_material/shadow_poison_flower_petals" },
+        { "type": "minecraft:item", "name": "lordofmysteries:spider_box" }
+      ]
+    },
+    {
+      "rolls": 2,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:paper" },
+        { "type": "minecraft:item", "name": "minecraft:bread" },
+        { "type": "minecraft:item", "name": "minecraft:bone_meal" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ],
+      "entries": [
+        { "type": "minecraft:item", "name": "lordofmysteries:potion/seer_potion" },
+        { "type": "minecraft:item", "name": "lordofmysteries:potion/assassin_potion" }
+      ]
+    }
+  ]
+}

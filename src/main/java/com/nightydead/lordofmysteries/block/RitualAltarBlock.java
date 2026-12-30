@@ -1,7 +1,7 @@
 package com.nightydead.lordofmysteries.block;
 
 import com.nightydead.lordofmysteries.data.ModAttachments;
-import com.nightydead.lordofmysteries.data.ModDataComponents;
+import com.nightydead.lordofmysteries.data.BrewRecovery;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.item.ModItems;
 import net.minecraft.core.BlockPos;
@@ -30,8 +30,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
+
+
 
 /**
  * 仪式祭坛方块
@@ -162,14 +162,12 @@ public class RitualAltarBlock extends Block implements EntityBlock {
         }
 
         ItemStack aggStack = altar.getItem(aggIndex);
-        // 防御性拷贝：get() 返回值在NBT反序列化/网络同步后可能不可变
-        List<String> features = aggStack.get(ModDataComponents.AGGREGATED_FEATURES.get());
-        if (features == null || features.isEmpty()) {
-            player.displayClientMessage(
-                    Component.translatable("message.lordofmysteries.ritual.no_features"), true);
-            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        var items = BrewRecovery.unpack(aggStack);
+        if (items.isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.lordofmysteries.ritual.separate_failed"), true);
+            return ItemInteractionResult.CONSUME;
         }
-        features = new ArrayList<>(features); // 确保可变拷贝
+        ItemStack separatedItem = new ItemStack(items.removeLast());
 
         // 3. 获取玩家数据，检查灵性与理智
         PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
@@ -186,95 +184,31 @@ public class RitualAltarBlock extends Block implements EntityBlock {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
-        // 4. 分离最新混合的特性/主材（LIFO），先执行分离确保格式正确再消耗资源
-        String lastFeature = features.remove(features.size() - 1);
-        ItemStack separatedItem = createSeparatedItem(lastFeature, aggStack);
-        if (separatedItem.isEmpty()) {
-            player.displayClientMessage(
-                    Component.translatable("message.lordofmysteries.ritual.separate_failed"), true);
-            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        // 掉落实体可能被其他模组拦截。成功放入世界之后才结算消耗与祭坛存量。
+        IndestructibleItemEntity itemEntity = new IndestructibleItemEntity(
+                level, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, separatedItem);
+        itemEntity.setDeltaMovement(0, 0.15, 0);
+        itemEntity.setPickUpDelay(40);
+        if (!level.addFreshEntity(itemEntity)) {
+            player.displayClientMessage(Component.translatable("message.lordofmysteries.ritual.separate_failed"), true);
+            return ItemInteractionResult.CONSUME;
         }
 
-        // 5. 消耗灵性、理智与神秘粉尘
         data.addSpirituality(-RITUAL_SPIRITUALITY_COST);
         data.addSanity(-RITUAL_SANITY_COST);
-        if (!player.isCreative()) {
-            dustStack.shrink(1);
+        dustStack.consume(1, player);
+        if (items.isEmpty()) {
+            altar.removeItemAt(aggIndex);
+        } else {
+            altar.setItem(aggIndex, BrewRecovery.pack(items));
         }
 
-        // 6. 召唤闪电劈中祭坛
         LightningBolt lightning = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
         lightning.moveTo(Vec3.atBottomCenterOf(pos.above()));
         level.addFreshEntity(lightning);
-
-        // 7. 将分离出的物品掉落在祭坛上方（不灭实体，免疫闪电火焰与物理伤害）
-        IndestructibleItemEntity itemEntity = new IndestructibleItemEntity(
-                level, pos.getX() + 0.5, pos.getY() + 1.5,
-                pos.getZ() + 0.5, separatedItem);
-        itemEntity.setDeltaMovement(0, 0.15, 0); // 给一点向上初速度，视觉更明显
-        itemEntity.setPickUpDelay(40); // 2秒延迟，让玩家看清闪电后掉落的产物
-        level.addFreshEntity(itemEntity);
-
-        // 8. 更新或移除聚合非凡特性
-        if (features.isEmpty()) {
-            altar.removeItemAt(aggIndex);
-        } else {
-            aggStack.set(ModDataComponents.AGGREGATED_FEATURES.get(), features);
-            altar.setItem(aggIndex, aggStack);
-        }
-
-        player.displayClientMessage(
-                Component.translatable("message.lordofmysteries.ritual.success"), true);
+        player.displayClientMessage(Component.translatable("message.lordofmysteries.ritual.success"), true);
 
         return ItemInteractionResult.sidedSuccess(false);
-    }
-
-    /**
-     * 根据聚合特性中存储的特征字符串创建对应的分离物品
-     * - 失败酿造标记 → 特征字符串可能为魔药主材显示名称，或非凡特性条目（"途径:序列"），自适应解析
-     * - 正常聚合特性 → 特征字符串为 "pathway:sequence" → 查找非凡特性物品
-     *
-     * @param feature  特征字符串
-     * @param aggStack 聚合特性物品堆叠（用于读取 FAILED_BREW_MARKER）
-     * @return 分离出的物品堆叠，无法解析时返回空堆叠
-     */
-    private ItemStack createSeparatedItem(String feature, ItemStack aggStack) {
-        Boolean isFailedBrew = aggStack.get(ModDataComponents.FAILED_BREW_MARKER.get());
-
-        if (Boolean.TRUE.equals(isFailedBrew)) {
-            // 失败酿造：先尝试按非凡特性条目（"途径:序列"）解析，失败再按魔药主材显示名称查找
-            String[] parts = feature.split(":");
-            if (parts.length == 2) {
-                try {
-                    int sequence = Integer.parseInt(parts[1]);
-                    var characteristicItem = ModItems.getPureCharacteristic(parts[0], sequence);
-                    if (characteristicItem != null) {
-                        return new ItemStack(characteristicItem);
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-            var item = ModItems.findMainMaterialByDisplayName(feature);
-            if (item != null) {
-                return new ItemStack(item);
-            }
-        } else {
-            // 正常聚合：特征字符串格式为 "pathway:sequence"
-            String[] parts = feature.split(":");
-            if (parts.length == 2) {
-                try {
-                    String pathway = parts[0];
-                    int sequence = Integer.parseInt(parts[1]);
-                    var characteristicItem = ModItems.getPureCharacteristic(pathway, sequence);
-                    if (characteristicItem != null) {
-                        return new ItemStack(characteristicItem);
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-
-        return ItemStack.EMPTY;
     }
 
     // ==================== 方块破坏处理 ====================

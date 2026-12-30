@@ -59,6 +59,48 @@ public class ModZhCnLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "观测站藏有星水晶和拉瓦章鱼血液。药师小屋备有纯水、夜香草汁液和毒堇汁。采下院内的金薄荷和龙血草，在合成栏制成叶片与粉末。两地都能调制和装瓶。");
+        add("screen.lordofmysteries.knowledge.recipe.seer_ruins.title", "观测站与药圃");
+        add("screen.lordofmysteries.knowledge.journal.survey", "沉船的地图箱、村庄制图师的箱子、废弃传送门和掠夺者前哨站有时藏有勘测图。两座遗迹也各留了一张。红叉标出目标，空图表示附近未找到对应遗迹。");
+        add("screen.lordofmysteries.knowledge.journal.survey.title", "遗留的勘测图");
+        add("screen.lordofmysteries.knowledge.journal.cottage", "砖烟囱下是破损的尖顶木屋。篱笆内仍有草药，屋内留有汁液、纯水、刺客配方和炼药锅。");
+        add("screen.lordofmysteries.knowledge.journal.cottage.title", "废弃药师小屋");
+        add("screen.lordofmysteries.knowledge.journal.observatory", "石塔的外墙已坍塌，塔顶铜环间仍悬着发亮的紫晶。底层书架旁的箱子里保存着占卜家的配方和主材。");
+        add("screen.lordofmysteries.knowledge.journal.observatory.title", "废弃观测站");
+        add("tooltip.lordofmysteries.potion.advancement", "晋升用药。凡人宜从序列 9 开始。");
+        add("map.lordofmysteries.apothecary_ruin", "废弃药师小屋勘测图");
+        add("map.lordofmysteries.abandoned_observatory", "废弃观测站勘测图");
+        add("message.lordofmysteries.cauldron.finished_potion", "成品魔药无法作为材料投入炼药锅。");
+        add("message.lordofmysteries.absorption.full", "吸收后将超过 %s 份非凡特性的上限，物品已保留。");
+        add("merchant.lordofmysteries.supply.title", "药材采购");
+        add("merchant.lordofmysteries.supply.borrow", "持玻璃瓶潜行与牧师或流浪商人交谈，可借用炼药锅。");
+        add("merchant.lordofmysteries.supply.receipt", "采购单 · %s");
+        add("merchant.lordofmysteries.supply.price", "共 %1$s 颗绿宝石，定金 %2$s 颗，尾款 %3$s 颗。");
+        add("merchant.lordofmysteries.supply.delivery", "约一个游戏日后，持纸向任一牧师或流浪商人结清尾款。");
+        add("merchant.lordofmysteries.supply.refund", "持纸可退还定金。每人限一单，遗失凭条不影响取货。");
+        add("merchant.lordofmysteries.supply.placed", "已委托采购%1$s。约一个游戏日后可取货。");
+        add("merchant.lordofmysteries.supply.waiting", "%1$s尚未到货，约需 %2$s 分钟。可用一张纸退还定金。");
+        add("merchant.lordofmysteries.supply.ready", "%1$s已到货，需付尾款 %2$s 颗绿宝石。也可用一张纸退还定金。");
+        add("merchant.lordofmysteries.supply.paid", "已付清尾款，领取%1$s。");
+        add("merchant.lordofmysteries.supply.cancelled", "采购已取消，定金已退还。");
+        add("message.lordofmysteries.cauldron.unrecoverable", "这批材料无法安全分离，或所含成分超过 256 份。锅中材料已保留。");
+        add("message.lordofmysteries.cauldron.separate_first", "请先在仪式祭坛上分离成分。");
+        add("message.lordofmysteries.cauldron.borrowed", "借来的炼药锅已放在附近。空锅会自动收回。");
+        add("message.lordofmysteries.cauldron.nearby", "附近已有公用炼药锅，请循光查看。");
+        add("message.lordofmysteries.cauldron.no_space", "附近没有合适的空地，请在平坦开阔处借锅。");
+        add("screen.lordofmysteries.cauldron.scroll", "滚轮翻看  %1$s–%2$s");
+        add("screen.lordofmysteries.knowledge.journal.supply.title", "行商与药材");
+        add("screen.lordofmysteries.knowledge.journal.supply", "主手持纸，按住 [%1$s] 对牧师或流浪商人使用 [%2$s]，可查阅药材与配方。小麦、甜菜、橡木原木可换绿宝石。");
+        add("screen.lordofmysteries.knowledge.alchemy.borrow.title", "借用炼药锅");
+        add("screen.lordofmysteries.knowledge.alchemy.borrow", "主手持玻璃瓶，按住 [%1$s] 对牧师或流浪商人使用 [%2$s]。光点会标出公用炼药锅。玻璃瓶留作取药，空锅会自动收回。");
+        add("screen.lordofmysteries.knowledge.recipe.supply.title", "药材与代工");
+        add("screen.lordofmysteries.knowledge.recipe.supply", "主手持纸，按住 [%1$s] 对牧师或流浪商人使用 [%2$s]。可购买纯水、辅材和主材，也可带草药与水瓶换取汁液，或用毛茛与玻璃瓶换油。");
+        add("screen.lordofmysteries.knowledge.recipe.procurement.title", "委托采购");
+        add("screen.lordofmysteries.knowledge.recipe.procurement", "学会配方后，可用一张纸和 4 颗绿宝石预订一件主材。约一个游戏日后，持纸找任一牧师或流浪商人付尾款取货。每人限一单，可交纸退订。");
+        add("screen.lordofmysteries.knowledge.recipe.supply.seer.title", "占卜家主材");
+        add("screen.lordofmysteries.knowledge.recipe.supply.seer", "星水晶现货 16 颗绿宝石，预订共 12 颗。拉瓦章鱼血液现货 20 颗，预订共 16 颗。两者都可在主世界购得。");
+        add("screen.lordofmysteries.knowledge.recipe.supply.assassin.title", "刺客主材");
+        add("screen.lordofmysteries.knowledge.recipe.supply.assassin", "阴影毒花的根须现货 12 颗绿宝石，预订共 9 颗。蛇身怪鸟的黑羽现货 16 颗，预订共 12 颗。");
         // ==================== 聚合非凡特性 ====================
         add(ModItems.AGGREGATED_CHARACTERISTIC.get(), "聚合的非凡特性");
 
@@ -206,16 +248,14 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.ritual.need_spirituality", "§c[仪式祭坛] 灵性不足！需要消耗 %s 点灵性。");
         add("message.lordofmysteries.ritual.need_sanity", "§c[仪式祭坛] 理智不足！需要消耗 %s 点理智。");
         add("message.lordofmysteries.ritual.success", "§6[仪式祭坛] §e闪电劈落！特性已分离！");
-        add("message.lordofmysteries.ritual.separate_failed", "§c[仪式祭坛] §4分离失败！聚合特性数据异常，无法识别。");
+        add("message.lordofmysteries.ritual.separate_failed", "§e无法辨认聚合物中的成分，已保留原物。");
+        add("message.lordofmysteries.cauldron.need_beyonder", "§e[炼药锅] §f序列 %s 至 0 的魔药需由非凡者注入灵性。材料仍在锅内。");
+        add("message.lordofmysteries.cauldron.need_spirituality", "§e[炼药锅] §f调制这份魔药需要 %s 点灵性。材料仍在锅内。");
         add("message.lordofmysteries.cauldron.potion_taken", "§a[炼药锅] §f你从锅中取出了魔药。");
         add("message.lordofmysteries.cauldron.characteristic_taken", "§e[炼药锅] §f你取出了聚合的非凡特性。");
+        add("message.lordofmysteries.cauldron.empty_hand", "§e[炼药锅] §f请双手留空，潜行使用炼药锅调制魔药。");
         add("message.lordofmysteries.cauldron.use_bottle", "§e[炼药锅] §f请使用玻璃瓶来收集魔药。");
-        add("message.lordofmysteries.cauldron.need_beyonder", "§c[炼药锅] §4只有非凡者才能注入灵性触发炼制。（Shift + 空手右键）");
-        add("message.lordofmysteries.cauldron.need_spirituality", "§c[炼药锅] §4灵性不足！你至少需要 5 点灵性。");
         add("message.lordofmysteries.cauldron.brewed_block", "§e[炼药锅] §f炼药锅已完成炼制，请先取出结果。");
-
-        // ==================== 仪式匕首消息 ====================
-        add("message.lordofmysteries.ritual_dagger.cauldron_brew", "§5[仪式匕首] §f你通过匕首将灵性注入到炼药锅中...");
 
         // ==================== 配方学习消息 ====================
         add("message.lordofmysteries.recipe.learned", "§a[配方研读] §f已掌握%s途径序列 %d「%s」的魔药配方。");
@@ -340,6 +380,12 @@ public class ModZhCnLangProvider extends LanguageProvider {
         // ==================== UI 界面 ====================
         add("screen.lordofmysteries.biome_divination", "群系占卜");
         add("screen.lordofmysteries.biome_divination.search", "搜索群系…");
+
+        add("screen.lordofmysteries.cauldron.mix", "双手留空 [%1$s]+[%2$s] 调制");
+        add("screen.lordofmysteries.cauldron.order", "投料顺序 · 已放入 %s 件");
+        add("screen.lordofmysteries.cauldron.order_full", "投料顺序 · 已满（%s 件）");
+        add("screen.lordofmysteries.cauldron.row", "%1$s. %2$s");
+        add("screen.lordofmysteries.cauldron.withdraw", "主手留空 [%s] 取回末件");
         add("screen.lordofmysteries.biome_divination.hint", "↑↓ 选择  Enter 确认  Esc 取消");
         add("screen.lordofmysteries.structure_divination", "结构占卜");
         add("screen.lordofmysteries.structure_divination.search", "搜索结构…");
@@ -351,8 +397,8 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.pathway_recipes", "本途径配方");
         add("screen.lordofmysteries.knowledge.current_identity", "当前身份");
         add("screen.lordofmysteries.knowledge.skills", "已掌握技能");
-        add("screen.lordofmysteries.knowledge.main_materials", "主材:");
-        add("screen.lordofmysteries.knowledge.aux_materials", "辅材:");
+        add("screen.lordofmysteries.knowledge.main_materials", "再放主材（%s 份）");
+        add("screen.lordofmysteries.knowledge.aux_materials", "先放辅材（%s 份）");
         add("screen.lordofmysteries.knowledge.acquisition", "获取方式:");
 
         // 知识之书与探索引导
@@ -366,9 +412,9 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.tab.alchemy", "炼制方法");
         add("screen.lordofmysteries.knowledge.tab.abilities", "非凡能力");
         add("screen.lordofmysteries.knowledge.journal.title", "旧世界的痕迹");
-        add("screen.lordofmysteries.knowledge.journal.intro", "沼泽中有一种花，触碰后可在黑暗中视物。沉船中留存的几页手稿上也绘有这种花。");
+        add("screen.lordofmysteries.knowledge.journal.intro", "平原和草甸上还留着旧时代的建筑。塔顶有时会映出微光，荒屋旁的药草仍在生长。");
         add("screen.lordofmysteries.knowledge.journal.ruins.title", "遗迹探索");
-        add("screen.lordofmysteries.knowledge.journal.ruins", "沉船、废弃矿井和沙漠神殿的宝箱中偶有魔药配方。手持配方纸，按 [%s] 研读。");
+        add("screen.lordofmysteries.knowledge.journal.ruins", "遗迹宝箱中偶有完整魔药，凡人宜从序列 9 开始。若发现配方，手持配方纸按 [%s] 研读。沉船、矿井和沙漠神殿也可能留有配方。");
         add("screen.lordofmysteries.knowledge.journal.cleric.title", "牧师交易");
         add("screen.lordofmysteries.knowledge.journal.cleric", "村庄中的牧师身着紫袍。新手牧师有时出售适合凡人的序列 9 配方，可用绿宝石购买。");
         add("screen.lordofmysteries.knowledge.journal.wild.title", "野外采集");
@@ -399,21 +445,24 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.touch.black_edged_sunflower", "触碰后会短暂发光。");
         add("screen.lordofmysteries.knowledge.touch.golden_cloak_grass", "触碰后获得短暂的伤害吸收。");
         add("screen.lordofmysteries.knowledge.recipe.empty.title", "配方获取");
-        add("screen.lordofmysteries.knowledge.recipe.empty", "魔药配方可从遗迹宝箱中获取，或向村庄牧师购买。手持配方纸按 [%s] 研读后，即可查阅材料线索。");
+        add("screen.lordofmysteries.knowledge.recipe.empty", "平原、草甸的废弃观测站和药师小屋中留有配方。手持配方纸按 [%s] 研读，查看材料线索。");
         add("screen.lordofmysteries.knowledge.recipe.entry", "%s · %s");
+        add("screen.lordofmysteries.knowledge.recipe.infusion", "调制要求　由非凡者注入 %s 点灵性。");
         add("screen.lordofmysteries.knowledge.recipe.missing", "仅存魔药名称，配方与制法已失传。");
         add("screen.lordofmysteries.knowledge.recipe.sources", "材料线索");
         add("screen.lordofmysteries.knowledge.recipe.caution", "服用前理智值须高于 %s 点。");
         add("screen.lordofmysteries.knowledge.alchemy.empty.title", "炼制指南");
         add("screen.lordofmysteries.knowledge.alchemy.empty", "掌握任一魔药配方或成为非凡者后，可查阅所需器具及炼制步骤。");
-        add("screen.lordofmysteries.knowledge.alchemy.tools.title", "器具制作");
-        add("screen.lordofmysteries.knowledge.alchemy.tools", "在工作台中央放置原版炼药锅，周围放置八块黑石，可合成专用炼药锅。将铁锭、花与木棍自上而下排成一列，可合成仪式匕首。");
+        add("screen.lordofmysteries.knowledge.alchemy.tools.title", "器具准备");
+        add("screen.lordofmysteries.knowledge.alchemy.tools", "废弃观测站和药师小屋内有炼药锅，箱中有玻璃瓶。也可在工作台中央放入原版炼药锅，周围摆放八块黑石，合成专用炼药锅。");
         add("screen.lordofmysteries.knowledge.alchemy.order.title", "投料顺序");
-        add("screen.lordofmysteries.knowledge.alchemy.order", "先投入全部辅材，再投入主材。对准炼药锅按 [%s]，每次放入一件材料。空手操作可取回最后放入的材料。一份同途径、同序列的纯净非凡特性可替代全部主材。");
-        add("screen.lordofmysteries.knowledge.alchemy.finish.title", "灵性注入与装瓶");
-        add("screen.lordofmysteries.knowledge.alchemy.finish", "手持仪式匕首，对准炼药锅按 [%s] + [%s] 注入灵性。非凡者也可空手操作，消耗 5 点灵性。炼制成功后，主手持玻璃瓶收取魔药。");
+        add("screen.lordofmysteries.knowledge.alchemy.order", "对准锅按[%s]，每次投入一件。先放齐辅材，再放主材，各组内顺序不限。一份同途径、同序列的纯净非凡特性可替代全部主材。");
+        add("screen.lordofmysteries.knowledge.alchemy.check.title", "材料核对");
+        add("screen.lordofmysteries.knowledge.alchemy.check", "炼药锅最多容纳 16 件。对准锅核对投料顺序，清单过长时用滚轮翻看。调制前，主手留空按 [%s] 可取回最后一件。");
+        add("screen.lordofmysteries.knowledge.alchemy.finish.title", "调制与装瓶");
+        add("screen.lordofmysteries.knowledge.alchemy.finish", "双手留空，按[%1$s]+[%2$s]调制。序列 9～7 无需灵性，凡人也可调制。序列 %3$s～0 需由非凡者注入 %4$s 点灵性。成功后用玻璃瓶取药。");
         add("screen.lordofmysteries.knowledge.alchemy.risk.title", "炼制与服用风险");
-        add("screen.lordofmysteries.knowledge.alchemy.risk", "炼制失败可能使附近的玩家损失生命值与理智。凡人首次服用宜选择序列 9 魔药。理智不足、跨途径或越级服用均可能导致失控。");
+        add("screen.lordofmysteries.knowledge.alchemy.risk", "调制失败会损失辅材，还可能使附近玩家损失生命值与理智。凡人首次服用宜选择序列 9 魔药。理智不足、跨途径或越级服用均可能导致失控。");
         add("screen.lordofmysteries.knowledge.abilities.empty.title", "凡人身份");
         add("screen.lordofmysteries.knowledge.abilities.empty", "成为非凡者后，可查阅当前途径、序列、非凡能力与魔药消化进度。");
         add("screen.lordofmysteries.knowledge.abilities.advance", "魔药完全消化后，可尝试晋升序列 %s「%s」。");

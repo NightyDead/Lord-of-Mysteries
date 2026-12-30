@@ -1,0 +1,7 @@
+{
+  "type": "lordofmysteries:surface_ruin",
+  "observatory": false,
+  "biomes": "#lordofmysteries:has_structure/surface_ruin",
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

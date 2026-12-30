@@ -9,6 +9,7 @@ import com.nightydead.lordofmysteries.entity.LostControlEntity;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.entity.SerpentBird;
 import com.nightydead.lordofmysteries.worldgen.AssassinHabitatFeature;
+import com.nightydead.lordofmysteries.worldgen.RuinStructure;
 import com.nightydead.lordofmysteries.item.ModCreativeModeTabs;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.ModPotions;
@@ -81,6 +82,7 @@ public class LordofMysteries {
         // 注册模组自定义实体（如不可破坏的物品实体、拉瓦章鱼）
         ModEntities.register(modEventBus);
         AssassinHabitatFeature.FEATURES.register(modEventBus);
+        RuinStructure.register(modEventBus);
         // 注册模组网络数据包（理智、灵性、消化度、途径同步）
         ModMessages.register(modEventBus);
         // 注册模组战利品表修改器（方块额外掉落：玫瑰丛→人脸玫瑰、紫水晶簇→星水晶；结构宝箱→配方纸；实体额外掉落）

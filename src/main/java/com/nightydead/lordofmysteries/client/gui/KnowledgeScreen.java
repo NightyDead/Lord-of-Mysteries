@@ -10,6 +10,7 @@ import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress.CliffClue;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
+import com.nightydead.lordofmysteries.recipe.PotionRecipe;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.client.gui.GuiGraphics;
@@ -348,9 +349,14 @@ public class KnowledgeScreen extends Screen {
     private void addJournal() {
         addHeading(text("journal.title"), GOLD);
         addHeading(text("journal.intro"), BODY);
+        note("journal.observatory", Items.AMETHYST_SHARD, GOLD);
+        note("journal.cottage", Items.FLOWER_POT, GREEN);
+        note("journal.survey", Items.MAP, GOLD);
         addCliffNote();
         if (!cachedLearned.isEmpty()) note("journal.learned", ModItems.POTION_RECIPE.get(), GOLD);
         note("journal.ruins", Items.CHEST, GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
+        note("journal.supply", Items.PAPER, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(),
+                minecraft.options.keyUse.getTranslatedKeyMessage());
         note(cachedSequence == 9 ? "journal.apprentice" : "journal.cleric", Items.EMERALD, GOLD);
         if (cachedHerbs.isEmpty()) {
             note("journal.wild", Items.FERN, GREEN);
@@ -436,6 +442,9 @@ public class KnowledgeScreen extends Screen {
         var detail = new ArrayList<Paragraph>();
         addMaterials(detail, "aux_materials", data.auxiliaryMaterials());
         addMaterials(detail, "main_materials", data.mainMaterials());
+        if (PotionRecipe.requiresInfusion(key.sequence())) {
+            detail.add(new Paragraph(text("recipe.infusion", PotionRecipe.INFUSION_COST), GOLD));
+        }
         detail.add(new Paragraph(text("recipe.caution", ModMysticalMechanics.calculateSanityPenalty(key.sequence())), WARNING));
         if (cachedSequence >= 10 && key.sequence() < 9) {
             detail.add(new Paragraph(text("recipe.mortal"), WARNING));
@@ -443,6 +452,9 @@ public class KnowledgeScreen extends Screen {
         addCard(name, icon, GOLD, detail);
 
         addHeading(text("recipe.sources"), GOLD);
+        if (key.sequence() == 9 && "fool".equals(key.pathway())) {
+            note("recipe.seer_ruins", Items.MAP, GOLD);
+        }
         if (data.acquisition() != null && !data.acquisition().isBlank()) {
             addCard(Component.translatable(data.acquisition()), ItemStack.EMPTY, GOLD, List.of());
         }
@@ -460,6 +472,12 @@ public class KnowledgeScreen extends Screen {
                 break;
             }
         }
+        if (key.sequence() == 9 && ("fool".equals(key.pathway()) || "demoness".equals(key.pathway()))) {
+            note("recipe.supply", Items.EMERALD, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(),
+                    minecraft.options.keyUse.getTranslatedKeyMessage());
+            note("fool".equals(key.pathway()) ? "recipe.supply.seer" : "recipe.supply.assassin", Items.CHEST, GOLD);
+            note("recipe.procurement", Items.PAPER, GOLD);
+        }
     }
 
     private void addAlchemy(boolean beyonder) {
@@ -467,11 +485,14 @@ public class KnowledgeScreen extends Screen {
             note("alchemy.empty", Items.WRITABLE_BOOK, GOLD);
             return;
         }
+        var use = minecraft.options.keyUse.getTranslatedKeyMessage();
         note("alchemy.tools", ModBlocks.ALCHEMY_CAULDRON.get(), GOLD);
-        note("alchemy.order", ModItems.PURE_WATER.get(), GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());
-        note("alchemy.finish", ModItems.RITUAL_DAGGER.get(), GOLD,
-                minecraft.options.keyShift.getTranslatedKeyMessage(), minecraft.options.keyUse.getTranslatedKeyMessage());
-        note("alchemy.risk", Items.GLASS_BOTTLE, WARNING);
+        note("alchemy.borrow", Items.GLASS_BOTTLE, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(), use);
+        note("alchemy.order", ModItems.PURE_WATER.get(), GOLD, use);
+        note("alchemy.check", ModItems.POTION_RECIPE.get(), GOLD, use);
+        note("alchemy.finish", Items.GLASS_BOTTLE, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(), use,
+                PotionRecipe.INFUSION_FROM_SEQUENCE, PotionRecipe.INFUSION_COST);
+        note("alchemy.risk", Items.SKELETON_SKULL, WARNING);
     }
 
     private void addAbilities(boolean beyonder) {
@@ -528,12 +549,12 @@ public class KnowledgeScreen extends Screen {
     /** 将材料 ID 列表拼接成一行文本段落追加到详情中 */
     private void addMaterials(List<Paragraph> detail, String label, List<String> ids) {
         if (ids == null || ids.isEmpty()) return;
-        MutableComponent text = Component.translatable(TEXT_KEY + "." + label).append(" ");
+        MutableComponent materials = text(label, ids.size()).append(" ");
         for (int i = 0; i < ids.size(); i++) {
-            if (i > 0) text.append(Component.translatable("gui.lordofmysteries.list_separator"));
-            text.append(materialName(ids.get(i)));
+            if (i > 0) materials.append(Component.translatable("gui.lordofmysteries.list_separator"));
+            materials.append(materialName(ids.get(i)));
         }
-        detail.add(new Paragraph(text, BODY));
+        detail.add(new Paragraph(materials, BODY));
     }
 
     /** 解析材料 ID 的本地化名称，依次尝试主材料键、辅材料键、纯水专用键，均不存在时回退为原始 ID */

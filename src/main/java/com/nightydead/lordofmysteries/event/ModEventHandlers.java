@@ -2,7 +2,6 @@ package com.nightydead.lordofmysteries.event;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.block.AlchemyCauldronBlock;
-import com.nightydead.lordofmysteries.block.AlchemyCauldronBlockEntity;
 import com.nightydead.lordofmysteries.data.LearnedRecipesData;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
@@ -19,7 +18,6 @@ import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
 import com.nightydead.lordofmysteries.pathway.impl.demoness.Seq9Assassin;
 import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.pathway.impl.fool.Seq9Seer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -29,12 +27,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.util.TriState;
 import com.nightydead.lordofmysteries.network.SyncVisionPacket;
 import com.nightydead.lordofmysteries.network.SyncLearnedRecipesPacket;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -312,41 +308,14 @@ public class ModEventHandlers {
         }
     }
 
-    /**
-     * 玩家右键方块事件 - 处理仪式匕首与炼药锅的交互
-     * 手持仪式匕首 shift+右键炼药锅时，普通人也能注入灵性触发酿造
-     * 永远阻止匕首被当作材料放入炼药锅
-     */
+    /** 原版持物潜行会跳过方块交互，允许炼药锅给沿用旧匕首操作的玩家显示提示。 */
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        // 只在服务端处理实际逻辑
-        if (event.getLevel().isClientSide()) return;
-
-        ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof RitualDaggerItem)) return;
-
-        // 只拦截炼药锅交互
-        BlockPos pos = event.getPos();
-        BlockState state = event.getLevel().getBlockState(pos);
-        if (!(state.getBlock() instanceof AlchemyCauldronBlock)) return;
-
-        BlockEntity be = event.getLevel().getBlockEntity(pos);
-        if (!(be instanceof AlchemyCauldronBlockEntity cauldron)) return;
-
-        Player player = event.getEntity();
-
-        // shift+右键 + 锅内有物品且未酿造 → 触发酿造
-        if (player.isShiftKeyDown() && !cauldron.isEmpty() && !cauldron.isBrewed()) {
-            cauldron.triggerBrew(player);
-            int newState = cauldron.getBrewState();
-            event.getLevel().setBlock(pos, state.setValue(AlchemyCauldronBlock.BREW_STATE, newState),
-                    Block.UPDATE_ALL);
-            player.displayClientMessage(Component.translatable(
-                    "message.lordofmysteries.ritual_dagger.cauldron_brew"), true);
+        if (event.getItemStack().getItem() instanceof RitualDaggerItem && event.getEntity().isShiftKeyDown()
+                && event.getUseBlock().isDefault()
+                && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof AlchemyCauldronBlock) {
+            event.setUseBlock(TriState.TRUE);
         }
-
-        // 始终取消事件，防止匕首被当作材料误吞
-        event.setCanceled(true);
     }
 
     /**
@@ -378,9 +347,14 @@ public class ModEventHandlers {
         if (characteristics.isEmpty()) return;
 
         LivingEntity entity = event.getEntity();
-        ItemStack stack = new ItemStack(ModItems.AGGREGATED_CHARACTERISTIC.get());
-        stack.set(ModDataComponents.AGGREGATED_FEATURES.get(), List.copyOf(characteristics));
-        event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY() + 0.5, entity.getZ(), stack));
+        // 旧存档可能已有超过同步上限的记录。按原顺序分批析出，保留重复份数。
+        int limit = ModDataComponents.MAX_AGGREGATED_FEATURES;
+        for (int start = 0; start < characteristics.size(); start += limit) {
+            ItemStack stack = new ItemStack(ModItems.AGGREGATED_CHARACTERISTIC.get());
+            int end = Math.min(start + limit, characteristics.size());
+            stack.set(ModDataComponents.AGGREGATED_FEATURES.get(), List.copyOf(characteristics.subList(start, end)));
+            event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY() + 0.5, entity.getZ(), stack));
+        }
     }
 
     /**

@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "lordofmysteries:apothecary_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 16,
+    "separation": 6,
+    "salt": 50718344,
+    "exclusion_zone": {
+      "other_set": "lordofmysteries:abandoned_observatory",
+      "chunk_count": 3
+    }
+  }
+}

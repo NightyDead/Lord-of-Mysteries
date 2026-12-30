@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.item.custom;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
+import com.nightydead.lordofmysteries.data.BrewRecovery;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -65,35 +66,16 @@ public class CharacteristicItem extends Item {
      */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        // 检查是否为炼药锅失败酿造产物
-        Boolean isFailedBrew = stack.get(ModDataComponents.FAILED_BREW_MARKER.get());
-        if (Boolean.TRUE.equals(isFailedBrew)) {
-            // 失败酿造：显示"炼制失败"标题与还原条目（魔药主材名 / 非凡特性途径·序列）
+        if (BrewRecovery.hasResidue(stack)) {
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.characteristic.failed_brew_title")
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-
-            // 显示还原条目（从 AGGREGATED_FEATURES 中读取，混合解析）
-            List<String> materialNames = stack.get(ModDataComponents.AGGREGATED_FEATURES.get());
-            if (materialNames != null && !materialNames.isEmpty()) {
-                for (String name : materialNames) {
-                    String[] parts = name.split(":");
-                    if (parts.length == 2) {
-                        try {
-                            int seq = Integer.parseInt(parts[1]);
-                            String pathKey = "pathway." + LordofMysteries.MODID + "." + parts[0].toLowerCase();
-                            tooltipComponents.add(Component.literal("• ").append(Component.translatable("tooltip.lordofmysteries.characteristic.info", Component.translatable(pathKey), seq))
-                                    .withStyle(ChatFormatting.GRAY));
-                            continue;
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
-                    tooltipComponents.add(Component.literal("• ").append(Component.literal(name))
-                            .withStyle(ChatFormatting.GRAY));
-                }
+            var entries = BrewRecovery.unpack(stack);
+            for (var item : entries) {
+                tooltipComponents.add(Component.literal("• ").append(item.getDescription()).withStyle(ChatFormatting.GRAY));
             }
-
-            tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.characteristic.law")
-                    .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+            tooltipComponents.add(Component.translatable(entries.isEmpty()
+                    ? "message.lordofmysteries.ritual.separate_failed"
+                    : "message.lordofmysteries.cauldron.separate_first").withStyle(ChatFormatting.YELLOW));
             super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
             return;
         }
@@ -111,11 +93,9 @@ public class CharacteristicItem extends Item {
         if (history != null && !history.isEmpty()) {
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.characteristic.aggregated_title").withStyle(ChatFormatting.DARK_PURPLE));
             for (String record : history) {
-                String[] parts = record.split(":");
-                if (parts.length == 2) {
-                    String pathKey = "pathway." + LordofMysteries.MODID + "." + parts[0].toLowerCase();
-                    tooltipComponents.add(Component.literal("• ").append(Component.translatable("tooltip.lordofmysteries.characteristic.info", Component.translatable(pathKey), Integer.parseInt(parts[1]))).withStyle(ChatFormatting.GRAY));
-                }
+                var item = BrewRecovery.characteristic(record);
+                if (item != null) tooltipComponents.add(Component.literal("• ")
+                        .append(item.getDescription()).withStyle(ChatFormatting.GRAY));
             }
             // 聚合特性警告：直接吞服会击穿理智并失控
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.characteristic.aggregated_warning")

@@ -5,6 +5,7 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -55,7 +56,15 @@ public class ModDataComponents {
                     .build()
     );
 
-    /** 失败酿造标记组件 - 标记聚合非凡特性为炼药锅失败产物，使 Tooltip 显示"魔药主材"而非途径/序列 */
+    /** 含主材的失败产物。按投入顺序保留每件原物的注册 ID，包括混入的单体特性。 */
+    public static final Supplier<DataComponentType<List<ResourceLocation>>> BREW_RESIDUE = DATA_COMPONENT_TYPES.register(
+            "brew_residue", () -> DataComponentType.<List<ResourceLocation>>builder()
+                    .persistent(ExtraCodecs.nonEmptyList(ResourceLocation.CODEC.listOf()))
+                    .networkSynchronized(ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_AGGREGATED_FEATURES)))
+                    .build()
+    );
+
+    /** 仅供旧存档识别曾经以显示名保存的失败产物。 */
     public static final Supplier<DataComponentType<Boolean>> FAILED_BREW_MARKER = DATA_COMPONENT_TYPES.register(
             "failed_brew_marker", () -> DataComponentType.<Boolean>builder()
                     .persistent(Codec.BOOL)

@@ -4,6 +4,7 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.entity.IndestructibleItemEntity;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -149,6 +150,12 @@ public class ModPotionItem extends Item {
             String pathKey = "pathway." + LordofMysteries.MODID + "." + pathway.toLowerCase();
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.potion.pathway", Component.translatable(pathKey)).withStyle(ChatFormatting.GOLD));
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.potion.sequence", seq).withStyle(ChatFormatting.DARK_RED));
+            tooltipComponents.add(Component.translatable("screen.lordofmysteries.knowledge.recipe.caution",
+                    ModMysticalMechanics.calculateSanityPenalty(seq)).withStyle(ChatFormatting.YELLOW));
+            if (seq < 9) {
+                tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.potion.advancement")
+                        .withStyle(ChatFormatting.RED));
+            }
         } else {
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.potion.empty_warning").withStyle(ChatFormatting.RED));
         }

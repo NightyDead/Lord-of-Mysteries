@@ -67,7 +67,7 @@ public class ModItems {
     public static final DeferredItem<Item> PURE_WATER = registerPureWater("pure_water");
 
     // ==================== 仪式匕首 ====================
-    /** 仪式匕首 - 普通人也能注入灵性触发酿造的特殊武器 */
+    /** 仪式匕首，可用于布设灵性之墙。 */
     public static final DeferredItem<Item> RITUAL_DAGGER =
             ITEMS.register("ritual_dagger", RitualDaggerItem::new);
 
@@ -277,7 +277,7 @@ public class ModItems {
     }
 
     /**
-     * 🧠 🚀 新增封装：全自动注册魔药主材，并自动登记到主材寻址字典中
+     * 注册魔药主材，保留物品自身的途径与序列。
      */
     private static DeferredItem<Item> registerMainMaterial(String name, String pathway, int sequence) {
         return ITEMS.register("main_material/" + name, () -> new MainMaterialItem(
@@ -314,25 +314,6 @@ public class ModItems {
     public static Item getPureCharacteristic(String pathway, int sequence) {
         Map<Integer, Supplier<Item>> seqMap = CHARACTERISTIC_MAP.get(pathway.toLowerCase());
         return seqMap != null && seqMap.containsKey(sequence) ? seqMap.get(sequence).get() : null;
-    }
-
-    /**
-     * 通过显示名称反向查找对应的魔药主材物品
-     * 用于仪式祭坛从失败酿造聚合特性中分离主材时定位物品
-     *
-     * @param displayName 物品显示名称（与 ItemStack.getHoverName().getString() 匹配）
-     * @return 匹配的主材物品，找不到返回 null
-     */
-    public static Item findMainMaterialByDisplayName(String displayName) {
-        for (var entry : ITEMS.getEntries()) {
-            Item item = entry.get();
-            if (item instanceof MainMaterialItem) {
-                if (new ItemStack(item).getHoverName().getString().equals(displayName)) {
-                    return item;
-                }
-            }
-        }
-        return null;
     }
 
     /**

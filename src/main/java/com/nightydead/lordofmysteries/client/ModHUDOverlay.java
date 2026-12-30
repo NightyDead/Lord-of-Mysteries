@@ -58,6 +58,7 @@ public class ModHUDOverlay {
         if (!(mc.screen instanceof HudLayoutScreen)) {
             var bounds = new StatusPanel().draw(graphics, font, ClientPreferences.layout(), false);
             renderSelectedSkill(graphics, font, bounds);
+            if (mc.screen == null) CauldronOverlay.render(mc, graphics, bounds);
         }
         if (mc.screen == null && AssassinVision.hasAssassinView()) {
             var state = ClientDataCache.getAssassinState();

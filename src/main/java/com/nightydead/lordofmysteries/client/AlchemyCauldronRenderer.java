@@ -28,7 +28,7 @@ public class AlchemyCauldronRenderer implements BlockEntityRenderer<AlchemyCauld
     /**
      * 渲染锅内所有悬浮物品
      * 酿造完成后不显示悬浮物品（由液体颜色表现结果）；
-     * 单物品时居中悬浮，多物品时按环形均匀分布。
+     * 单物品时居中悬浮，材料多时分上下两层错开。
      */
     @Override
     public void render(AlchemyCauldronBlockEntity blockEntity, float partialTick,
@@ -54,16 +54,18 @@ public class AlchemyCauldronRenderer implements BlockEntityRenderer<AlchemyCauld
             renderSingleItem(items.get(0), poseStack, itemRenderer, bufferSource,
                     packedLight, packedOverlay, time, 0, 1);
         } else {
-            // 多个物品：环形分布
-            float angleStep = 360.0F / items.size();
-            float radius = 0.2F;
+            boolean crowded = items.size() > 9;
+            int lower = crowded ? Math.ceilDiv(items.size(), 2) : items.size();
+            float radius = crowded ? 0.235F : 0.2F;
             for (int i = 0; i < items.size(); i++) {
-                float angle = (float) Math.toRadians(angleStep * i + time * 2);
+                boolean upper = i >= lower;
+                float turn = upper ? (i - lower + 0.5F) / (items.size() - lower) : (float) i / lower;
+                float angle = (float) Math.toRadians(360 * turn + time * 2);
                 float x = (float) Math.cos(angle) * radius;
                 float z = (float) Math.sin(angle) * radius;
 
                 poseStack.pushPose();
-                poseStack.translate(x, 0, z);
+                poseStack.translate(x, upper ? 0.15 : crowded ? -0.06 : 0, z);
                 renderSingleItem(items.get(i), poseStack, itemRenderer, bufferSource,
                         packedLight, packedOverlay, time, i, items.size());
                 poseStack.popPose();
@@ -84,14 +86,15 @@ public class AlchemyCauldronRenderer implements BlockEntityRenderer<AlchemyCauld
         poseStack.pushPose();
 
         // 上下浮动效果
-        float bobOffset = (float) Math.sin(time * 0.05 + index * 0.5) * 0.05F;
+        float bobOffset = (float) Math.sin(time * 0.05 + index * 0.5) * (total > 9 ? 0.02F : 0.05F);
         poseStack.translate(0, bobOffset, 0);
 
         // 缓慢旋转
         poseStack.mulPose(Axis.YP.rotationDegrees(time * 1.5F + index * 45));
 
         // 缩小物品渲染尺寸
-        poseStack.scale(0.5F, 0.5F, 0.5F);
+        float size = total > 9 ? 0.2F : 0.5F;
+        poseStack.scale(size, size, size);
 
         itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED,
                 packedLight, packedOverlay, poseStack, bufferSource,

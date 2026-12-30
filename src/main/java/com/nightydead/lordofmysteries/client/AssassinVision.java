@@ -53,7 +53,7 @@ public final class AssassinVision {
 
     private static boolean canFocus(Minecraft mc) {
         if (!hasAssassinView(mc) || mc.screen != null) return false;
-        // 注入灵性、取回祭品和拾羽都需要潜行使用。按键拦截与视野缩放共用此判定。
+        // 拾羽、调制和取回祭品都需要空手潜行，使用键和视野缩放一起让出。
         if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             var state = mc.level.getBlockState(hit.getBlockPos());
             if (state.getBlock() instanceof ForageBlock || state.is(ModBlocks.ALCHEMY_CAULDRON.get())

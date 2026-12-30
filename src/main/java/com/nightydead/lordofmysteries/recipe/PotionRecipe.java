@@ -14,12 +14,20 @@ import java.util.List;
 
 /**
  * 魔药合成配方类
- * 定义魔药炼制的完整配方结构，包括辅助材料（无序）和主材料（严格时序）
+ * 先放齐辅助材料，再放主材料，两组内部均无序。
  * 支持 Codec 序列化/反序列化和网络流同步
  */
 public class PotionRecipe implements Recipe<SingleRecipeInput> {
 
-    /** Codec 编解码器：支持辅助材料（无序成分）与主材料（严格时序）的序列化 */
+    /** 调制费用按成品序列判定，知识之书与服务端共用。 */
+    public static final int INFUSION_FROM_SEQUENCE = 6;
+    public static final int INFUSION_COST = 5;
+
+    public static boolean requiresInfusion(int sequence) {
+        return sequence >= 0 && sequence <= INFUSION_FROM_SEQUENCE;
+    }
+
+    /** 配方数据沿用已有字段名，兼容旧数据包。 */
     public static final MapCodec<PotionRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
             Ingredient.CODEC.listOf().fieldOf("auxiliary_ingredients").forGetter(r -> r.auxiliaryIngredients),
             Ingredient.CODEC.listOf().fieldOf("main_ingredients_order").forGetter(r -> r.mainIngredientsOrder),
@@ -56,7 +64,7 @@ public class PotionRecipe implements Recipe<SingleRecipeInput> {
 
     /** 辅助材料列表（无序，可任意顺序投入） */
     private final List<Ingredient> auxiliaryIngredients;
-    /** 主材料列表（严格时序，必须按顺序投入） */
+    /** 主材料列表（辅材齐全后投入，组内无序） */
     private final List<Ingredient> mainIngredientsOrder;
     /** 配方对应的途径 ID */
     private final String pathway;
@@ -67,7 +75,7 @@ public class PotionRecipe implements Recipe<SingleRecipeInput> {
      * 构造魔药配方
      *
      * @param auxiliaryIngredients   辅助材料列表（无序）
-     * @param mainIngredientsOrder   主材料列表（严格时序）
+     * @param mainIngredientsOrder   主材料列表
      * @param pathway                配方对应的途径 ID
      * @param sequence               配方对应的序列号
      */

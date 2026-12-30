@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 /**
  * 仪式匕首
  * 攻击与铁剑相同，攻速更快、攻击范围更短
- * 手持此匕首 shift + 右键炼药锅时，即使是普通人也能注入灵性触发酿造
+ * 可用于布设灵性之墙。
  */
 public class RitualDaggerItem extends SwordItem {
 

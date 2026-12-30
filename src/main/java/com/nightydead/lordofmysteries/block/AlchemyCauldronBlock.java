@@ -1,11 +1,13 @@
 package com.nightydead.lordofmysteries.block;
 
-import com.nightydead.lordofmysteries.data.ModAttachments;
-import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
+import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,22 +23,27 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * 炼药锅方块
- * 无UI交互的魔药炼制装置，支持右键放入/取出材料、灵性注入触发酿造
- * 类似机械动力工作盆的交互模式
+ * 右键投料，主手留空取回上一份材料，双手留空潜行右键调制。
  */
 public class AlchemyCauldronBlock extends Block implements EntityBlock {
 
     /** 酿造状态属性：0=空, 1=有物品, 2=成功, 3=失败 */
     public static final IntegerProperty BREW_STATE = IntegerProperty.create("brew_state", 0, 3);
+    public static final BooleanProperty BORROWED = BooleanProperty.create("borrowed");
+    private static final int RECLAIM_INTERVAL = 2_400;
 
     /**
      * 炼药锅碰撞形状（与原版炼药锅一致）
@@ -55,15 +62,36 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
      */
     public AlchemyCauldronBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(BREW_STATE, 0));
+        this.registerDefaultState(this.stateDefinition.any().setValue(BREW_STATE, 0).setValue(BORROWED, false));
     }
 
-    /**
-     * 注册方块状态：仅包含酿造状态属性
-     */
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BREW_STATE);
+        builder.add(BREW_STATE, BORROWED);
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide() && state.getValue(BORROWED) && !oldState.is(this)) {
+            level.scheduleTick(pos, this, RECLAIM_INTERVAL);
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!state.getValue(BORROWED)) return;
+        if (level.getBlockEntity(pos) instanceof AlchemyCauldronBlockEntity pot && pot.isEmpty()) {
+            level.removeBlock(pos, false);
+        } else {
+            level.scheduleTick(pos, this, RECLAIM_INTERVAL);
+        }
+    }
+
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        // 借来的锅不能拆走。锅内材料或成品仍由 onRemove 返还一次。
+        return state.getValue(BORROWED) ? List.of() : super.getDrops(state, params);
     }
 
     /**
@@ -96,8 +124,7 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
     // ==================== 物品交互（手持物品右键） ====================
 
     /**
-     * 手持物品右键炼药锅 → 将物品放入锅内
-     * 仅在锅未酿造完成时允许放入
+     * 手持物品右键投料，调制成功后用主手玻璃瓶装药。
      */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
@@ -105,52 +132,65 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
                                                BlockHitResult hitResult) {
         // 空手时交给 useWithoutItem 处理
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level.isClientSide()) return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        if (level.isClientSide()) return ItemInteractionResult.SUCCESS;
 
-        // 仪式匕首：实际交互由 ModEventHandlers.onRightClickBlock 事件处理，这里防止误放入
+        // 旧版匕首操作只提示新的调制方法。
         if (stack.getItem() instanceof RitualDaggerItem) {
-            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            if (state.getValue(BREW_STATE) == AlchemyCauldronBlockEntity.STATE_CONTAINS_ITEMS) {
+                player.displayClientMessage(Component.translatable(
+                        "message.lordofmysteries.cauldron.empty_hand"), true);
+            }
+            return ItemInteractionResult.CONSUME;
         }
 
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof AlchemyCauldronBlockEntity cauldron)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
         // 酿造完成后不允许放入物品
         if (cauldron.isBrewed()) {
-            player.displayClientMessage(Component.translatable(
-                    "message.lordofmysteries.cauldron.brewed_block"), true);
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (cauldron.getBrewState() == AlchemyCauldronBlockEntity.STATE_SUCCESS
+                    && hand == InteractionHand.MAIN_HAND && stack.is(Items.GLASS_BOTTLE)) {
+                ItemStack potion = cauldron.takeResult();
+                if (!potion.isEmpty()) {
+                    stack.consume(1, player);
+                    if (stack.isEmpty()) {
+                        player.setItemInHand(hand, potion);
+                    } else if (!player.getInventory().add(potion)) {
+                        player.drop(potion, false);
+                    }
+                    level.setBlock(pos, state.setValue(BREW_STATE, 0), Block.UPDATE_ALL);
+                    player.displayClientMessage(Component.translatable(
+                            "message.lordofmysteries.cauldron.potion_taken"), true);
+                }
+            } else {
+                player.displayClientMessage(Component.translatable(
+                        "message.lordofmysteries.cauldron.brewed_block"), true);
+            }
+            return ItemInteractionResult.CONSUME;
         }
 
         // 放入一个物品到锅内
         ItemStack toInsert = stack.copyWithCount(1);
         if (cauldron.addItem(toInsert)) {
-            if (!player.isCreative()) {
-                stack.shrink(1);
-            }
+            stack.consume(1, player);
             // 更新方块状态为"有物品"
             level.setBlock(pos, state.setValue(BREW_STATE, 1), Block.UPDATE_ALL);
             player.displayClientMessage(Component.translatable(
                     "message.lordofmysteries.cauldron.item_added"), true);
-            return ItemInteractionResult.sidedSuccess(false);
+        } else if (stack.getItem() instanceof ModPotionItem) {
+            player.displayClientMessage(Component.translatable(
+                    "message.lordofmysteries.cauldron.finished_potion"), true);
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        // 锅满时也要结束本次交互，避免回落到空手取回逻辑。
+        return ItemInteractionResult.CONSUME;
     }
 
     // ==================== 空手交互 ====================
 
-    /**
-     * 空手右键炼药锅
-     * 行为优先级：
-     * 1. Shift + 空手 + 锅内有物品 + 未酿造 → 注入灵性触发酿造
-     * 2. 酿造成功 + 手持玻璃瓶 → 取出魔药
-     * 3. 酿造成功 → 提示使用玻璃瓶
-     * 4. 酿造失败 → 取出聚合非凡特性
-     * 5. 锅内有物品（未酿造）→ 逆序弹出最后一个材料
-     */
+    /** 主手留空时可撤回最后一件材料或取出失败产物，双手留空潜行时调制。 */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                 Player player, BlockHitResult hitResult) {
@@ -161,41 +201,25 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
 
-        // === 行为 1：Shift + 空手 → 非凡者注入灵性触发酿造 ===
-        if (player.isShiftKeyDown() && !cauldron.isEmpty() && !cauldron.isBrewed()) {
-            return handleBrewTrigger(level, pos, player, cauldron);
-        }
-
-        // === 行为 2/3：酿造成功 → 提示/取出魔药 ===
-        if (cauldron.getBrewState() == AlchemyCauldronBlockEntity.STATE_SUCCESS) {
-            ItemStack mainHand = player.getMainHandItem();
-            if (mainHand.is(Items.GLASS_BOTTLE)) {
-                // 消耗玻璃瓶，给予魔药
-                if (!level.isClientSide()) {
-                    ItemStack potion = cauldron.takeResult();
-                    if (!potion.isEmpty()) {
-                        if (!player.isCreative()) {
-                            mainHand.shrink(1);
-                        }
-                        if (mainHand.isEmpty()) {
-                            player.setItemInHand(InteractionHand.MAIN_HAND, potion);
-                        } else if (!player.getInventory().add(potion)) {
-                            player.drop(potion, false);
-                        }
-                        level.setBlock(pos, state.setValue(BREW_STATE, 0), Block.UPDATE_ALL);
-                        player.displayClientMessage(Component.translatable(
-                                "message.lordofmysteries.cauldron.potion_taken"), true);
-                    }
-                }
-                return InteractionResult.CONSUME;
-            } else {
+        // 调制时才校验配方，未能注灵时保留原有材料和锅面状态。
+        if (player.isShiftKeyDown() && cauldron.getBrewState() == AlchemyCauldronBlockEntity.STATE_CONTAINS_ITEMS) {
+            if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) {
                 player.displayClientMessage(Component.translatable(
-                        "message.lordofmysteries.cauldron.use_bottle"), true);
+                        "message.lordofmysteries.cauldron.empty_hand"), true);
                 return InteractionResult.CONSUME;
             }
+            if (!cauldron.triggerBrew(player)) return InteractionResult.CONSUME;
+            level.setBlock(pos, state.setValue(BREW_STATE, cauldron.getBrewState()), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.5F, 1.0F);
+            return InteractionResult.CONSUME;
         }
 
-        // === 行为 4：酿造失败 → 取出聚合非凡特性 ===
+        if (cauldron.getBrewState() == AlchemyCauldronBlockEntity.STATE_SUCCESS) {
+            player.displayClientMessage(Component.translatable(
+                    "message.lordofmysteries.cauldron.use_bottle"), true);
+            return InteractionResult.CONSUME;
+        }
+
         if (cauldron.getBrewState() == AlchemyCauldronBlockEntity.STATE_FAILED) {
             ItemStack result = cauldron.takeResult();
             if (!result.isEmpty()) {
@@ -209,7 +233,6 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
             return InteractionResult.CONSUME;
         }
 
-        // === 行为 5：锅内有物品（未酿造）→ 逆序弹出最后一个材料 ===
         if (!cauldron.isEmpty()) {
             ItemStack removed = cauldron.removeLastItem();
             if (!removed.isEmpty()) {
@@ -228,44 +251,6 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
         return InteractionResult.PASS;
     }
 
-    // ==================== 酿造触发 ====================
-
-    /**
-     * 处理非凡者注入灵性触发酿造
-     * 检查玩家是否为非凡者并有足够灵性，消耗 5 点灵性后触发酿造
-     */
-    private InteractionResult handleBrewTrigger(Level level, BlockPos pos, Player player,
-                                                 AlchemyCauldronBlockEntity cauldron) {
-        PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-        String pathway = data.getCurrentPathway();
-        boolean isBeyonder = !"none".equals(pathway) && data.getCurrentSequence() < 10;
-
-        if (!isBeyonder) {
-            player.displayClientMessage(Component.translatable(
-                    "message.lordofmysteries.cauldron.need_beyonder"), true);
-            return InteractionResult.CONSUME;
-        }
-
-        int spirituality = data.getSpirituality();
-        if (spirituality < 5) {
-            player.displayClientMessage(Component.translatable(
-                    "message.lordofmysteries.cauldron.need_spirituality"), true);
-            return InteractionResult.CONSUME;
-        }
-
-        // 消耗 5 点灵性
-        data.addSpirituality(-5);
-        // 触发酿造
-        cauldron.triggerBrew(player);
-
-        // 更新方块状态
-        BlockState currentState = level.getBlockState(pos);
-        int newState = cauldron.getBrewState();
-        level.setBlock(pos, currentState.setValue(BREW_STATE, newState), Block.UPDATE_ALL);
-
-        return InteractionResult.CONSUME;
-    }
-
     // ==================== 方块破坏处理 ====================
 
     /**
@@ -276,7 +261,7 @@ public class AlchemyCauldronBlock extends Block implements EntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos,
                             BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock())) {
+        if (!level.isClientSide() && !state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof AlchemyCauldronBlockEntity cauldron) {
                 for (ItemStack drop : cauldron.getDrops()) {
