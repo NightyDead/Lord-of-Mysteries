@@ -1,9 +1,8 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.data.ModAttachments;
-import com.nightydead.lordofmysteries.data.PlayerData;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.skills.DivinationHandler;
 import net.minecraft.network.FriendlyByteBuf;
@@ -16,7 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -36,8 +34,6 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
     /** 占卜灵性消耗 */
     private static final int SPIRITUALITY_COST = 20;
     private static final int OMEN_COST = 10;
-    /** 占卜失败扣除的理智值 */
-    private static final int SANITY_LOSS = 5;
 
     /** 无字段数据包，使用 unit 编解码器 */
     public static final StreamCodec<FriendlyByteBuf, C2SDivinationPacket> STREAM_CODEC =
@@ -76,7 +72,8 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
 
             // 校验：必须是占卜家途径的非凡者
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
-                if (!FoolPathway.isSeer(data.getCurrentPathway(), data.getCurrentSequence())) {
+                float power = data.getAbilities().power("fool", 9);
+                if (power <= 0) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.not_seer", "矿物"), true);
                     return;
@@ -95,16 +92,8 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
                     return;
                 }
                 int baseCost = held.isEmpty() ? OMEN_COST : SPIRITUALITY_COST;
-                int effectiveCost = Math.round(baseCost * data.getStackCostMultiplier());
-                if (data.getSpirituality() < effectiveCost) {
-                    player.displayClientMessage(
-                            Component.translatable("message.lordofmysteries.divination.no_spirituality", effectiveCost), true);
-                    return;
-                }
-
-                data.addSpirituality(-effectiveCost);
-                PacketDistributor.sendToPlayer(player,
-                        new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+                MysticalCost cost = MysticalCost.skill(player, data, baseCost);
+                if (!DivinationHandler.tryPay(player, data, cost)) return;
 
                 if (held.isEmpty()) {
                     String omen = DivinationHandler.readOmen(player);
@@ -114,35 +103,25 @@ public record C2SDivinationPacket() implements CustomPacketPayload {
 
                 List<Block> targets = DivinationHandler.getOreTargets(held.getItem());
                 if (targets == null) {
-                    // 失败：扣理智
-                    data.addSanity(-SANITY_LOSS);
-                    player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
+                    DivinationHandler.penalizeFailedSearch(player, data);
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.failed"), true);
                     return;
                 }
 
                 // 搜索最近矿石
-                var nearest = DivinationHandler.findNearestOre(player, targets,
-                        DivinationHandler.SEARCH_RADIUS);
+                int radius = Math.round(DivinationHandler.SEARCH_RADIUS * power);
+                var nearest = DivinationHandler.findNearestOre(player, targets, radius);
 
                 if (nearest == null) {
-                    // 失败：扣理智
-                    data.addSanity(-SANITY_LOSS);
-                    player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
+                    DivinationHandler.penalizeFailedSearch(player, data);
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.no_response",
-                                    DivinationHandler.SEARCH_RADIUS, "矿石"), true);
+                                    radius, "矿石"), true);
                     return;
                 }
 
-                // ==================== 成功：增加消化度 ====================
-                int gain = PlayerData.getDigestionGain(data.getCurrentSequence());
-                data.addDigestion(gain);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                PacketDistributor.sendToPlayer(player, new SyncDigestionPacket(data.getDigestion(), data.getEffectiveMaxDigestion()));
+                DivinationHandler.rewardSuccess(player, data);
 
                 // 生成粒子指引轨迹（分8波生成，每5tick一波，持续约1.75秒）
                 // 固定起点，避免玩家移动导致后续波次轨迹偏移

@@ -9,14 +9,15 @@ import com.nightydead.lordofmysteries.item.custom.PotionRecipeItem;
 import com.nightydead.lordofmysteries.item.custom.PureWaterItem;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
 import com.nightydead.lordofmysteries.entity.ModEntities;
+import com.nightydead.lordofmysteries.item.custom.UniquenessItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -92,13 +93,15 @@ public class ModItems {
             ITEMS.register("knowledge_vessel", () -> new Item(new Item.Properties()));
 
     // ==================== 拉瓦章鱼生物蛋 ====================
-    /** 拉瓦章鱼生物蛋采用全彩贴图，白色乘色保留贴图原色。 */
     @SuppressWarnings("deprecation")
     public static final DeferredItem<Item> LAVA_OCTOPUS_SPAWN_EGG =
-            ITEMS.register("lava_octopus_spawn_egg", () -> new SpawnEggItem(ModEntities.LAVA_OCTOPUS.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
+            ITEMS.register("lava_octopus_spawn_egg", () -> new SpawnEggItem(ModEntities.LAVA_OCTOPUS.get(), 0x4E2528, 0xFF8424, new Item.Properties()));
 
-    // ==================== 全途径序列 0 唯一性占位（后续可用独立唯一性物品替代） ====================
-    // 序列0特性同时作为该途径的「唯一性」+ 全套特性聚合体使用
+    private static final Map<String, DeferredItem<UniquenessItem>> UNIQUENESS = new HashMap<>();
+
+    public static UniquenessItem getUniqueness(String pathway) {
+        return UNIQUENESS.get(pathway).get();
+    }
 
     // ==================== 途径物品数据表 ====================
     /** 途径数据定义：途径ID + 序列9~0英文名数组 + 序列9~0中文名数组 */
@@ -111,6 +114,7 @@ public class ModItems {
          * （序列 0 为真神位阶，不注册非凡特性）
          */
         void registerAll() {
+            UNIQUENESS.put(pathwayId, ITEMS.register("uniqueness/" + pathwayId, () -> new UniquenessItem(pathwayId)));
             for (int seq = 9; seq >= 0; seq--) {
                 int idx = 9 - seq;
                 String eng = engNames[idx];
@@ -126,7 +130,7 @@ public class ModItems {
     }
 
     /** 全22途径数据表 */
-    private static final Map<String, PathwayDef> PATHWAY_DATA = new HashMap<>();
+    private static final Map<String, PathwayDef> PATHWAY_DATA = new LinkedHashMap<>();
 
     static {
         // ==================== 1. 占卜家途径 (Fool) ====================

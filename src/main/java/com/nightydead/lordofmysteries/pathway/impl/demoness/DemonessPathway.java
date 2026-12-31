@@ -20,14 +20,20 @@ public class DemonessPathway extends AbstractPathway {
     }
 
     public static boolean isAssassin(String pathway, int sequence) {
-        return "demoness".equals(pathway) && sequence == 9;
+        return "demoness".equals(pathway) && sequence >= 0 && sequence <= 9;
     }
 
     /** 双端使用同一条视线，实体与方块均会遮挡后方目标。 */
     @Nullable
     public static Mob getFocusedMob(Player player) {
+        return getFocusedMob(player, 1);
+    }
+
+    @Nullable
+    public static Mob getFocusedMob(Player player, float power) {
+        if (power <= 0) return null;
         var eye = player.getEyePosition();
-        var end = player.pick(16, 1, false).getLocation();
+        var end = player.pick(16 * power, 1, false).getLocation();
         var hit = ProjectileUtil.getEntityHitResult(player, eye, end,
                 player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
                 e -> e.isPickable() && e.isAlive() && !e.isSpectator(), eye.distanceToSqr(end));

@@ -53,12 +53,16 @@ public class Seq8Clown implements ISequence {
     }
 
     private static void applyBonuses(Player player) {
+        float power = player.getData(ModAttachments.PLAYER_DATA).getAbilities().power("fool", 8);
+        if (power <= 0) return;
         for (var bonus : BONUSES) {
             var attribute = player.getAttribute(bonus.attribute());
-            if (attribute != null && !attribute.hasModifier(bonus.modifier().id())) {
-                attribute.addPermanentModifier(bonus.modifier());
-            }
+            if (attribute == null) continue;
+            var base = bonus.modifier();
+            var modifier = power == 1 ? base : new AttributeModifier(base.id(), base.amount() * power, base.operation());
+            if (!modifier.equals(attribute.getModifier(base.id()))) attribute.addOrReplacePermanentModifier(modifier);
         }
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
     }
 
     @Override
@@ -89,7 +93,7 @@ public class Seq8Clown implements ISequence {
         Player player = event.getPlayer();
         if (!player.isShiftKeyDown() || player.isSpectator() || player.level().isClientSide()) return;
         var data = player.getData(ModAttachments.PLAYER_DATA.get());
-        if (FoolPathway.isClown(data.getCurrentPathway(), data.getCurrentSequence())) {
+        if (data.getAbilities().has("fool", 8)) {
             event.setCanceled(true);
         }
     }

@@ -1,5 +1,6 @@
 package com.nightydead.lordofmysteries.entity;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +31,8 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
     private static final int MAX_LIFETIME = 20;
     /** 命中伤害 */
     private static final float DAMAGE = 5.0F;
+    // 在投掷时确定伤害，换途径或重新加载区块都不会影响已经飞出的纸刀。
+    private float damage = DAMAGE;
 
     /**
      * 反序列化构造器
@@ -50,6 +53,23 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
      */
     public PaperKnifeEntity(EntityType<? extends PaperKnifeEntity> type, LivingEntity shooter, Level level) {
         super(type, shooter, level);
+    }
+
+    public PaperKnifeEntity(EntityType<? extends PaperKnifeEntity> type, LivingEntity shooter, Level level, float power) {
+        this(type, shooter, level);
+        damage = DAMAGE * power;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("PaperKnifeDamage", damage);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        damage = tag.contains("PaperKnifeDamage") ? tag.getFloat("PaperKnifeDamage") : DAMAGE;
     }
 
     /** 渲染用的物品：一张纸 */
@@ -123,7 +143,7 @@ public class PaperKnifeEntity extends ThrowableProjectile implements ItemSupplie
     protected void onHitEntity(EntityHitResult result) {
         Entity target = result.getEntity();
         Entity owner = this.getOwner();
-        target.hurt(this.damageSources().thrown(this, owner), DAMAGE);
+        target.hurt(this.damageSources().thrown(this, owner), damage);
         this.discard();
     }
 

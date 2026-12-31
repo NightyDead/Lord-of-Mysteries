@@ -8,10 +8,13 @@ import com.nightydead.lordofmysteries.client.ModKeyMappings;
 import com.nightydead.lordofmysteries.client.SkillIcons;
 import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress.CliffClue;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import com.nightydead.lordofmysteries.recipe.PotionRecipe;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -85,8 +88,10 @@ public class KnowledgeScreen extends Screen {
     private CliffClue cachedClue;
     private String cachedPathway;
     private int cachedSequence;
+    private AbilityProfile cachedAbilities;
     private int cachedDigestion;
     private int cachedMaxDigestion;
+    private boolean cachedCostExempt;
     private Component identity;
 
     /** 面板左边缘 X 坐标 */
@@ -254,21 +259,27 @@ public class KnowledgeScreen extends Screen {
     private void refreshRows() {
         String pathway = ClientDataCache.getPathway();
         int sequence = ClientDataCache.getSequence();
+        AbilityProfile abilities = ClientDataCache.getAbilities();
         Set<String> learned = ClientDataCache.getLearnedRecipes();
         Set<Herb> herbs = KnowledgeGuide.herbs();
         int digestion = chapter == Chapter.ABILITIES ? ClientDataCache.getDigestion() : 0;
         int maximum = chapter == Chapter.ABILITIES ? ClientDataCache.getMaxDigestion() : 0;
+        boolean costExempt = minecraft.player != null && MysticalCost.isExempt(minecraft.player);
         if (cachedLearned != null && cachedSequence == sequence && Objects.equals(cachedPathway, pathway)
+                && abilities.equals(cachedAbilities)
+                && cachedCostExempt == costExempt
                 && cachedLearned.equals(learned) && cachedHerbs.equals(herbs)
                 && cachedClue == KnowledgeGuide.cliffClue()
                 && cachedDigestion == digestion && cachedMaxDigestion == maximum) return;
         cachedPathway = pathway;
         cachedSequence = sequence;
+        cachedAbilities = abilities;
         cachedLearned = learned;
         cachedHerbs = herbs;
         cachedClue = KnowledgeGuide.cliffClue();
         cachedDigestion = digestion;
         cachedMaxDigestion = maximum;
+        cachedCostExempt = costExempt;
 
         boolean beyonder = pathway != null && !"none".equals(pathway) && sequence < 10;
         identity = beyonder ? Component.translatable("tooltip.lordofmysteries.recipe.sequence", sequence,
@@ -326,7 +337,7 @@ public class KnowledgeScreen extends Screen {
     }
 
     private boolean knowsAssassinRecipe() {
-        return cachedLearned.contains("demoness:9") || ("demoness".equals(cachedPathway) && cachedSequence <= 9);
+        return cachedLearned.contains("demoness:9") || cachedAbilities.has("demoness", 9);
     }
 
     private void addCliffNote() {
@@ -387,7 +398,7 @@ public class KnowledgeScreen extends Screen {
                     addCard(text("herb.brewing.title"), new ItemStack(Items.BREWING_STAND), GREEN,
                             List.of(new Paragraph(text("brewing." + herb.id()), MUTED)));
                 } else note("herb.brewing", Items.BREWING_STAND, GREEN);
-                if (herb != Herb.SHADOW_POISON_FLOWER) note("herb.growing", Items.BONE_MEAL, GREEN);
+                note(herb == Herb.SHADOW_POISON_FLOWER ? "herb.regrowth" : "herb.growing", Items.BONE_MEAL, GREEN);
             });
         }
     }
@@ -445,9 +456,13 @@ public class KnowledgeScreen extends Screen {
         if (PotionRecipe.requiresInfusion(key.sequence())) {
             detail.add(new Paragraph(text("recipe.infusion", PotionRecipe.INFUSION_COST), GOLD));
         }
-        detail.add(new Paragraph(text("recipe.caution", ModMysticalMechanics.calculateSanityPenalty(key.sequence())), WARNING));
+        if (cachedCostExempt) {
+            detail.add(new Paragraph(text("creative"), GREEN));
+        } else {
+            detail.add(new Paragraph(text("recipe.caution", ModMysticalMechanics.calculateSanityPenalty(key.sequence())), WARNING));
+        }
         if (cachedSequence >= 10 && key.sequence() < 9) {
-            detail.add(new Paragraph(text("recipe.mortal"), WARNING));
+            detail.add(new Paragraph(text("recipe.mortal", ModPotionItem.mortalChanceText(key.sequence())), WARNING));
         }
         addCard(name, icon, GOLD, detail);
 
@@ -486,6 +501,7 @@ public class KnowledgeScreen extends Screen {
             return;
         }
         var use = minecraft.options.keyUse.getTranslatedKeyMessage();
+        if (cachedCostExempt) addHeading(text("creative"), GREEN);
         note("alchemy.tools", ModBlocks.ALCHEMY_CAULDRON.get(), GOLD);
         note("alchemy.borrow", Items.GLASS_BOTTLE, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(), use);
         note("alchemy.order", ModItems.PURE_WATER.get(), GOLD, use);
@@ -504,6 +520,7 @@ public class KnowledgeScreen extends Screen {
         var details = new ArrayList<Paragraph>();
         details.add(new Paragraph(Component.translatable("hud.lordofmysteries.identity.format",
                 pathwayName(cachedPathway), cachedSequence), MUTED));
+        if (cachedCostExempt) details.add(new Paragraph(text("creative"), GREEN));
         if (cachedMaxDigestion > 0) {
             details.add(new Paragraph(Component.translatable("hud.lordofmysteries.digestion.text",
                     cachedDigestion, cachedMaxDigestion), BODY));
@@ -512,17 +529,19 @@ public class KnowledgeScreen extends Screen {
             details.add(new Paragraph(text("abilities.advance", cachedSequence - 1,
                     sequenceName(cachedPathway, cachedSequence - 1)), GOLD));
         }
-        addCard(sequenceName(cachedPathway, cachedSequence),
-                stackOf(ModItems.getPureCharacteristic(cachedPathway, cachedSequence)), GOLD, details);
+        if (cachedSequence == 0) details.add(new Paragraph(ModItems.getUniqueness(cachedPathway).getDescription(), GOLD));
+        else details.add(new Paragraph(text("abilities.cross_pathway"), MUTED));
+        addCard(sequenceName(cachedPathway, cachedSequence), identityIcon(cachedPathway, cachedSequence), GOLD, details);
 
+        addAbilityProfile();
         addHeading(text("skills"), GOLD);
         note("abilities.vision", Items.ENDER_EYE, GOLD, ModKeyMappings.TOGGLE_VISION_KEY.getTranslatedKeyMessage());
-        var skills = ModSkills.getAvailableSkills(cachedPathway, cachedSequence);
+        var skills = ClientDataCache.getSkills();
         if (skills.isEmpty()) return;
         addHeading(text("abilities.wheel", ModKeyMappings.SKILL_WHEEL_KEY.getTranslatedKeyMessage(),
                 ModKeyMappings.USE_SKILL_KEY.getTranslatedKeyMessage()), BODY);
         for (var skill : skills) {
-            addCard(skill.name(), skill.icon().get(), skill.color(),
+            addCard(skill.displayName(cachedAbilities), skill.icon().get(), skill.color(),
                     List.of(new Paragraph(text("abilities." + skill.id()), MUTED)), skill);
         }
         if (skills.contains(ModSkills.DIVINATION)) {
@@ -544,6 +563,50 @@ public class KnowledgeScreen extends Screen {
             note("abilities.awareness", Items.ENDER_PEARL, GOLD);
             note("abilities.assassin_acting", ModItems.SERPENT_BIRD_BLACK_FEATHER.get(), GOLD);
         }
+    }
+
+    /** 按途径和效力合并，未实装主动技能的序列也可查阅。 */
+    private void addAbilityProfile() {
+        addHeading(text("abilities.profile"), GOLD);
+        var paths = new ArrayList<>(cachedAbilities.masks().keySet());
+        paths.sort(Comparator.comparing((String path) -> !path.equals(cachedPathway)).thenComparing(Comparator.naturalOrder()));
+        boolean hasInherited = false;
+        for (String path : paths) {
+            int highest = cachedAbilities.highestSequence(path);
+            var owned = new ArrayList<Component>();
+            var inherited = new ArrayList<Component>();
+            for (int seq = 9; seq >= highest; seq--) {
+                var group = cachedAbilities.owns(path, seq) ? owned : inherited;
+                group.add(text("recipe.entry", seq, sequenceName(path, seq)));
+            }
+            var details = new ArrayList<Paragraph>(2);
+            addPowerLine(details, owned, 1, GREEN);
+            addPowerLine(details, inherited, AbilityProfile.INHERITED_POWER, GOLD);
+            hasInherited |= !inherited.isEmpty();
+            addCard(pathwayName(path), identityIcon(path, highest), BODY, details);
+        }
+        if (hasInherited) {
+            addHeading(text("abilities.restore", percent(AbilityProfile.INHERITED_POWER),
+                    percent(AbilityProfile.RESTORATION_CHANCE)), MUTED);
+        }
+    }
+
+    private static ItemStack identityIcon(String path, int sequence) {
+        return stackOf(sequence == 0 ? ModItems.getUniqueness(path) : ModItems.getPureCharacteristic(path, sequence));
+    }
+
+    private static void addPowerLine(List<Paragraph> details, List<Component> sequences, float power, int color) {
+        if (sequences.isEmpty()) return;
+        var line = Component.literal(percent(power) + "   ");
+        for (int i = 0; i < sequences.size(); i++) {
+            if (i > 0) line.append(Component.translatable("gui.lordofmysteries.list_separator"));
+            line.append(sequences.get(i));
+        }
+        details.add(new Paragraph(line, color));
+    }
+
+    private static String percent(double value) {
+        return Math.round(value * 100) + "%";
     }
 
     /** 将材料 ID 列表拼接成一行文本段落追加到详情中 */

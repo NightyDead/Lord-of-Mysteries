@@ -3,6 +3,7 @@ package com.nightydead.lordofmysteries.client.gui;
 import com.nightydead.lordofmysteries.client.ClientDataCache;
 import com.nightydead.lordofmysteries.client.ClientPreferences;
 import com.nightydead.lordofmysteries.client.SkillIcons;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import com.nightydead.lordofmysteries.skills.ModSkills.SkillEntry;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -21,6 +22,7 @@ final class SkillSetupScreen extends Screen {
     private final Screen parent;
     private final String pathway = ClientDataCache.getPathway();
     private final int sequence = ClientDataCache.getSequence();
+    private final AbilityProfile abilities = ClientDataCache.getAbilities();
     private final List<SkillEntry> pool = ClientPreferences.pool();
     private SkillEntry[] slots = ClientPreferences.slots(pathway, pool);
     private boolean quick = ClientPreferences.quickCast();
@@ -63,7 +65,7 @@ final class SkillSetupScreen extends Screen {
                     int center = getX() + getWidth() / 2;
                     if (skill != null) SkillIcons.render(g, skill, center - 8, getY() + 6);
                     else g.drawCenteredString(font, "—", center, getY() + 10, MUTED);
-                    AbstractWidget.renderScrollingString(g, font, skill == null ? text("empty") : skill.name(), center,
+                    AbstractWidget.renderScrollingString(g, font, skill == null ? text("empty") : skill.displayName(abilities), center,
                             getX() + 4, getY() + 25, getRight() - 4, getBottom() - 3, skill == null ? MUTED : skill.color());
                 }
 
@@ -91,13 +93,13 @@ final class SkillSetupScreen extends Screen {
         for (int i = 0; i < pageSize && page * pageSize + i < pool.size(); i++) {
             var skill = pool.get(page * pageSize + i);
             addRenderableWidget(new PanelButton(x + i % 2 * column, top + 112 + i / 2 * 25,
-                    column - 4, 22, skill.name(), () -> equip(skill)) {
+                    column - 4, 22, skill.displayName(abilities), () -> equip(skill)) {
                 @Override
                 protected void renderWidget(GuiGraphics g, int mx, int my, float tick) {
                     int slot = Arrays.asList(slots).indexOf(skill);
                     frame(g, slot == selected);
                     SkillIcons.render(g, skill, getX() + 5, getY() + 3);
-                    AbstractWidget.renderScrollingString(g, font, skill.name(), getX() + 24, getX() + 25,
+                    AbstractWidget.renderScrollingString(g, font, getMessage(), getX() + 24, getX() + 25,
                             getY(), getRight() - 19, getBottom(), skill.color());
                     g.drawString(font, slot < 0 ? "+" : DIRECTIONS[slot], getRight() - 14, getY() + 7,
                             slot < 0 ? MUTED : GOLD, false);
@@ -117,7 +119,7 @@ final class SkillSetupScreen extends Screen {
         }));
         addRenderableWidget(new PanelButton(x + unit * 3, y, unit - 3, 20, Component.translatable("gui.cancel"), this::onClose));
         addRenderableWidget(new PanelButton(x + unit * 4, y, inner - unit * 4, 20, Component.translatable("gui.done"), () -> {
-            ClientPreferences.saveWheel(pathway, slots, quick, changed, automatic);
+            if (isCurrent()) ClientPreferences.saveWheel(pathway, slots, quick, changed, automatic);
             onClose();
         }));
     }
@@ -152,7 +154,12 @@ final class SkillSetupScreen extends Screen {
 
     @Override
     public void tick() {
-        if (!pathway.equals(ClientDataCache.getPathway()) || sequence != ClientDataCache.getSequence()) onClose();
+        if (!isCurrent()) onClose();
+    }
+
+    private boolean isCurrent() {
+        return pathway.equals(ClientDataCache.getPathway()) && sequence == ClientDataCache.getSequence()
+                && abilities.equals(ClientDataCache.getAbilities());
     }
 
     @Override

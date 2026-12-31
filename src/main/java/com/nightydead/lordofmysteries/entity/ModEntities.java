@@ -46,14 +46,11 @@ public class ModEntities {
                     .build("paper_knife")
             );
 
-    /**
-     * 拉瓦章鱼实体（继承荧光鱿鱼，在下界岩浆湖中生成）
-     * 使用 AMBIENT 分类避免与炽足兽共享 CREATURE 上限（10只/玩家），
-     * AMBIENT 上限15且下界无竞争实体，确保独立生成通道
-     */
+    /** 栖息于下界岩浆湖和主世界地下黑石熔岩湖，沿用环境生物刷新上限。 */
     public static final DeferredHolder<EntityType<?>, EntityType<LavaOctopusEntity>> LAVA_OCTOPUS =
             ENTITY_TYPES.register("lava_octopus", () -> EntityType.Builder.<LavaOctopusEntity>of(
                             LavaOctopusEntity::new, MobCategory.AMBIENT)
+                    .fireImmune()
                     .sized(0.8F, 0.8F)
                     .clientTrackingRange(8)
                     .updateInterval(2)

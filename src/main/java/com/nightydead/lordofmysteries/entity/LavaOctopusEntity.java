@@ -1,8 +1,10 @@
 package com.nightydead.lordofmysteries.entity;
 
-import com.nightydead.lordofmysteries.LordofMysteries;
+import com.google.common.base.Suppliers;
+import com.nightydead.lordofmysteries.worldgen.BlackstoneLakeFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -10,18 +12,26 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.GlowSquid;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.EnumSet;
+import java.util.function.Supplier;
 
 /**
  * 拉瓦章鱼（Lava Octopus）
- * 继承荧光鱿鱼，生活在下界岩浆湖中。
+ * 继承荧光鱿鱼，生活在下界岩浆湖和主世界地下黑石熔岩湖中。
  * 沿用荧光鱿鱼的模型和游泳动画，在岩浆中自主游动并免疫火焰。
  * 仅在大型岩浆湖中生成。
  * 会主动浮向岩浆表面以便玩家发现和狩猎。
@@ -242,81 +252,55 @@ public class LavaOctopusEntity extends GlowSquid {
         }
     }
 
-    /** 调试计数器：限制 spawn rules 日志刷屏频率 */
-    private static int debugCallCount = 0;
-    /** 调试计数器：被拒绝的生成检查次数 */
-    private static int debugRejectCount = 0;
-    /** 调试计数器：通过生成检查的次数 */
-    private static int debugPassCount = 0;
-    /** 调试日志输出上限（超过后不再打印） */
-    private static final int MAX_DEBUG_LOGS = 50;
+    // NeoForge 选择候选和复核生成位置时都要使用同一个刷新条目。
+    private static final Supplier<MobSpawnSettings.SpawnerData> OVERWORLD_SPAWN =
+            Suppliers.memoize(() -> new MobSpawnSettings.SpawnerData(ModEntities.LAVA_OCTOPUS.get(), 10, 1, 1));
 
-    /**
-     * 拉瓦章鱼的生成规则检测
-     * 仿照炽足兽：从生成位置向上穿越岩浆层，岩浆上方必须为空气，
-     * 且水平方向岩浆面积达到 {@link #MIN_LAVA_BLOCK_COUNT} 才允许生成。
-     *
-     * @param lavaOctopus 实体类型
-     * @param level       生成所在世界
-     * @param spawnType   生成类型
-     * @param pos         生成位置
-     * @param random      随机源
-     * @return 允许生成返回 true
-     */
-    public static boolean checkLavaOctopusSpawnRules(
-        EntityType<? extends LivingEntity> lavaOctopus,
-        ServerLevelAccessor level,
-        MobSpawnType spawnType,
-        BlockPos pos,
-        RandomSource random
-    ) {
-        debugCallCount++;
-        boolean debugEnabled = debugCallCount <= MAX_DEBUG_LOGS;
-        if (debugEnabled) {
-            LordofMysteries.LOGGER.info("[OctopusSpawn] #{}/{} 检查生成: pos={}, dim={}, spawnType={}",
-                    debugCallCount, debugRejectCount + debugPassCount, pos, level.getLevel().dimension().location(), spawnType);
+    /** 仅在地下熔岩处加入候选，陆地上的蝙蝠刷新权重不变。 */
+    public static void addOverworldSpawns(LevelEvent.PotentialSpawns event) {
+        if (event.getMobCategory() != MobCategory.AMBIENT || !(event.getLevel() instanceof ServerLevel level)
+                || level.dimension() != Level.OVERWORLD) return;
+        BlockPos pos = event.getPos();
+        if (BlackstoneLakeFeature.inHeightRange(pos.getY()) && level.getFluidState(pos).is(FluidTags.LAVA)) {
+            event.addSpawnerData(OVERWORLD_SPAWN.get());
+        }
+    }
+
+    public static boolean checkLavaOctopusSpawnRules(EntityType<? extends LivingEntity> type,
+            ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        var fluid = level.getFluidState(pos);
+        if (!fluid.is(FluidTags.LAVA)) return false;
+        if (level.getLevel().dimension() == Level.OVERWORLD) {
+            if (!BlackstoneLakeFeature.inHeightRange(pos.getY()) || !fluid.isSource()
+                    || !level.isEmptyBlock(pos.above())
+                    || level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) <= pos.getY() + 2
+                    || level.getBiome(pos).is(Biomes.DEEP_DARK)) return false;
+            return hasEnoughLava(level, pos) && hasBlackstoneShore(level, pos)
+                    && level.getEntitiesOfClass(LavaOctopusEntity.class, new AABB(pos).inflate(12, 5, 12)).isEmpty();
         }
 
-        // 🔥 仿照炽足兽：从 pos 向上穿越岩浆层，找到岩浆表面
-        BlockPos.MutableBlockPos mutable = pos.mutable();
+        // 下界仍可从深处生成，只要同一列熔岩通向空气。
+        BlockPos.MutableBlockPos surface = pos.mutable();
         do {
-            mutable.move(0, 1, 0);
-        } while (level.getFluidState(mutable).is(FluidTags.LAVA));
+            surface.move(0, 1, 0);
+        } while (surface.getY() < level.getMaxBuildHeight() && level.getFluidState(surface).is(FluidTags.LAVA));
+        return level.isEmptyBlock(surface) && hasEnoughLava(level, pos);
+    }
 
-        // 穿出岩浆后必须是空气（不能在固体下方）
-        if (!level.getBlockState(mutable).isAir()) {
-            debugRejectCount++;
-            if (debugEnabled) {
-                LordofMysteries.LOGGER.info("[OctopusSpawn] ❌ 被拒: 岩浆上方非空气, 上方方块={}, 上方Y={}",
-                        level.getBlockState(mutable), mutable.getY());
-            }
-            return false;
+    private static boolean hasEnoughLava(ServerLevelAccessor level, BlockPos pos) {
+        int count = 0;
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-CHECK_RADIUS, 0, -CHECK_RADIUS),
+                pos.offset(CHECK_RADIUS, 0, CHECK_RADIUS))) {
+            if (level.getFluidState(p).is(FluidTags.LAVA) && ++count >= MIN_LAVA_BLOCK_COUNT) return true;
         }
+        return false;
+    }
 
-        // 🌋 附加：岩浆范围至少达到最低阈值，避免在小岩浆池生成
-        int lavaCount = 0;
-        for (int dx = -CHECK_RADIUS; dx <= CHECK_RADIUS; dx++) {
-            for (int dz = -CHECK_RADIUS; dz <= CHECK_RADIUS; dz++) {
-                BlockPos checkPos = new BlockPos(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
-                if (level.getFluidState(checkPos).is(FluidTags.LAVA)) {
-                    lavaCount++;
-                }
-            }
+    private static boolean hasBlackstoneShore(ServerLevelAccessor level, BlockPos pos) {
+        int count = 0;
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-5, 0, -5), pos.offset(5, 1, 5))) {
+            if (level.getBlockState(p).is(Blocks.BLACKSTONE) && ++count >= 4) return true;
         }
-        boolean passed = lavaCount >= MIN_LAVA_BLOCK_COUNT;
-        if (passed) {
-            debugPassCount++;
-            if (debugEnabled) {
-                LordofMysteries.LOGGER.info("[OctopusSpawn] ✅ 通过: pos={}, lavaCount={}/{}, 上方空气Y={}",
-                        pos.toShortString(), lavaCount, MIN_LAVA_BLOCK_COUNT, mutable.getY());
-            }
-        } else {
-            debugRejectCount++;
-            if (debugEnabled) {
-                LordofMysteries.LOGGER.info("[OctopusSpawn] ❌ 被拒: 岩浆不足, pos={}, lavaCount={}/{}",
-                        pos.toShortString(), lavaCount, MIN_LAVA_BLOCK_COUNT);
-            }
-        }
-        return passed;
+        return false;
     }
 }

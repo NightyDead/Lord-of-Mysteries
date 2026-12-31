@@ -16,6 +16,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -136,6 +138,12 @@ public class ModPotionItem extends Item {
     @Override
     public boolean isFoil(ItemStack stack) { return true; }
 
+    /** 高序列的概率很小，直接显示精确百分比，避免四舍五入成 0%。 */
+    public static String mortalChanceText(int sequence) {
+        return BigDecimal.valueOf(ModMysticalMechanics.mortalPotionChance(sequence))
+                .movePointRight(2).stripTrailingZeros().toPlainString() + "%";
+    }
+
     /**
      * 添加物品悬停提示文本
      * 显示魔药所属途径和序列信息
@@ -153,7 +161,7 @@ public class ModPotionItem extends Item {
             tooltipComponents.add(Component.translatable("screen.lordofmysteries.knowledge.recipe.caution",
                     ModMysticalMechanics.calculateSanityPenalty(seq)).withStyle(ChatFormatting.YELLOW));
             if (seq < 9) {
-                tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.potion.advancement")
+                tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.potion.advancement", mortalChanceText(seq))
                         .withStyle(ChatFormatting.RED));
             }
         } else {

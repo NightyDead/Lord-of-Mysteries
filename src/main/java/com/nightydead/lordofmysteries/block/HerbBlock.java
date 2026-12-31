@@ -15,6 +15,9 @@ import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 模组草药方块类
  * 继承原版花朵行为（可种花盆、可合成等），并额外支持骨粉繁殖：
@@ -56,7 +59,7 @@ public class HerbBlock extends FlowerBlock implements BonemealableBlock {
      */
     @Override
     public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
-        return true;
+        return !plantingSites(level, pos, state).isEmpty();
     }
 
     /**
@@ -73,20 +76,25 @@ public class HerbBlock extends FlowerBlock implements BonemealableBlock {
      */
     @Override
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
-        int count = 1 + random.nextInt(3);
+        spread(level, random, pos, defaultBlockState());
+    }
+
+    static List<BlockPos> plantingSites(LevelReader level, BlockPos pos, BlockState plant) {
+        List<BlockPos> sites = new ArrayList<>();
+        for (BlockPos target : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+            if (!target.equals(pos) && level.isEmptyBlock(target) && plant.canSurvive(level, target)) {
+                sites.add(target.immutable());
+            }
+        }
+        return sites;
+    }
+
+    static void spread(ServerLevel level, RandomSource random, BlockPos pos, BlockState plant) {
+        var sites = plantingSites(level, pos, plant);
+        int count = Math.min(sites.size(), 1 + random.nextInt(3));
         for (int i = 0; i < count; i++) {
-            BlockPos target = pos.offset(
-                    random.nextInt(3) - 1,
-                    random.nextInt(2) - 1,
-                    random.nextInt(3) - 1
-            );
-            if (target.equals(pos)) {
-                continue;
-            }
-            BlockState current = level.getBlockState(target);
-            if (current.isAir() && defaultBlockState().canSurvive(level, target)) {
-                level.setBlock(target, defaultBlockState(), 3);
-            }
+            BlockPos target = sites.remove(random.nextInt(sites.size()));
+            level.setBlock(target, plant, UPDATE_ALL);
         }
     }
 }

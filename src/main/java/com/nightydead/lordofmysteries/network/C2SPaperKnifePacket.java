@@ -2,9 +2,9 @@ package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.entity.PaperKnifeEntity;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,7 +12,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -63,17 +62,18 @@ public record C2SPaperKnifePacket() implements CustomPacketPayload {
 
             // 校验：必须是愚者途径且序列 ≤ 8（小丑及以上）
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
-                if (!FoolPathway.isClown(data.getCurrentPathway(), data.getCurrentSequence())) {
+                float power = data.getAbilities().power("fool", 8);
+                if (power <= 0) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.paper_knife.not_clown"), true);
                     return;
                 }
 
                 // ==================== 灵性预扣检查（含堆叠消耗倍率） ====================
-                int effectiveCost = Math.round(SPIRITUALITY_COST * data.getStackCostMultiplier());
-                if (data.getSpirituality() < effectiveCost) {
+                MysticalCost cost = MysticalCost.skill(player, data, SPIRITUALITY_COST);
+                if (data.getSpirituality() < cost.spirituality()) {
                     player.displayClientMessage(
-                            Component.translatable("message.lordofmysteries.paper_knife.no_spirituality", effectiveCost), true);
+                            Component.translatable("message.lordofmysteries.paper_knife.no_spirituality", cost.spirituality()), true);
                     return;
                 }
 
@@ -86,14 +86,11 @@ public record C2SPaperKnifePacket() implements CustomPacketPayload {
                 }
 
                 // ==================== 消耗：10 点基础灵性 + 1 张纸 ====================
-                data.addSpirituality(-effectiveCost);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                PacketDistributor.sendToPlayer(player,
-                        new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+                cost.applyAndSync(player, data);
                 player.getInventory().getItem(paperSlot).shrink(1);
 
                 // ==================== 发射纸刀（直线、无重力） ====================
-                PaperKnifeEntity knife = new PaperKnifeEntity(ModEntities.PAPER_KNIFE.get(), player, player.level());
+                PaperKnifeEntity knife = new PaperKnifeEntity(ModEntities.PAPER_KNIFE.get(), player, player.level(), power);
                 // 精确控制出手，不叠加奔跑、侧移或跳跃速度。
                 var aim = player.getLookAngle();
                 knife.shoot(aim.x, aim.y, aim.z, KNIFE_SPEED, 0.0F);

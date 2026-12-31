@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -61,8 +62,8 @@ public record C2SToggleVisionPacket() implements CustomPacketPayload {
                 boolean currentStatus = data.isVisionActive();
                 boolean newStatus = !currentStatus;
 
-                // 🔮 开启灵视时检查灵性：灵性为 0 无法开启
-                if (newStatus && data.getSpirituality() <= 0 && !player.isCreative()) {
+                // 需要消耗灵性时，必须有剩余灵性才能开启。
+                if (newStatus && data.getSpirituality() <= 0 && !MysticalCost.isExempt(player)) {
                     player.displayClientMessage(Component.translatable("message.lordofmysteries.vision.no_spirituality"), true);
                     LordofMysteries.LOGGER.debug("[Vision] {} 尝试开启灵视被阻止：灵性不足 (spirituality={})", player.getName().getString(), data.getSpirituality());
                     return;

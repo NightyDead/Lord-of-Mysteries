@@ -2,7 +2,7 @@ package com.nightydead.lordofmysteries.pathway.impl.demoness;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModAttachments;
-import com.nightydead.lordofmysteries.network.SyncSpiritualityPacket;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.pathway.abstracts.ISequence;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 import net.minecraft.network.chat.Component;
@@ -28,7 +28,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = LordofMysteries.MODID)
 public class Seq9Assassin implements ISequence {
@@ -42,15 +41,18 @@ public class Seq9Assassin implements ISequence {
     @Override
     public String getTranslationKey() { return "sequence.lordofmysteries.demoness.9"; }
 
-    private static boolean active(ServerPlayer player) {
-        var data = player.getData(ModAttachments.PLAYER_DATA);
-        return player.isAlive() && !player.isSpectator()
-                && DemonessPathway.isAssassin(data.getCurrentPathway(), data.getCurrentSequence());
+    private static float power(Player player) {
+        if (!player.isAlive() || player.isSpectator()) return 0;
+        return player.getData(ModAttachments.PLAYER_DATA).getAbilities().power("demoness", 9);
     }
 
-    private static void grantSpeed(Player player) {
+    private static void grantSpeed(Player player, float power) {
         var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (!speed.hasModifier(SPEED.id())) speed.addTransientModifier(SPEED);
+        double amount = SPEED.amount() * power;
+        var current = speed.getModifier(SPEED.id());
+        if (current == null || current.amount() != amount) {
+            speed.addOrUpdateTransientModifier(new AttributeModifier(SPEED.id(), amount, SPEED.operation()));
+        }
     }
 
     @Override
@@ -58,7 +60,7 @@ public class Seq9Assassin implements ISequence {
         var data = player.getData(ModAttachments.PLAYER_DATA);
         data.setMaxSpirituality(100);
         data.setSpirituality(100);
-        if (!player.isSpectator()) grantSpeed(player);
+        if (!player.isSpectator()) grantSpeed(player, 1);
     }
 
     @Override
@@ -89,13 +91,13 @@ public class Seq9Assassin implements ISequence {
     @Override
     public void tick(Player player) {
         if (!(player instanceof ServerPlayer server)) return;
-        // 创造物品也能晋升到尚未实装的序列，此时撤下刺客的临时属性。
-        if (!active(server)) {
+        float power = power(server);
+        if (power <= 0) {
             clear(player);
             return;
         }
-        grantSpeed(player);
-        server.getData(ModAttachments.ASSASSIN_STATE).tick(server);
+        grantSpeed(player, power);
+        server.getData(ModAttachments.ASSASSIN_STATE).tick(server, power);
     }
 
     static void message(ServerPlayer player, String key, Object... args) {
@@ -105,7 +107,8 @@ public class Seq9Assassin implements ISequence {
     public static void cast(ServerPlayer player, String skillId) {
         boolean lightness = ModSkills.ID_LIGHTNESS.equals(skillId);
         if (!lightness && !ModSkills.ID_MIGHTY_BLOW.equals(skillId)) return;
-        if (!active(player)) {
+        float power = power(player);
+        if (power <= 0) {
             message(player, "not_assassin");
             return;
         }
@@ -127,21 +130,20 @@ public class Seq9Assassin implements ISequence {
             return;
         }
         var data = player.getData(ModAttachments.PLAYER_DATA);
-        int cost = Math.round((lightness ? 8 : 15) * data.getStackCostMultiplier());
-        if (data.getSpirituality() < cost) {
-            message(player, "no_spirituality", cost);
+        MysticalCost cost = MysticalCost.skill(player, data, lightness ? 8 : 15);
+        if (data.getSpirituality() < cost.spirituality()) {
+            message(player, "no_spirituality", cost.spirituality());
             return;
         }
-        if (lightness) state.startLightness(player, now);
+        if (lightness) state.startLightness(player, now, power);
         else state.primeBlow(now);
-        data.addSpirituality(-cost);
-        PacketDistributor.sendToPlayer(player, new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+        cost.applyAndSync(player, data);
         state.sync(player);
     }
 
     @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && active(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && power(player) > 0) {
             var state = player.getData(ModAttachments.ASSASSIN_STATE);
             event.setDistance(state.limitFallDistance(event.getDistance()));
         }
@@ -153,8 +155,9 @@ public class Seq9Assassin implements ISequence {
         if (event.getEntity() instanceof ServerPlayer player && event.getLookingEntity() instanceof Mob mob
                 && mob instanceof Enemy && mob.getTarget() != player && mob.distanceToSqr(player) > 9
                 && player.hasData(ModAttachments.ASSASSIN_STATE) && player.getData(ModAttachments.ASSASSIN_STATE).hidden()
-                && active(player) && AssassinState.canHide(player)) {
-            event.modifyVisibility(0.60);
+                && AssassinState.canHide(player)) {
+            float power = power(player);
+            if (power > 0) event.modifyVisibility(1 - 0.40 * power);
         }
     }
 
@@ -186,14 +189,16 @@ public class Seq9Assassin implements ISequence {
     public static void onCriticalHit(CriticalHitEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity target)
                 || target instanceof ArmorStand || !target.isAlive() || target == player
-                || player.isAutoSpinAttack() || player.getAttackStrengthScale(0.5F) < 1 || !active(player)) return;
+                || player.isAutoSpinAttack() || player.getAttackStrengthScale(0.5F) < 1) return;
+        float power = power(player);
+        if (power <= 0) return;
         var state = player.getData(ModAttachments.ASSASSIN_STATE);
         if (!state.armed(player.level().getGameTime())) return;
         boolean backstab = isBackstab(player, target);
         if (!state.markStrike(target, backstab)) return;
         // 使用原版主目标暴击通道，跳劈倍率不叠乘，横扫和附魔附加伤害不放大。
         event.setCriticalHit(true);
-        event.setDamageMultiplier(backstab ? 1.5F : 1.25F);
+        event.setDamageMultiplier(1 + (backstab ? 0.5F : 0.25F) * power);
         event.setDisableSweep(true);
     }
 

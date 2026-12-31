@@ -50,6 +50,17 @@ public class ModCreativeModeTabs {
                         }
                     }).build());
 
+    /** 唯一性按途径登记顺序排列，每条途径一件。 */
+    public static final Supplier<CreativeModeTab> UNIQUENESS_TAB =
+            CREATIVE_MODE_TABS.register("uniqueness_tab", () -> CreativeModeTab.builder()
+                    .icon(() -> new ItemStack(ModItems.getUniqueness("fool")))
+                    .title(Component.translatable("itemGroup.uniqueness_tab"))
+                    .displayItems((parameters, output) -> {
+                        for (String path : ModItems.getPathwayData().keySet()) output.accept(ModItems.getUniqueness(path));
+                    })
+                    .withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "characteristic_tab"))
+                    .build());
+
     /** 魔药标签页 - 包含所有途径的魔药 */
     public static final Supplier<CreativeModeTab> POTION_TAB =
             CREATIVE_MODE_TABS.register("potion_tab", () -> CreativeModeTab.builder()
@@ -63,7 +74,7 @@ public class ModCreativeModeTabs {
                             }
                         }
                     })
-                    .withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "characteristic_tab"))
+                    .withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "uniqueness_tab"))
                     .build());
 
     /** 模组方块标签页 - 包含模组自定义方块 */
@@ -162,15 +173,6 @@ public class ModCreativeModeTabs {
                     }).withTabsBefore(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, "mod_item_tab"))
                     .build());
 
-    /** 全部 22 条途径的 ID 列表（与 22途径.md 一一对应） */
-    private static final String[] ALL_PATHWAY_IDS = {
-            "fool", "error", "door", "visionary", "hanged_man",
-            "tyrant", "sun", "white_tower", "hermit", "paragon",
-            "darkness", "death", "twilight_giant", "red_priest", "demoness",
-            "abyss", "chained", "moon", "mother", "justiciar",
-            "black_emperor", "wheel_of_fortune"
-    };
-
     /** 魔药配方标签页 - 包含全部 22 条途径 × 10 个序列 = 220 张配方纸 */
     public static final Supplier<CreativeModeTab> RECIPE_TAB =
             CREATIVE_MODE_TABS.register("recipe_tab", () -> CreativeModeTab.builder()
@@ -181,7 +183,7 @@ public class ModCreativeModeTabs {
                     })
                     .title(Component.translatable("itemGroup.recipe_tab"))
                     .displayItems((parameters, output) -> {
-                        for (String pathwayId : ALL_PATHWAY_IDS) {
+                        for (String pathwayId : ModItems.getPathwayData().keySet()) {
                             for (int seq = 9; seq >= 0; seq--) {
                                 ItemStack stack = new ItemStack(ModItems.POTION_RECIPE.get());
                                 stack.set(ModDataComponents.RECIPE_DATA.get(),

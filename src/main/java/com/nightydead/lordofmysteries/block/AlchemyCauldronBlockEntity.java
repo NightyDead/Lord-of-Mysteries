@@ -3,12 +3,12 @@ package com.nightydead.lordofmysteries.block;
 import com.nightydead.lordofmysteries.data.BrewRecovery;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
-import com.nightydead.lordofmysteries.network.SyncSpiritualityPacket;
 import com.nightydead.lordofmysteries.recipe.ModRecipes;
 import com.nightydead.lordofmysteries.recipe.PotionRecipe;
 import net.minecraft.core.BlockPos;
@@ -28,7 +28,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.RecipeMatcher;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -185,13 +184,13 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
                     "message.lordofmysteries.cauldron.need_beyonder", PotionRecipe.INFUSION_FROM_SEQUENCE), true);
             return false;
         }
-        if (data.getSpirituality() < PotionRecipe.INFUSION_COST) {
+        MysticalCost cost = MysticalCost.of(server, PotionRecipe.INFUSION_COST, 0);
+        if (data.getSpirituality() < cost.spirituality()) {
             server.displayClientMessage(Component.translatable(
-                    "message.lordofmysteries.cauldron.need_spirituality", PotionRecipe.INFUSION_COST), true);
+                    "message.lordofmysteries.cauldron.need_spirituality", cost.spirituality()), true);
             return false;
         }
-        data.addSpirituality(-PotionRecipe.INFUSION_COST);
-        PacketDistributor.sendToPlayer(server, new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+        cost.applyAndSync(server, data);
         return true;
     }
 
@@ -307,10 +306,11 @@ public class AlchemyCauldronBlockEntity extends BlockEntity {
             float damage = Math.max(1.0F, currentHealth / 2.0F);
             player.hurt(player.damageSources().magic(), damage);
 
-            // 扣除最大理智值的一半
+            // 按每位受波及玩家自己的游戏模式结算反噬。
             PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-            int sanityLoss = Math.max(1, data.getMaxSanity() / 2);
-            data.addSanity(-sanityLoss);
+            MysticalCost cost = MysticalCost.of(player, 0, Math.max(1, data.getMaxSanity() / 2));
+            if (cost.sanity() == 0) continue;
+            cost.apply(data);
 
             player.displayClientMessage(Component.translatable(
                     "message.lordofmysteries.cauldron.brew.penalty"), true);

@@ -95,13 +95,14 @@ public final class AssassinState {
         return Math.clamp(end - now, 0, Integer.MAX_VALUE);
     }
 
-    void startLightness(ServerPlayer player, long now) {
+    void startLightness(ServerPlayer player, long now, float power) {
         lightnessEnd = now + 20;
         lightnessReady = now + 160;
         usedThisFall = true;
         priorFall = player.fallDistance;
         // 重力属性自动同步两端。原版缓降药水会清空施放前的坠距，因此不施加药水。
-        player.getAttribute(Attributes.GRAVITY).addTransientModifier(LIGHTNESS);
+        player.getAttribute(Attributes.GRAVITY).addTransientModifier(
+                new AttributeModifier(LIGHTNESS.id(), LIGHTNESS.amount() * power, LIGHTNESS.operation()));
         Vec3 motion = player.getKnownMovement();
         player.setDeltaMovement(motion.x, Math.max(-0.14, motion.y), motion.z);
         player.hurtMarked = true;
@@ -153,7 +154,7 @@ public final class AssassinState {
         }
     }
 
-    void tick(ServerPlayer player) {
+    void tick(ServerPlayer player, float power) {
         long now = player.level().getGameTime();
         strikeTarget = null;
         boolean wasHidden = hidden();
@@ -168,7 +169,7 @@ public final class AssassinState {
             }
         }
         if (now % 5 == 0) {
-            Mob mob = DemonessPathway.getFocusedMob(player);
+            Mob mob = DemonessPathway.getFocusedMob(player, power);
             alertedId = mob instanceof Enemy && mob.getTarget() == player ? mob.getId() : -1;
         }
         if (changed || lastSent == null || now % 5 == 0 || now == blowEnd || now == lightnessReady || now == blowReady) {

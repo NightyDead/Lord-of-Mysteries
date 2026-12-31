@@ -59,7 +59,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
-        add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "观测站藏有星水晶和拉瓦章鱼血液。药师小屋备有纯水、夜香草汁液和毒堇汁。采下院内的金薄荷和龙血草，在合成栏制成叶片与粉末。两地都能调制和装瓶。");
+        add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "观测站藏有星水晶和拉瓦章鱼血液。药师小屋备有纯水、夜香草汁液和毒堇汁。各处药圃种植的草药不同，留意金薄荷与龙血草。两地都能调制和装瓶。");
         add("screen.lordofmysteries.knowledge.recipe.seer_ruins.title", "观测站与药圃");
         add("screen.lordofmysteries.knowledge.journal.survey", "沉船的地图箱、村庄制图师的箱子、废弃传送门和掠夺者前哨站有时藏有勘测图。两座遗迹也各留了一张。红叉标出目标，空图表示附近未找到对应遗迹。");
         add("screen.lordofmysteries.knowledge.journal.survey.title", "遗留的勘测图");
@@ -67,7 +67,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.journal.cottage.title", "废弃药师小屋");
         add("screen.lordofmysteries.knowledge.journal.observatory", "石塔的外墙已坍塌，塔顶铜环间仍悬着发亮的紫晶。底层书架旁的箱子里保存着占卜家的配方和主材。");
         add("screen.lordofmysteries.knowledge.journal.observatory.title", "废弃观测站");
-        add("tooltip.lordofmysteries.potion.advancement", "晋升用药。凡人宜从序列 9 开始。");
+        add("tooltip.lordofmysteries.potion.advancement", "凡人直接服用的成功率仅为 %s，失败将失控。");
         add("map.lordofmysteries.apothecary_ruin", "废弃药师小屋勘测图");
         add("map.lordofmysteries.abandoned_observatory", "废弃观测站勘测图");
         add("message.lordofmysteries.cauldron.finished_potion", "成品魔药无法作为材料投入炼药锅。");
@@ -113,6 +113,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
             // 途径显示名称
             String pathwayDisplay = PATHWAY_ZH.getOrDefault(pathwayId, zhNames[0]);
             add("pathway.lordofmysteries." + pathwayId, pathwayDisplay);
+            add(ModItems.getUniqueness(pathwayId), zhNames[9] + "唯一性");
 
             for (int seq = 9; seq >= 0; seq--) {
                 int idx = 9 - seq;
@@ -395,6 +396,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.mortal", "尚未学会任何魔药配方");
         add("screen.lordofmysteries.knowledge.learned_recipes", "已学配方");
         add("screen.lordofmysteries.knowledge.pathway_recipes", "本途径配方");
+        add("screen.lordofmysteries.knowledge.creative", "创造模式免除灵性与理智消耗。占卜成功和有效扮演照常增加消化度。");
         add("screen.lordofmysteries.knowledge.current_identity", "当前身份");
         add("screen.lordofmysteries.knowledge.skills", "已掌握技能");
         add("screen.lordofmysteries.knowledge.main_materials", "再放主材（%s 份）");
@@ -450,11 +452,11 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.recipe.infusion", "调制要求　由非凡者注入 %s 点灵性。");
         add("screen.lordofmysteries.knowledge.recipe.missing", "仅存魔药名称，配方与制法已失传。");
         add("screen.lordofmysteries.knowledge.recipe.sources", "材料线索");
-        add("screen.lordofmysteries.knowledge.recipe.caution", "服用前理智值须高于 %s 点。");
+        add("screen.lordofmysteries.knowledge.recipe.caution", "服用前理智须高于 %s 点（创造模式除外）。");
         add("screen.lordofmysteries.knowledge.alchemy.empty.title", "炼制指南");
         add("screen.lordofmysteries.knowledge.alchemy.empty", "掌握任一魔药配方或成为非凡者后，可查阅所需器具及炼制步骤。");
         add("screen.lordofmysteries.knowledge.alchemy.tools.title", "器具准备");
-        add("screen.lordofmysteries.knowledge.alchemy.tools", "废弃观测站和药师小屋内有炼药锅，箱中有玻璃瓶。也可在工作台中央放入原版炼药锅，周围摆放八块黑石，合成专用炼药锅。");
+        add("screen.lordofmysteries.knowledge.alchemy.tools", "废弃观测站和药师小屋内有炼药锅，箱中有玻璃瓶。可在主世界地下的熔岩湖畔采集黑石。在工作台上用八块黑石围住原版炼药锅，即可合成专用炼药锅。");
         add("screen.lordofmysteries.knowledge.alchemy.order.title", "投料顺序");
         add("screen.lordofmysteries.knowledge.alchemy.order", "对准锅按[%s]，每次投入一件。先放齐辅材，再放主材，各组内顺序不限。一份同途径、同序列的纯净非凡特性可替代全部主材。");
         add("screen.lordofmysteries.knowledge.alchemy.check.title", "材料核对");
@@ -465,7 +467,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.alchemy.risk", "调制失败会损失辅材，还可能使附近玩家损失生命值与理智。凡人首次服用宜选择序列 9 魔药。理智不足、跨途径或越级服用均可能导致失控。");
         add("screen.lordofmysteries.knowledge.abilities.empty.title", "凡人身份");
         add("screen.lordofmysteries.knowledge.abilities.empty", "成为非凡者后，可查阅当前途径、序列、非凡能力与魔药消化进度。");
-        add("screen.lordofmysteries.knowledge.abilities.advance", "魔药完全消化后，可尝试晋升序列 %s「%s」。");
+        add("screen.lordofmysteries.knowledge.abilities.advance", "本途径的下一序列为序列 %s「%s」。");
         add("screen.lordofmysteries.knowledge.abilities.vision.title", "灵视");
         add("screen.lordofmysteries.knowledge.abilities.vision", "按 [%s] 开启或关闭灵视。灵视可高亮显示附近的生物，开启期间持续消耗灵性。");
         add("screen.lordofmysteries.knowledge.abilities.wheel", "在「轮盘与界面」装备至多 4 个技能。按住 [%s] 指向技能，松开施放或选定，移回中心取消。按 [%s] 直接施放当前技能。");
@@ -475,7 +477,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.abilities.knowledge", "一手持知识载体，另一手持魔药主材。占卜成功后，知识载体化为对应的配方纸。越级占卜需消耗更多灵性与理智。");
         add("screen.lordofmysteries.knowledge.journal.apprentice.title", "牧师等级与配方");
         add("screen.lordofmysteries.knowledge.journal.apprentice", "牧师的藏书各有来历。新手偶尔出售序列 9 的配方，学徒和熟练牧师可能另有序列 8 和 7 的藏本。不同等级的藏本可能来自不同途径。");
-        add("screen.lordofmysteries.knowledge.recipe.mortal", "凡人直接服用此魔药有较高的失控风险，宜从序列 9 开始。");
+        add("screen.lordofmysteries.knowledge.recipe.mortal", "凡人直接服用此魔药的成功率仅为 %s，失败将失控。初次服药宜选择序列 9。");
 
         // ==================== Minecraft 结构名称翻译 ====================
         add("structure.minecraft.pillager_outpost", "掠夺者前哨站");
@@ -529,25 +531,32 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("tooltip.lordofmysteries.characteristic.info", "途径: %s · 序列 %d");
         add("tooltip.lordofmysteries.characteristic.law", "§5\"非凡特性不灭定律\"");
         add("tooltip.lordofmysteries.characteristic.aggregated_title", "--- 聚合的非凡特性 ---");
-        add("tooltip.lordofmysteries.characteristic.aggregated_warning", "§c直接吞服将击穿理智，立即失控！请使用仪式祭坛分离后再吸收");
+        add("tooltip.lordofmysteries.characteristic.aggregated_warning", "§c直接吞服会立即失控！请先用仪式祭坛分离特性。");
         add("tooltip.lordofmysteries.potion.title", "--- 超凡魔药 ---");
         add("tooltip.lordofmysteries.potion.pathway", "途径: %s");
         add("tooltip.lordofmysteries.potion.sequence", "序列: %d");
         add("tooltip.lordofmysteries.potion.empty_warning", "§c空 — 无途径数据！");
 
         // ==================== 获取方式描述 ====================
-        add("acquisition.lordofmysteries.potion_recipe.fool_9", "击杀下界熔岩湖中的拉瓦章鱼有概率获得血液。血液漂浮于熔岩表面，不会烧毁。使用不带「精准采集」的工具挖掘紫水晶簇，有概率获得星水晶。在熔炉或烟熏炉中烧制水瓶可得纯水。");
+        add("acquisition.lordofmysteries.potion_recipe.fool_9", "主世界地下（Y=-52 至 -12）的黑石熔岩湖偶有拉瓦章鱼，在下界熔岩湖中更为常见。击杀后有概率掉落血液。血液浮于熔岩表面，不会烧毁。用不带「精准采集」的工具挖掘紫水晶簇，有概率获得星水晶。在熔炉或烟熏炉中烧制水瓶可得纯水。");
         add("acquisition.lordofmysteries.potion_recipe.fool_8", "击杀成年山羊有概率获得独角结晶。满月当日，使用不带「精准采集」的工具破坏玫瑰丛，有概率获得完整的人脸玫瑰。在熔炉或烟熏炉中烧制水瓶可得纯水。");
 
         // ==================== 非凡者系统消息 ====================
         add("message.lordofmysteries.absorption.start", "§d[特性容纳] §f你尝试强行吸收一团聚合的生鲜非凡特性...");
         add("message.lordofmysteries.sanity.collapse.irreversible", "§4[理智崩溃] §c残存的理智未能阻挡疯狂，你的失控变得不可逆转...");
         add("message.lordofmysteries.sanity.collapse.immediate", "§4[理智崩溃] §c魔药虽然成功容纳，但你的精神防线已彻底瓦解！你因理智归零而失控了！");
-        add("message.lordofmysteries.sanity.collapse.aggregated", "§4[理智崩溃] §c强行吞服整团聚合的生鲜特性，你的理智瞬间被彻底击穿！");
+        add("message.lordofmysteries.sanity.collapse.aggregated", "§4[特性污染] §c你强行吞服了聚合特性，已陷入失控！");
         add("message.lordofmysteries.sanity.insufficient", "§c[理智不足] §4你的精神状态已无法承受再一次神性冲击，理智将归零！");
         add("message.lordofmysteries.rejection.mortal", "§c[神性排异] §4凡人之躯妄图窃取高位神职，且未举行对应的 %s 晋升仪式！");
-        add("message.lordofmysteries.cross_pathway.miracle", "§4[异界错乱] §e奇迹发生了！你竟然强行容纳了异途径的魔药...");
         add("message.lordofmysteries.rejection.beyonder", "§c[神性失衡] §4你没有举行晋升序列 %d 所需的完整神秘学仪式！神性当场撕裂了你的躯壳！");
+        add("itemGroup.uniqueness_tab", "唯一性");
+        add("message.lordofmysteries.cross_pathway.success", "§6[跨途径晋升] §f你已晋升至%s途径序列 %s。原有能力得以保留。");
+        add("message.lordofmysteries.ability.restored", "§6[能力补全] §f你已掌握「%s」的完整能力。");
+        add("screen.lordofmysteries.knowledge.abilities.profile", "能力来源");
+        add("screen.lordofmysteries.knowledge.abilities.restore", "仅靠高序列继承的能力发挥 %1$s 的效力。补服对应的低序列魔药有 %2$s 的概率恢复完整能力。下方列出的是完整能力的基础数值。");
+        add("screen.lordofmysteries.knowledge.abilities.cross_pathway", "理智充足且满足仪式条件时，服用本途径下一序列魔药的成功率等于消化进度，完全消化后必定成功。转入相邻途径时，成功率为本途径的 80%，其他途径为 50%。");
+        add("screen.lordofmysteries.knowledge.herb.regrowth.title", "开花与繁殖");
+        add("screen.lordofmysteries.knowledge.herb.regrowth", "剪取花瓣后，使用骨粉可让阴影毒花立即再开。对盛开的植株使用骨粉，可在附近的空地繁殖新株。");
         add("message.lordofmysteries.upgrade.success", "§6[神性的共鸣] §f你成功跨入了新序列 %d！");
         add("message.lordofmysteries.contamination.loss_of_control", "§c[不可直视的高维污染] §4你失控了！");
         add("message.lordofmysteries.madness.whisper", "§5你听到了无法理解的呢喃... 意识正在消散...");
@@ -556,6 +565,7 @@ public class ModZhCnLangProvider extends LanguageProvider {
         add("message.lordofmysteries.characteristic.dropped", "§e[特性析出] §f你的非凡特性已经析出为一团聚合体...");
         add("message.lordofmysteries.characteristic.transferred", "§e[非凡特性] §f失控者继承了你的非凡特性，击杀它后可取回。");
         add("message.lordofmysteries.characteristic.stack", "§6[同序列共鸣] §f你成功容纳了额外的序列 %d 特性，能力得到增强！");
+        add("entity.lordofmysteries.lava_octopus", "拉瓦章鱼");
         add("entity.lordofmysteries.lost_control", "失控者");
         add("entity.lordofmysteries.lost_control.named", "§4失控的 %s");
         add("entity.lordofmysteries.madness_zombie", "§4失控的 %s");

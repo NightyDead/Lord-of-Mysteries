@@ -1,8 +1,9 @@
 package com.nightydead.lordofmysteries.client;
 
-import com.nightydead.lordofmysteries.pathway.impl.demoness.DemonessPathway;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -30,6 +31,8 @@ public class ClientDataCache {
     private static String pathway = "none";
     /** 当前序列号（0~9，数字越小等级越高），10 表示凡人 */
     private static int sequence = 10;
+    private static AbilityProfile abilities = AbilityProfile.EMPTY;
+    private static List<ModSkills.SkillEntry> skills = List.of();
 
     /** 灵视界面开关（预留功能，未来可绑定快捷键切换） */
     private static boolean spiritVisionActive = false;
@@ -55,7 +58,7 @@ public class ClientDataCache {
 
     public static AssassinState getAssassinState() { return assassinState; }
 
-    public static boolean isAssassin() { return DemonessPathway.isAssassin(pathway, sequence); }
+    public static boolean isAssassin() { return abilities.has("demoness", 9); }
 
     // ==================== 理智 (Sanity) ====================
 
@@ -101,17 +104,23 @@ public class ClientDataCache {
 
     // ==================== 途径与序列 (Pathway & Sequence) ====================
 
-    /** 设置当前途径 ID */
-    public static void setPathway(String value) { pathway = value; }
+    /** 身份与所持能力一次更新。补服后即使主途径不变，也要更新技能池。 */
+    public static void setIdentity(String primary, int current, AbilityProfile profile) {
+        pathway = primary;
+        sequence = current;
+        abilities = profile;
+        skills = ModSkills.getAvailableSkills(primary, profile);
+        if (!isAssassin()) assassinState = AssassinState.EMPTY;
+        if (selectedSkillId != null && skills.stream().noneMatch(skill -> skill.id().equals(selectedSkillId))) {
+            selectedSkillId = null;
+        }
+    }
+
+    public static AbilityProfile getAbilities() { return abilities; }
+    public static List<ModSkills.SkillEntry> getSkills() { return skills; }
     /** 获取当前途径 ID */
     public static String getPathway() { return pathway; }
 
-    /** 设置当前序列号 */
-    public static void setSequence(int value) {
-        sequence = value;
-        // 途径同步和登出均先写入途径再写入序列，避免上个角色的倒计时残留。
-        if (!isAssassin()) assassinState = AssassinState.EMPTY;
-    }
     /** 获取当前序列号 */
     public static int getSequence() { return sequence; }
 

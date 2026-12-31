@@ -25,9 +25,9 @@ public final class AssassinActing {
     }
 
     private static boolean award(ServerPlayer player, String key, int amount, String message) {
-        if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
+        if (!player.isAlive() || player.isSpectator()) return false;
         var data = player.getData(ModAttachments.PLAYER_DATA);
-        if (!DemonessPathway.isAssassin(data.getCurrentPathway(), data.getCurrentSequence())) return false;
+        if (!data.getAbilities().has("demoness", 9)) return false;
         int before = data.getDigestion();
         int max = data.getEffectiveMaxDigestion();
         if (before >= max || !player.getData(ModAttachments.ASSASSIN_STATE).recordAct(key, player.level().getGameTime())) {

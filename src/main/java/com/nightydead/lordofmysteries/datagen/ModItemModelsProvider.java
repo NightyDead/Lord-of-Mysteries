@@ -94,7 +94,10 @@ public class ModItemModelsProvider extends ItemModelProvider {
         basicItem(ModItems.KNOWLEDGE_VESSEL.get());
         basicItem(ModItems.CITRINE_SHARD.get());
         basicItem(ModItems.CITRINE_PENDULUM.get());
-        basicItem(ModItems.LAVA_OCTOPUS_SPAWN_EGG.get());
+        withExistingParent("lava_octopus_spawn_egg", mcLoc("item/template_spawn_egg"));
+        for (String path : ModItems.getPathwayData().keySet()) {
+            withExistingParent("item/uniqueness/" + path, mcLoc("item/nether_star"));
+        }
 
         // 为植物的 BlockItem 生成 2D 物品模型，指向 textures/block/ 目录下的贴图
         makeBlockItemModel("night_perfume_herb");

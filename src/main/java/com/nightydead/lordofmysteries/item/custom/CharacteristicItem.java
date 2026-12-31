@@ -97,7 +97,7 @@ public class CharacteristicItem extends Item {
                 if (item != null) tooltipComponents.add(Component.literal("• ")
                         .append(item.getDescription()).withStyle(ChatFormatting.GRAY));
             }
-            // 聚合特性警告：直接吞服会击穿理智并失控
+            // 直接吞服会失控，创造模式也保留这一风险。
             tooltipComponents.add(Component.translatable("tooltip.lordofmysteries.characteristic.aggregated_warning")
                     .withStyle(ChatFormatting.RED));
         }

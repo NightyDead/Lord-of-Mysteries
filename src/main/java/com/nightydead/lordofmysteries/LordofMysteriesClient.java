@@ -8,6 +8,7 @@ import com.nightydead.lordofmysteries.client.LostControlRenderer;
 import com.nightydead.lordofmysteries.client.SerpentBirdRenderer;
 import com.nightydead.lordofmysteries.client.RitualAltarRenderer;
 import com.nightydead.lordofmysteries.entity.ModEntities;
+import com.nightydead.lordofmysteries.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -19,6 +20,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
@@ -30,6 +32,38 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 @Mod(value = LordofMysteries.MODID, dist = Dist.CLIENT)
 @EventBusSubscriber(modid = LordofMysteries.MODID, value = Dist.CLIENT)
 public class LordofMysteriesClient {
+    /** 共用星形模型，通过途径色区分各自的唯一性。 */
+    @SubscribeEvent
+    public static void uniquenessColors(RegisterColorHandlersEvent.Item event) {
+        for (String path : ModItems.getPathwayData().keySet()) {
+            int color = switch (path) {
+                case "fool" -> 0xB49AE7;
+                case "error" -> 0xE2B565;
+                case "door" -> 0x6CBDFF;
+                case "visionary" -> 0xF5DB94;
+                case "hanged_man" -> 0xB43E57;
+                case "tyrant" -> 0x426EFF;
+                case "sun" -> 0xFFE84D;
+                case "white_tower" -> 0xFFFFFF;
+                case "hermit" -> 0x9F63EC;
+                case "paragon" -> 0xE99C68;
+                case "darkness" -> 0x6859AA;
+                case "death" -> 0x67BB9E;
+                case "twilight_giant" -> 0xFF903F;
+                case "red_priest" -> 0xFF4030;
+                case "demoness" -> 0xE267C5;
+                case "abyss" -> 0x842643;
+                case "chained" -> 0x87909F;
+                case "moon" -> 0xFF6A87;
+                case "mother" -> 0x85DB6F;
+                case "justiciar" -> 0xF8B432;
+                case "black_emperor" -> 0x524968;
+                case "wheel_of_fortune" -> 0x71F4E9;
+                default -> 0xFFFFFF;
+            };
+            event.register((stack, tint) -> 0xFF000000 | color, ModItems.getUniqueness(path));
+        }
+    }
 
     /**
      * 客户端模组构造函数

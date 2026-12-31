@@ -2,7 +2,6 @@ package com.nightydead.lordofmysteries.client;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.network.SyncDangerPacket;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -49,15 +48,16 @@ public final class VisionGlowHandler {
         if (mc.isPaused()) return;
         var player = mc.player;
         aura = null;
-        if (player == null || !player.isAlive() || player.isSpectator()
-                || !FoolPathway.isSeer(ClientDataCache.getPathway(), ClientDataCache.getSequence())) {
+        float power = ClientDataCache.getAbilities().power("fool", 9);
+        if (player == null || !player.isAlive() || player.isSpectator() || power <= 0) {
             warning = null;
             return;
         }
         if (warning != null && --warningTicks <= 0) warning = null;
         if (!ClientDataCache.isSpiritVisionActive()) return;
         var eye = player.getEyePosition();
-        var end = player.pick(VISION_RANGE, 1, false).getLocation();
+        // 仅气场辨识来自占卜家。通用灵视的描边范围保持不变。
+        var end = player.pick(VISION_RANGE * power, 1, false).getLocation();
         var hit = ProjectileUtil.getEntityHitResult(player, eye, end,
                 player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
                 e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator(), eye.distanceToSqr(end));
@@ -83,7 +83,7 @@ public final class VisionGlowHandler {
         if (warning == null) return;
         Component message = Component.translatable("hud.lordofmysteries.danger.omen");
         if (warning.kind() != SyncDangerPacket.Kind.OMEN
-                && FoolPathway.isClown(ClientDataCache.getPathway(), ClientDataCache.getSequence())) {
+                && ClientDataCache.getAbilities().has("fool", 8)) {
             int index = Math.floorMod(Math.round(Mth.wrapDegrees(warning.bearing() - player.getYRot()) / 45F), 8);
             message = Component.translatable("hud.lordofmysteries.danger." + warning.kind().name().toLowerCase(Locale.ROOT),
                     Component.translatable("hud.lordofmysteries.direction." + DIRECTIONS[index]));

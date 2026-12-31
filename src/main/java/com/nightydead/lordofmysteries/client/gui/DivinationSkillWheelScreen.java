@@ -18,6 +18,7 @@ import com.nightydead.lordofmysteries.network.C2SDivinationPacket;
 import com.nightydead.lordofmysteries.network.C2SKnowledgeDivinationPacket;
 import com.nightydead.lordofmysteries.network.C2SPaperKnifePacket;
 import com.nightydead.lordofmysteries.network.C2SSpiritualityWallPacket;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import com.nightydead.lordofmysteries.skills.DivinationHandler;
 import com.nightydead.lordofmysteries.skills.ModSkills;
 import com.nightydead.lordofmysteries.skills.ModSkills.SkillEntry;
@@ -55,6 +56,8 @@ public class DivinationSkillWheelScreen extends Screen {
 
     /** 可选技能列表 */
     private final SkillEntry[] slots;
+    private final AbilityProfile abilities = ClientDataCache.getAbilities();
+    private final String pathway = ClientDataCache.getPathway();
     private final boolean hasPool;
     private final boolean quickCast = ClientPreferences.quickCast();
     /** 当前选中的扇区索引，-1 表示无选中 */
@@ -78,7 +81,12 @@ public class DivinationSkillWheelScreen extends Screen {
     public DivinationSkillWheelScreen(List<SkillEntry> skills) {
         super(Component.translatable("skill.lordofmysteries.wheel.title"));
         hasPool = !skills.isEmpty();
-        slots = ClientPreferences.slots(ClientDataCache.getPathway(), skills);
+        slots = ClientPreferences.slots(pathway, skills);
+    }
+
+    @Override
+    public void tick() {
+        if (!pathway.equals(ClientDataCache.getPathway()) || !abilities.equals(ClientDataCache.getAbilities())) onClose();
     }
 
     /** 初始化轮盘尺寸与位置，按窗口大小自适应计算半径 */
@@ -244,7 +252,7 @@ public class DivinationSkillWheelScreen extends Screen {
 
     /** 在轮盘中心绘制选中技能名称；无选中或无技能时绘制提示文本 */
     private void renderCenter(GuiGraphics graphics) {
-        Component label = hasSelection() ? slots[selectedSector].name() : Component.translatable(!hasPool
+        Component label = hasSelection() ? slots[selectedSector].displayName(abilities) : Component.translatable(!hasPool
                 ? "skill.lordofmysteries.wheel.mortal_hint" : selectedSector >= 0
                 ? "skill.lordofmysteries.wheel.empty_slot" : "skill.lordofmysteries.wheel.choose");
         int labelWidth = !hasPool ? outerRadius * 2 - 12 : innerRadius * 2 - 8;

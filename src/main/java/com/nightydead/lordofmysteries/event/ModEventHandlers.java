@@ -5,6 +5,7 @@ import com.nightydead.lordofmysteries.block.AlchemyCauldronBlock;
 import com.nightydead.lordofmysteries.data.LearnedRecipesData;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.entity.IndestructibleItemEntity;
 import com.nightydead.lordofmysteries.entity.LostControlEntity;
@@ -14,12 +15,12 @@ import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import com.nightydead.lordofmysteries.item.custom.RitualDaggerItem;
+import com.nightydead.lordofmysteries.item.custom.UniquenessItem;
 import com.nightydead.lordofmysteries.network.SyncLearnedRecipesPacket;
 import com.nightydead.lordofmysteries.network.SyncSpiritualityPacket;
 import com.nightydead.lordofmysteries.network.SyncVisionPacket;
 import com.nightydead.lordofmysteries.pathway.PathwayRegistry;
 import com.nightydead.lordofmysteries.pathway.impl.demoness.Seq9Assassin;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.pathway.impl.fool.Seq9Seer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,17 +90,15 @@ public class ModEventHandlers {
         }
 
         var data = player.getData(ModAttachments.PLAYER_DATA.get());
-        String currentPathwayId = data.getCurrentPathway();
-        int currentSeqNum = data.getCurrentSequence();
-
-        if (player.tickCount % 20 == 0 && !FoolPathway.isSeer(currentPathwayId, currentSeqNum)) {
+        var abilities = data.getAbilities();
+        if (player.tickCount % 20 == 0 && !abilities.has("fool", 9)) {
             Seq9Seer.clearSenses(player);
         }
 
         // 1. 执行序列能力 Tick调度
-        if (currentPathwayId != null && !currentPathwayId.equalsIgnoreCase("none") && currentSeqNum < 10) {
-            var pathwayObj = PathwayRegistry.get(currentPathwayId);
-            if (pathwayObj != null) pathwayObj.tick(player, currentSeqNum);
+        for (var pathway : PathwayRegistry.getAllPathways()) {
+            int highest = abilities.highestSequence(pathway.getRegistryName().getPath());
+            if (highest <= 9) pathway.tick(player, highest);
         }
 
         // 2. 失控倒计时调度（生存模式专用）
@@ -169,11 +168,12 @@ public class ModEventHandlers {
 
     /** 本刻扣除了灵性或因灵性耗尽关闭灵视时返回 true。 */
     private static boolean handleVisionDrain(Player player, PlayerData data) {
-        if (!data.isVisionActive() || player.isCreative()) return false;
-        if (data.getSpirituality() > 0) {
-            if (player.tickCount % VISION_SPIRITUALITY_DRAIN_INTERVAL != 0) return false;
-            data.addSpirituality(-VISION_SPIRITUALITY_DRAIN_AMOUNT);
-        }
+        if (!data.isVisionActive()) return false;
+        if (data.getSpirituality() > 0 && player.tickCount % VISION_SPIRITUALITY_DRAIN_INTERVAL != 0) return false;
+
+        MysticalCost cost = MysticalCost.of(player, VISION_SPIRITUALITY_DRAIN_AMOUNT, 0);
+        if (cost.spirituality() == 0) return false;
+        if (data.getSpirituality() > 0) cost.apply(data);
 
         // 其他能力也可能在两次扣费之间耗尽灵性，须立即关闭灵视。
         if (data.getSpirituality() <= 0) {
@@ -230,7 +230,7 @@ public class ModEventHandlers {
         newData.setSpirituality(oldData.getSpirituality());
         newData.setSameSeqStackCount(oldData.getSameSeqStackCount());
         newData.setDigestion(oldData.getDigestion());
-        newData.setAbsorbedCharacteristics(new ArrayList<>(oldData.getAbsorbedCharacteristics()));
+        newData.copyCharacteristicsFrom(oldData);
 
         if (event.isWasDeath()) {
             newData.setSanity(newData.getMaxSanity());
@@ -265,7 +265,8 @@ public class ModEventHandlers {
 
         ItemStack stack = itemEntity.getItem();
         var item = stack.getItem();
-        if (item instanceof ModPotionItem || item instanceof CharacteristicItem || item instanceof MainMaterialItem) {
+        if (item instanceof ModPotionItem || item instanceof CharacteristicItem || item instanceof MainMaterialItem
+                || item instanceof UniquenessItem) {
             IndestructibleItemEntity customEntity = new IndestructibleItemEntity(
                     event.getLevel(), itemEntity.getX(), itemEntity.getY(), itemEntity.getZ(), stack
             );
@@ -318,6 +319,18 @@ public class ModEventHandlers {
         if (characteristics.isEmpty()) return;
 
         LivingEntity entity = event.getEntity();
+        // 唯一性独立析出，绝不作为不存在的序列 0 特性送往仪式祭坛。
+        var pure = new ArrayList<String>();
+        for (String id : PlayerData.expandDivinities(characteristics)) {
+            if (!id.endsWith(PlayerData.UNIQUENESS_SUFFIX)) {
+                pure.add(id);
+                continue;
+            }
+            String path = id.substring(0, id.indexOf(':'));
+            ItemStack unique = new ItemStack(ModItems.getUniqueness(path));
+            event.getDrops().add(new ItemEntity(entity.level(), entity.getX(), entity.getY() + 0.5, entity.getZ(), unique));
+        }
+        characteristics = pure;
         // 旧存档可能已有超过同步上限的记录。按原顺序分批析出，保留重复份数。
         int limit = ModDataComponents.MAX_AGGREGATED_FEATURES;
         for (int start = 0; start < characteristics.size(); start += limit) {

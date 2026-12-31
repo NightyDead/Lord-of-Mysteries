@@ -6,6 +6,7 @@ import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.network.KnowledgeHintSeenPacket;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -110,7 +111,6 @@ public final class KnowledgeGuide {
         KnowledgeScreen.clearBookmarks();
         ClientDataCache.setLearnedRecipes(Set.of());
         ClientDataCache.setSelectedSkillId(null);
-        ClientDataCache.setPathway("none");
-        ClientDataCache.setSequence(10);
+        ClientDataCache.setIdentity("none", 10, AbilityProfile.EMPTY);
     }
 }

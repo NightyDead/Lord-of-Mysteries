@@ -1,11 +1,11 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.data.ModAttachments;
-import com.nightydead.lordofmysteries.data.PlayerData;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.skills.BiomeDivinationHandler;
 import com.nightydead.lordofmysteries.skills.DivinationGuidance;
+import com.nightydead.lordofmysteries.skills.DivinationHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -13,7 +13,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -33,8 +32,6 @@ public record C2SBiomeDivinationPacket(ResourceLocation biomeKey) implements Cus
     private static final int SPIRITUALITY_COST = 20;
     /** 搜索半径（方块） */
     private static final int SEARCH_RADIUS = 6000;
-    /** 占卜失败扣除的理智值 */
-    private static final int SANITY_LOSS = 5;
 
     /** 编解码器：ResourceLocation + unit 模式 */
     public static final StreamCodec<FriendlyByteBuf, C2SBiomeDivinationPacket> STREAM_CODEC =
@@ -65,46 +62,29 @@ public record C2SBiomeDivinationPacket(ResourceLocation biomeKey) implements Cus
 
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
                 // 校验：必须是占卜家途径
-                if (!FoolPathway.isSeer(data.getCurrentPathway(), data.getCurrentSequence())) {
+                float power = data.getAbilities().power("fool", 9);
+                if (power <= 0) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.not_seer", "群系"), true);
                     return;
                 }
 
-                // 灵性检查（含堆叠消耗倍率）
-                int effectiveCost = Math.round(SPIRITUALITY_COST * data.getStackCostMultiplier());
-                if (data.getSpirituality() < effectiveCost) {
-                    player.displayClientMessage(
-                            Component.translatable("message.lordofmysteries.divination.no_spirituality", effectiveCost), true);
-                    return;
-                }
-
-                // 扣除灵性
-                data.addSpirituality(-effectiveCost);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                PacketDistributor.sendToPlayer(player,
-                        new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
+                MysticalCost cost = MysticalCost.skill(player, data, SPIRITUALITY_COST);
+                if (!DivinationHandler.tryPay(player, data, cost)) return;
 
                 // 搜索最近的目标群系位置（搜索半径含堆叠能力倍率）
-                int effectiveRadius = Math.round(SEARCH_RADIUS * data.getStackPowerMultiplier());
+                int effectiveRadius = Math.round(SEARCH_RADIUS * power * data.getStackPowerMultiplier());
                 BlockPos nearest = BiomeDivinationHandler.findNearestBiome(
                         player.serverLevel(), player.blockPosition(), packet.biomeKey(), effectiveRadius);
 
                 if (nearest == null) {
-                    // 失败：扣理智
-                    data.addSanity(-SANITY_LOSS);
-                    player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                    PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
+                    DivinationHandler.penalizeFailedSearch(player, data);
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.no_response", effectiveRadius, "群系"), true);
                     return;
                 }
 
-                // ==================== 成功：增加消化度 ====================
-                int gain = PlayerData.getDigestionGain(data.getCurrentSequence());
-                data.addDigestion(gain);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                PacketDistributor.sendToPlayer(player, new SyncDigestionPacket(data.getDigestion(), data.getEffectiveMaxDigestion()));
+                DivinationHandler.rewardSuccess(player, data);
 
                 int dist = (int) Math.sqrt(player.blockPosition().distSqr(nearest));
                 String biomeName = Component.translatable(

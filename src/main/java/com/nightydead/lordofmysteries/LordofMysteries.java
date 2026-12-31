@@ -8,7 +8,7 @@ import com.nightydead.lordofmysteries.entity.LavaOctopusEntity;
 import com.nightydead.lordofmysteries.entity.LostControlEntity;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.entity.SerpentBird;
-import com.nightydead.lordofmysteries.worldgen.AssassinHabitatFeature;
+import com.nightydead.lordofmysteries.worldgen.ModFeatures;
 import com.nightydead.lordofmysteries.worldgen.RuinStructure;
 import com.nightydead.lordofmysteries.item.ModCreativeModeTabs;
 import com.nightydead.lordofmysteries.item.ModItems;
@@ -81,7 +81,7 @@ public class LordofMysteries {
         ModDataComponents.register(modEventBus);
         // 注册模组自定义实体（如不可破坏的物品实体、拉瓦章鱼）
         ModEntities.register(modEventBus);
-        AssassinHabitatFeature.FEATURES.register(modEventBus);
+        ModFeatures.FEATURES.register(modEventBus);
         RuinStructure.register(modEventBus);
         // 注册模组网络数据包（理智、灵性、消化度、途径同步）
         ModMessages.register(modEventBus);
@@ -99,6 +99,7 @@ public class LordofMysteries {
         // 注意：仅当本类中包含 @SubscribeEvent 注解的方法时才需要此行
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(ModVillagerTrades::onWandererTrades);
+        NeoForge.EVENT_BUS.addListener(LavaOctopusEntity::addOverworldSpawns);
 
         // 注册物品添加到创造模式标签页的监听器
         modEventBus.addListener(this::addCreative);
@@ -141,6 +142,7 @@ public class LordofMysteries {
         // 将拉瓦章鱼生物蛋添加到原版生物蛋标签页
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModItems.LAVA_OCTOPUS_SPAWN_EGG.get());
+            event.accept(ModItems.SERPENT_BIRD_SPAWN_EGG.get());
         }
     }
 

@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.block;
 
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.BrewRecovery;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.data.PlayerData;
 import com.nightydead.lordofmysteries.item.ModItems;
 import net.minecraft.core.BlockPos;
@@ -171,16 +172,17 @@ public class RitualAltarBlock extends Block implements EntityBlock {
 
         // 3. 获取玩家数据，检查灵性与理智
         PlayerData data = player.getData(ModAttachments.PLAYER_DATA.get());
-        if (data.getSpirituality() < RITUAL_SPIRITUALITY_COST) {
+        MysticalCost cost = MysticalCost.of(player, RITUAL_SPIRITUALITY_COST, RITUAL_SANITY_COST);
+        if (data.getSpirituality() < cost.spirituality()) {
             player.displayClientMessage(
                     Component.translatable("message.lordofmysteries.ritual.need_spirituality",
-                            RITUAL_SPIRITUALITY_COST), true);
+                            cost.spirituality()), true);
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
-        if (data.getSanity() < RITUAL_SANITY_COST) {
+        if (data.getSanity() < cost.sanity()) {
             player.displayClientMessage(
                     Component.translatable("message.lordofmysteries.ritual.need_sanity",
-                            RITUAL_SANITY_COST), true);
+                            cost.sanity()), true);
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
@@ -194,8 +196,7 @@ public class RitualAltarBlock extends Block implements EntityBlock {
             return ItemInteractionResult.CONSUME;
         }
 
-        data.addSpirituality(-RITUAL_SPIRITUALITY_COST);
-        data.addSanity(-RITUAL_SANITY_COST);
+        cost.apply(data);
         dustStack.consume(1, player);
         if (items.isEmpty()) {
             altar.removeItemAt(aggIndex);

@@ -30,7 +30,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -48,6 +47,8 @@ public class ModCommands {
             new DynamicCommandExceptionType(entry -> Component.literal("特性格式应为 <途径>:<序列 0–9>：" + entry));
     private static final DynamicCommandExceptionType TOO_MANY_CHARACTERISTICS =
             new DynamicCommandExceptionType(max -> Component.literal("最多可设置 " + max + " 份非凡特性"));
+    private static final DynamicCommandExceptionType INVALID_DIVINITY =
+            new DynamicCommandExceptionType(id -> Component.literal(id + " 的序列 0 需要三份序列 1 特性和一份唯一性。"));
 
     private static final SuggestionProvider<CommandSourceStack> PATHWAY_SUGGESTIONS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(Stream.concat(
@@ -61,7 +62,7 @@ public class ModCommands {
                 .then(Commands.literal("set")
                         .requires(src -> src.hasPermission(2))
                         .then(Commands.literal("pathway").then(targets()
-                                .then(pathway("pathway").then(sequence("sequence").executes(ModCommands::setPathway)))
+                                .then(pathway("pathway").then(Commands.argument("sequence", IntegerArgumentType.integer(0, 9)).executes(ModCommands::setPathway)))
                                 .then(Commands.literal("mixed")
                                         .then(Commands.argument("characteristics", StringArgumentType.greedyString())
                                                 .executes(ModCommands::setMixedPathway)))))
@@ -103,7 +104,7 @@ public class ModCommands {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Integer> sequence(String name) {
-        return Commands.argument(name, IntegerArgumentType.integer(0, 9));
+        return Commands.argument(name, IntegerArgumentType.integer(1, 9));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> statCommand(
@@ -161,11 +162,14 @@ public class ModCommands {
 
     private static int assignPathway(CommandContext<CommandSourceStack> ctx, CharacteristicRecord active,
                                      List<String> records) throws CommandSyntaxException {
+        List<String> expanded = PlayerData.expandDivinities(records);
+        if (expanded.size() > MAX_CHARACTERISTICS) throw TOO_MANY_CHARACTERISTICS.create(MAX_CHARACTERISTICS);
+        if (invalidDivinity(expanded)) throw INVALID_DIVINITY.create(active.pathway());
         return updatePlayers(ctx, (player, data) -> {
-            assignIdentity(player, data, active, records);
+            assignIdentity(player, data, active, expanded);
             return Component.literal("§a已将 " + player.getName().getString() + " 设为 ")
                     .append(identityName(active))
-                    .append("（非凡特性 " + records.size() + " 份）");
+                    .append("（" + inventorySummary(expanded) + "）");
         });
     }
 
@@ -197,7 +201,11 @@ public class ModCommands {
                 if (active == null && count > 0) {
                     active = characteristic;
                 } else if (count == 0 && characteristic.equals(active)) {
-                    active = lastIdentity(records);
+                    active = lastIdentity(data.masteredCharacteristics(records));
+                }
+                if (invalidDivinity(records)) {
+                    ctx.getSource().sendFailure(Component.literal("序列 0 需要三份本途径序列 1 特性，请先调整途径身份。"));
+                    return null;
                 }
                 updateCharacteristics(player, data, active, records);
             }
@@ -221,6 +229,10 @@ public class ModCommands {
             }
 
             Collections.replaceAll(records, source, destination);
+            if (invalidDivinity(records)) {
+                ctx.getSource().sendFailure(Component.literal("序列 0 需要三份本途径序列 1 特性，请先调整途径身份。"));
+                return null;
+            }
             CharacteristicRecord active = currentIdentity(data);
             updateCharacteristics(player, data, from.equals(active) ? to : active, records);
             return Component.literal("§a已将 " + player.getName().getString() + " 体内 "
@@ -251,54 +263,61 @@ public class ModCommands {
         return updated;
     }
 
+    private static boolean invalidDivinity(List<String> records) {
+        for (String id : records) {
+            if (id.endsWith(PlayerData.UNIQUENESS_SUFFIX)
+                    && Collections.frequency(records, id.substring(0, id.indexOf(':')) + ":1") != 3) return true;
+        }
+        return false;
+    }
+
+    private static String inventorySummary(List<String> records) {
+        long unique = records.stream().filter(id -> id.endsWith(PlayerData.UNIQUENESS_SUFFIX)).count();
+        return "非凡特性 " + (records.size() - unique) + " 份" + (unique == 0 ? "" : "，唯一性 " + unique + " 份");
+    }
+
     private static void updateCharacteristics(ServerPlayer player, PlayerData data, CharacteristicRecord active,
                                               List<String> records) {
         if (!Objects.equals(active, currentIdentity(data))) {
-            assignIdentity(player, data, active, records);
+            var edited = data.copy();
+            edited.editCharacteristics(records);
+            assignIdentity(player, data, active, edited);
             return;
         }
 
-        int previousStacks = countStacks(data.getAbsorbedCharacteristics(), active);
-        int stacks = countStacks(records, active);
-        data.setAbsorbedCharacteristics(records);
-        if (stacks != previousStacks) {
-            ModMysticalMechanics.setCharacteristicStacks(data, stacks);
+        var previous = data.getAbilities();
+        int previousStacks = data.countCharacteristicStacks();
+        data.editCharacteristics(records);
+        int stacks = data.countCharacteristicStacks();
+        if (stacks != previousStacks) ModMysticalMechanics.setCharacteristicStacks(data, stacks);
+        for (var pathway : PathwayRegistry.getAllPathways()) {
+            String id = pathway.getRegistryName().getPath();
+            for (int seq = previous.highestSequence(id); seq < data.getAbilities().highestSequence(id); seq++) {
+                var ability = pathway.getSequence(seq);
+                if (ability != null) ability.removePassives(player);
+            }
         }
     }
 
     private static void assignIdentity(ServerPlayer player, PlayerData data, CharacteristicRecord active,
                                        List<String> records) {
+        PlayerData inventory = new PlayerData();
+        inventory.setAbsorbedCharacteristics(records);
+        assignIdentity(player, data, active, inventory);
+    }
+
+    private static void assignIdentity(ServerPlayer player, PlayerData data, CharacteristicRecord active,
+                                       PlayerData inventory) {
         CharacteristicRecord old = currentIdentity(data);
-        if (old != null) {
-            ModMysticalMechanics.invokeOnRemoved(player, old.pathway(), old.sequence());
-        }
+        if (old != null) ModMysticalMechanics.invokeOnRemoved(player, old.pathway(), old.sequence());
         data.reset();
-        data.setAbsorbedCharacteristics(records);
+        data.copyCharacteristicsFrom(inventory);
         if (active == null) return;
 
         data.setCurrentPathway(active.pathway());
         data.setCurrentSequence(active.sequence());
-        data.setMaxSpirituality(getFallbackSpirituality(active.sequence()));
-        ModMysticalMechanics.invokeOnAbsorbed(player, active.pathway(), active.sequence());
-        ModMysticalMechanics.setCharacteristicStacks(data, countStacks(records, active));
-        data.setSpirituality(data.getMaxSpiritual());
+        ModMysticalMechanics.initializeSequence(player, data);
         data.setSanity(data.getMaxSanity());
-        ModMysticalMechanics.autoLearnRecipe(player, active.pathway(), active.sequence());
-    }
-
-    private static int countStacks(List<String> records, CharacteristicRecord active) {
-        if (active == null) return 0;
-
-        var seen = new HashSet<String>();
-        int stacks = 0;
-        for (String entry : records) {
-            CharacteristicRecord record = parseCharacteristic(entry);
-            if (record != null && record.pathway().equals(active.pathway())
-                    && record.sequence() >= active.sequence() && !seen.add(entry)) {
-                stacks++;
-            }
-        }
-        return stacks;
     }
 
     private static CharacteristicRecord currentIdentity(PlayerData data) {
@@ -308,13 +327,17 @@ public class ModCommands {
     }
 
     private static CharacteristicRecord lastIdentity(List<String> records) {
+        CharacteristicRecord highest = null;
         for (String entry : records.reversed()) {
-            CharacteristicRecord record = parseCharacteristic(entry);
-            if (record != null && isKnownPathway(record.pathway())) {
-                return record;
+            if (entry.endsWith(PlayerData.UNIQUENESS_SUFFIX)) {
+                String path = entry.substring(0, entry.indexOf(':'));
+                if (Collections.frequency(records, path + ":1") >= 3) return new CharacteristicRecord(path, 0);
             }
+            CharacteristicRecord record = parseCharacteristic(entry);
+            if (record != null && isKnownPathway(record.pathway())
+                    && (highest == null || record.sequence() < highest.sequence())) highest = record;
         }
-        return null;
+        return highest;
     }
 
     private static CharacteristicRecord readCharacteristic(CommandContext<CommandSourceStack> ctx,
@@ -366,30 +389,18 @@ public class ModCommands {
                     .append("\n§b灵性: " + data.getSpirituality() + " / " + data.getMaxSpiritual())
                     .append("\n§a消化度: " + data.getDigestion() + " / " + data.getEffectiveMaxDigestion()
                             + " (" + String.format("%.1f%%", data.getDigestionRatio() * 100) + ")")
-                    .append("\n§d已吸收非凡特性: " + records.size() + " 份");
-            if (!records.isEmpty()) {
-                result.append("\n§7  " + String.join(", ", records));
+                    .append("\n§d已吸收" + inventorySummary(records));
+            for (int i = 0; i < records.size(); i++) {
+                String id = records.get(i);
+                result.append(i == 0 ? "\n§7  " : ", ");
+                if (id.endsWith(PlayerData.UNIQUENESS_SUFFIX)) {
+                    result.append(ModItems.getUniqueness(id.substring(0, id.indexOf(':'))).getDescription());
+                } else result.append(id);
             }
             result.append("\n§8堆叠: " + data.getSameSeqStackCount() + " 次")
                     .append("\n§8失控倒计时: " + (data.getSdcTicks() == -1 ? "正常" : data.getSdcTicks() + " ticks"));
             ctx.getSource().sendSuccess(() -> result, false);
         }
         return players.size();
-    }
-
-    private static int getFallbackSpirituality(int sequence) {
-        return switch (sequence) {
-            case 9 -> 100;
-            case 8 -> 200;
-            case 7 -> 350;
-            case 6 -> 500;
-            case 5 -> 750;
-            case 4 -> 1000;
-            case 3 -> 2000;
-            case 2 -> 4000;
-            case 1 -> 8000;
-            case 0 -> 15000;
-            default -> 100;
-        };
     }
 }

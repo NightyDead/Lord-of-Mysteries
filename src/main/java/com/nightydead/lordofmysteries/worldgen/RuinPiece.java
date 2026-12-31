@@ -2,6 +2,7 @@ package com.nightydead.lordofmysteries.worldgen;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.block.ModBlocks;
+import com.nightydead.lordofmysteries.data.Herb;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -13,6 +14,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.AmethystClusterBlock;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LadderBlock;
@@ -209,7 +213,9 @@ final class RuinPiece extends StructurePiece {
             put(5, 6, 3, Blocks.COBWEB);
             put(7, 1, 2, Blocks.MOSSY_COBBLESTONE_SLAB);
             put(3, 1, 5, Blocks.CRAFTING_TABLE);
-            put(3, 1, 6, Blocks.FURNACE);
+            // 采用结构的局部朝向，炉口始终朝向 x=4 的室内过道。
+            placeBlock(level, Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.EAST),
+                    3, 1, 6, box);
             put(3, 1, 7, ModBlocks.ALCHEMY_CAULDRON.get());
             put(7, 1, 5, Blocks.BOOKSHELF);
             put(7, 2, 5, Blocks.BREWING_STAND);
@@ -229,14 +235,30 @@ final class RuinPiece extends StructurePiece {
             placeBlock(level, leaves, 9, 4, 3, box);
             for (int z = 6; z <= 9; z++) placeBlock(level, leaves, 1, 4, z, box);
             for (int y = 1; y <= 3; y++) placeBlock(level, leaves, 1, y, 7, box);
-            Block[] herbs = {ModBlocks.NIGHT_PERFUME_HERB.get(), ModBlocks.GOLD_MINT_HERB.get(),
-                    ModBlocks.DRAGON_BLOOD_HERB.get(), ModBlocks.POISON_HEMLOCK_HERB.get()};
+            // 每座小屋独立打乱草药表的副本，按结构随机源无放回抽取四种。
+            Herb[] herbs = Herb.values();
+            int varieties = Math.min(4, herbs.length);
+            for (int i = 0; i < varieties; i++) {
+                int pick = i + random.nextInt(herbs.length - i);
+                Herb swap = herbs[i];
+                herbs[i] = herbs[pick];
+                herbs[pick] = swap;
+            }
             for (int z = 3; z <= 10; z++) {
                 for (int x = 9; x <= 12; x++) {
                     boolean fence = x == 12 || z == 10 || z == 3 && x != 10;
                     base(x, z, fence ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK, 3);
                     if (fence) put(x, 1, z, Blocks.SPRUCE_FENCE);
-                    else if (x != 10 && z >= 4 && z <= 9) put(x, 1, z, herbs[(z + x) % herbs.length]);
+                    else if (x != 10 && z >= 4 && z <= 9) {
+                        int bed = (x == 9 ? 0 : 2) + (z - 4) / 3;
+                        if (bed >= varieties) continue;
+                        Block herb = herbs[bed].plantBlock();
+                        put(x, 1, z, herb);
+                        if (herb instanceof DoublePlantBlock) {
+                            placeBlock(level, herb.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER),
+                                    x, 2, z, box);
+                        }
+                    }
                 }
             }
             put(12, 2, 3, Blocks.LANTERN);

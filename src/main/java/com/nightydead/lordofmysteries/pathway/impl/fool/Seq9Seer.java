@@ -62,8 +62,9 @@ public class Seq9Seer implements ISequence {
         Level level = player.level();
         if (level.isClientSide()) return;
         if (player instanceof ServerPlayer serverPlayer) {
-            var data = player.getData(ModAttachments.PLAYER_DATA.get());
-            player.getData(ModAttachments.SEER_SENSES).tick(serverPlayer, data.getCurrentSequence() <= 8);
+            var abilities = player.getData(ModAttachments.PLAYER_DATA).getAbilities();
+            player.getData(ModAttachments.SEER_SENSES).tick(serverPlayer,
+                    abilities.power("fool", 9), abilities.power("fool", 8));
         }
         if (player.tickCount % 20 != 0) return;
 

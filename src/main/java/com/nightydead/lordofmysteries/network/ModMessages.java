@@ -26,7 +26,7 @@ public class ModMessages {
             SyncSanityPacket.register(registrar); //[cite: 10]
             SyncSpiritualityPacket.register(registrar); //[cite: 10]
             SyncDigestionPacket.register(registrar); //[cite: 10]
-            SyncPathwayPacket.register(registrar); //[cite: 10]
+            SyncPathwayPacket.register(registrar.versioned("2"));
 
             // 👁️ 注册灵视专属包（服务器 -> 客户端）
             SyncVisionPacket.register(registrar);

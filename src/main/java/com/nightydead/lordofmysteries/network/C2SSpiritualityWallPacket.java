@@ -2,15 +2,14 @@ package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.item.ModItems;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** 仪式中心、持物与灵性均以服务端为准。 */
@@ -32,7 +31,8 @@ public record C2SSpiritualityWallPacket() implements CustomPacketPayload {
     private static void cast(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return;
         var data = player.getData(ModAttachments.PLAYER_DATA);
-        if (!FoolPathway.isSeer(data.getCurrentPathway(), data.getCurrentSequence())) return;
+        float power = data.getAbilities().power("fool", 9);
+        if (power <= 0) return;
         if (!player.isHolding(ModItems.RITUAL_DAGGER.get())) {
             player.displayClientMessage(Component.translatable("message.lordofmysteries.wall.dagger"), true);
             return;
@@ -42,14 +42,13 @@ public record C2SSpiritualityWallPacket() implements CustomPacketPayload {
             player.displayClientMessage(Component.translatable("message.lordofmysteries.wall.active"), true);
             return;
         }
-        int cost = Math.round(20 * data.getStackCostMultiplier());
-        if (data.getSpirituality() < cost) {
-            player.displayClientMessage(Component.translatable("message.lordofmysteries.wall.cost", cost), true);
+        MysticalCost cost = MysticalCost.skill(player, data, 20);
+        if (data.getSpirituality() < cost.spirituality()) {
+            player.displayClientMessage(Component.translatable("message.lordofmysteries.wall.cost", cost.spirituality()), true);
             return;
         }
-        data.addSpirituality(-cost);
-        PacketDistributor.sendToPlayer(player, new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
-        senses.createWall(player);
+        cost.applyAndSync(player, data);
+        senses.createWall(player, power);
         player.displayClientMessage(Component.translatable("message.lordofmysteries.wall.start"), true);
     }
 }

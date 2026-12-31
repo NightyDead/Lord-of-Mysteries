@@ -45,7 +45,7 @@ public final class ClientPreferences {
     }
 
     public static List<SkillEntry> pool() {
-        return ModSkills.getAvailableSkills(ClientDataCache.getPathway(), ClientDataCache.getSequence());
+        return ClientDataCache.getSkills();
     }
 
     /** 固定上、右、下、左四个方向，空位用 null 表示。两技能默认分列上下。 */

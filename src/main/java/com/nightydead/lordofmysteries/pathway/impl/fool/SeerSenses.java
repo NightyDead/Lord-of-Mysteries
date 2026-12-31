@@ -34,9 +34,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class SeerSenses {
     private static final int RADIUS = 4;
     private static final int DURATION = 20 * 30;
-    private record Wall(ResourceKey<Level> dimension, Vec3 center, int expires) {
+    private record Wall(ResourceKey<Level> dimension, Vec3 center, double radius, int expires) {
         boolean contains(Entity entity) {
-            return entity.level().dimension() == dimension && center.distanceToSqr(entity.position()) <= RADIUS * RADIUS;
+            return entity.level().dimension() == dimension && center.distanceToSqr(entity.position()) <= radius * radius;
         }
     }
     private Wall wall;
@@ -47,8 +47,8 @@ public final class SeerSenses {
         return wall != null && player.tickCount < wall.expires && wall.contains(player);
     }
 
-    public void createWall(ServerPlayer player) {
-        wall = new Wall(player.level().dimension(), player.position(), player.tickCount + DURATION);
+    public void createWall(ServerPlayer player, float power) {
+        wall = new Wall(player.level().dimension(), player.position(), RADIUS * power, player.tickCount + DURATION);
         showBoundary(player);
     }
 
@@ -56,7 +56,8 @@ public final class SeerSenses {
         for (int i = 0; i < 24; i++) {
             double angle = Math.PI * i / 12;
             player.serverLevel().sendParticles(ParticleTypes.END_ROD,
-                    wall.center.x + RADIUS * Math.cos(angle), wall.center.y + 0.15, wall.center.z + RADIUS * Math.sin(angle),
+                    wall.center.x + wall.radius * Math.cos(angle), wall.center.y + 0.15,
+                    wall.center.z + wall.radius * Math.sin(angle),
                     1, 0, 0.08, 0, 0.005);
         }
     }
@@ -86,14 +87,17 @@ public final class SeerSenses {
         player.displayClientMessage(Component.translatable("message.lordofmysteries.wall.end"), true);
     }
 
-    public void tick(ServerPlayer player, boolean clown) {
+    public void tick(ServerPlayer player, float seerPower, float clownPower) {
         if (wall != null) {
             if (!hasWall(player)) endWall(player);
             else if (player.tickCount % 20 == 0) showBoundary(player);
         }
         if (player.isCreative() || player.tickCount % 2 != 0) return;
 
-        int range = clown ? 16 : 8;
+        // 小丑的危险预感取代占卜家的基础预警，不能把两份继承倍率相乘。
+        boolean clown = clownPower > 0;
+        double power = clown ? clownPower : seerPower;
+        double range = (clown ? 16 : 8) * power;
         Entity source = null;
         Kind best = null;
         double nearest = Double.MAX_VALUE;
@@ -103,7 +107,7 @@ public final class SeerSenses {
                         || e instanceof AbstractHurtingProjectile || e instanceof PaperKnifeEntity)) {
             double distance = entity.distanceToSqr(player);
             if (distance > range * range || !entity.isAlive()) continue;
-            Kind kind = threat(player, entity, distance, clown);
+            Kind kind = threat(player, entity, distance, clown, power);
             if (kind == null || best != null && (kind.ordinal() < best.ordinal()
                     || kind == best && distance >= nearest)) continue;
             best = kind;
@@ -120,14 +124,14 @@ public final class SeerSenses {
         lastWarning = player.tickCount;
     }
 
-    private static Kind threat(ServerPlayer player, Entity entity, double distance, boolean clown) {
+    private static Kind threat(ServerPlayer player, Entity entity, double distance, boolean clown, double power) {
         if (entity instanceof Projectile projectile) {
             if (projectile.getOwner() == player || projectile.getOwner() instanceof Player shooter
                     && !shooter.canHarmPlayer(player)) return null;
             Vec3 velocity = projectile.getDeltaMovement();
             if (velocity.lengthSqr() < 0.01) return null;
             Vec3 start = projectile.position();
-            var hit = player.getBoundingBox().inflate(0.3).clip(start, start.add(velocity.scale(clown ? 10 : 5)));
+            var hit = player.getBoundingBox().inflate(0.3).clip(start, start.add(velocity.scale((clown ? 10 : 5) * power)));
             if (hit.isPresent() && player.level().clip(new ClipContext(start, hit.get(),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, projectile)).getType() == HitResult.Type.MISS) {
                 return Kind.PROJECTILE;
@@ -135,17 +139,17 @@ public final class SeerSenses {
             return null;
         }
         if (entity instanceof PrimedTnt tnt) {
-            return distance <= 64 && tnt.getFuse() <= (clown ? 40 : 20) ? Kind.EXPLOSION : null;
+            return distance <= 64 && tnt.getFuse() <= (clown ? 40 : 20) * power ? Kind.EXPLOSION : null;
         }
         if (!(entity instanceof Mob mob)) return null;
         if (mob instanceof Creeper creeper) {
-            return (creeper.getSwellDir() > 0 || creeper.isIgnited()) && distance <= (clown ? 100 : 36)
+            return (creeper.getSwellDir() > 0 || creeper.isIgnited()) && distance <= (clown ? 100 : 36) * power * power
                     ? Kind.EXPLOSION : null;
         }
         if (mob.getTarget() != player) return null;
         if (mob.isUsingItem() && mob.getUseItem().getItem() instanceof ProjectileWeaponItem) {
             return clown && mob.hasLineOfSight(player) ? Kind.AIM : null;
         }
-        return distance <= (clown ? 25 : 9) && mob.hasLineOfSight(player) ? Kind.MELEE : null;
+        return distance <= (clown ? 25 : 9) * power * power && mob.hasLineOfSight(player) ? Kind.MELEE : null;
     }
 }

@@ -29,12 +29,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -42,7 +45,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /** 地点自身保存一份库存。方块计划刻随区块保存，卸载不会重新生成材料。 */
-public final class ForageBlock extends BushBlock {
+public final class ForageBlock extends BushBlock implements BonemealableBlock {
     public enum Kind {
         FLOWER(6000), WEB(2400), NEST(24000);
         final int recovery;
@@ -170,6 +173,28 @@ public final class ForageBlock extends BushBlock {
 
     private static void hint(Player player, String key) {
         player.displayClientMessage(Component.translatable("message.lordofmysteries.forage." + key), true);
+    }
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
+        return kind == Kind.FLOWER && (!state.getValue(AVAILABLE)
+                || !HerbBlock.plantingSites(level, pos, state).isEmpty());
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
+        return kind == Kind.FLOWER;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        if (kind != Kind.FLOWER) return;
+        if (state.getValue(AVAILABLE)) {
+            HerbBlock.spread(level, random, pos, defaultBlockState());
+        } else if (level.setBlock(pos, state.setValue(AVAILABLE, true), UPDATE_ALL)) {
+            // 取消上次剪花的恢复计时，避免再次采剪沿用旧的开花时间。
+            level.getBlockTicks().clearArea(new BoundingBox(pos));
+        }
     }
 
     @Override

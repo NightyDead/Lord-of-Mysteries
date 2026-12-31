@@ -2,7 +2,10 @@ package com.nightydead.lordofmysteries.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -23,7 +26,9 @@ public class PlayerData {
                     Codec.INT.fieldOf("sdcTicks").forGetter(PlayerData::getSdcTicks),
                     Codec.STRING.listOf().fieldOf("absorbedCharacteristics").forGetter(PlayerData::getAbsorbedCharacteristics),
                     Codec.BOOL.fieldOf("visionActive").forGetter(PlayerData::isVisionActive), // 👁️ 1. 注册 CODEC 编解码字段
-                    Codec.INT.fieldOf("sameSeqStackCount").forGetter(PlayerData::getSameSeqStackCount) // 📚 同序列堆叠次数
+                    Codec.INT.fieldOf("sameSeqStackCount").forGetter(PlayerData::getSameSeqStackCount),
+                    Codec.STRING.listOf().optionalFieldOf("contaminatedCharacteristics", List.of())
+                            .forGetter(data -> data.contaminatedCharacteristics)
             ).apply(instance, PlayerData::new)
     );
 
@@ -45,6 +50,9 @@ public class PlayerData {
     private int sdcTicks;
     /** 已吸收的非凡特性历史记录列表（格式 "pathway:sequence"） */
     private List<String> absorbedCharacteristics;
+    /** 污染仍计入死亡掉落，但不能解锁能力或增加堆叠。 */
+    private final List<String> contaminatedCharacteristics = new ArrayList<>();
+    private AbilityProfile abilities;
     /** 👁️ 当前是否开启了灵视 */
     private boolean visionActive;
     /** 📚 同序列非凡特性堆叠次数（0=单份，1=两份，以此类推），影响灵性上限/消耗/能力/消化度上限/理智上限 */
@@ -66,6 +74,8 @@ public class PlayerData {
         this.currentSequence = 10;
         this.sdcTicks = -1;
         this.absorbedCharacteristics = new ArrayList<>();
+        this.contaminatedCharacteristics.clear();
+        this.abilities = null;
         this.visionActive = false; // 👁️ 2. 重置时默认关闭灵视
         this.sameSeqStackCount = 0; // 📚 重置时归零堆叠次数
     }
@@ -83,32 +93,104 @@ public class PlayerData {
         this.spirituality = Math.clamp(spirituality, 0, maxSpirituality);
         this.currentPathway = currentPathway;
         this.sdcTicks = sdcTicks;
-        this.absorbedCharacteristics = new ArrayList<>(absorbedCharacteristics);
+        this.absorbedCharacteristics = expandDivinities(absorbedCharacteristics);
         this.visionActive = visionActive; // 👁️ 4. 赋值字段
     }
 
-    // ==================== 神秘学辅助工具方法 ====================
+    private PlayerData(int sanity, int maxSanity, int digestion, int spirituality, int maxSpirituality,
+                       String currentPathway, int currentSequence, int sdcTicks, List<String> absorbedCharacteristics,
+                       boolean visionActive, int sameSeqStackCount, List<String> contamination) {
+        this(sanity, maxSanity, digestion, spirituality, maxSpirituality, currentPathway, currentSequence,
+                sdcTicks, absorbedCharacteristics, visionActive, sameSeqStackCount);
+        contaminatedCharacteristics.addAll(expandDivinities(contamination));
+    }
 
-    /**
-     * 添加一条非凡特性吸收记录
-     *
-     * @param pathway  途径 ID
-     * @param sequence 序列号
-     */
+    public static final String UNIQUENESS_SUFFIX = ":uniqueness";
+
+    /** 序列 0 是身份。旧档和指令中的 :0 展开成该途径缺少的序列 1 份数与唯一性。 */
+    public static List<String> expandDivinities(List<String> records) {
+        var expanded = new ArrayList<>(records);
+        for (String id : records) {
+            if (!id.endsWith(":0")) continue;
+            expanded.remove(id);
+            String path = id.substring(0, id.length() - 2);
+            String first = path + ":1";
+            for (int n = Collections.frequency(expanded, first); n < 3; n++) expanded.add(first);
+            String unique = path + UNIQUENESS_SUFFIX;
+            if (!expanded.contains(unique)) expanded.add(unique);
+        }
+        return expanded;
+    }
+
     public void addAbsorbedRecord(String pathway, int sequence) {
         this.absorbedCharacteristics.add(pathway + ":" + sequence);
+        if (sequence == 0) absorbedCharacteristics = expandDivinities(absorbedCharacteristics);
+        abilities = null;
+    }
+
+    public void addContamination(List<String> records) {
+        var items = expandDivinities(records);
+        absorbedCharacteristics.addAll(items);
+        contaminatedCharacteristics.addAll(items);
+        abilities = null;
+    }
+
+    public void copyCharacteristicsFrom(PlayerData other) {
+        setAbsorbedCharacteristics(other.absorbedCharacteristics);
+        contaminatedCharacteristics.addAll(other.contaminatedCharacteristics);
+    }
+
+    public List<String> masteredCharacteristics(List<String> records) {
+        if (contaminatedCharacteristics.isEmpty()) return records;
+        var mastered = new ArrayList<>(records);
+        for (String id : contaminatedCharacteristics) mastered.remove(id);
+        return mastered;
+    }
+
+    /** 指令微调特性时只剔除已经不在记录中的污染，避免误把吸收失败当成补服成功。 */
+    public void editCharacteristics(List<String> records) {
+        var remaining = new ArrayList<>(records);
+        contaminatedCharacteristics.removeIf(id -> !remaining.remove(id));
+        absorbedCharacteristics = expandDivinities(records);
+        abilities = null;
+    }
+
+    public AbilityProfile getAbilities() {
+        if (abilities == null) {
+            var mastered = masteredCharacteristics(absorbedCharacteristics);
+            abilities = AbilityProfile.from(currentPathway, currentSequence, mastered);
+        }
+        return abilities;
+    }
+
+    /** 只计算当前途径实际容纳的重复份数，补全缺失序列不产生堆叠。 */
+    public int countCharacteristicStacks() {
+        var seen = new HashSet<String>();
+        int stacks = 0;
+        String prefix = currentPathway + ":";
+        var mastered = masteredCharacteristics(absorbedCharacteristics);
+        int requiredFirst = currentSequence == 0 ? 3 : 1;
+        for (String id : mastered) {
+            if (!id.startsWith(prefix) || id.length() != prefix.length() + 1) continue;
+            int seq = id.charAt(prefix.length()) - '0';
+            if (seq < currentSequence || seq > 9) continue;
+            if (seq == 1) {
+                if (--requiredFirst < 0) stacks++;
+            } else if (!seen.add(id)) stacks++;
+        }
+        return stacks;
     }
 
     /** 深拷贝当前玩家数据实例 */
     public PlayerData copy() {
         return new PlayerData(this.sanity, this.maxSanity, this.digestion, this.spirituality, this.maxSpirituality,
                 this.currentPathway, this.currentSequence, this.sdcTicks, this.absorbedCharacteristics, this.visionActive,
-                this.sameSeqStackCount); // 👁️ 5. 拷贝时保留灵视状态 // 📚 保留堆叠次数
+                this.sameSeqStackCount, this.contaminatedCharacteristics);
     }
 
     /** 解析已吸收的非凡特性历史记录为结构化对象列表 */
     public List<CharacteristicRecord> getParsedCharacteristics() {
-        return this.absorbedCharacteristics.stream().map(s -> {
+        return this.absorbedCharacteristics.stream().filter(s -> !s.endsWith(UNIQUENESS_SUFFIX)).map(s -> {
             String[] p = s.split(":");
             return new CharacteristicRecord(p[0], Integer.parseInt(p[1]));
         }).toList();
@@ -144,9 +226,9 @@ public class PlayerData {
      * 获取当前消化进度相对于当前序列上限的比例（0.0F~1.0F）
      * 用于晋升成功率计算等需要归一化消化度的场景
      */
-    public float getDigestionRatio() {
+    public double getDigestionRatio() {
         int max = getEffectiveMaxDigestion();
-        return max > 0 ? Math.clamp((float) this.digestion / max, 0.0F, 1.0F) : 0.0F;
+        return max > 0 ? Math.clamp((double) this.digestion / max, 0.0, 1.0) : 0.0;
     }
 
     /**
@@ -189,12 +271,12 @@ public class PlayerData {
     /** 获取当前途径 ID */
     public String getCurrentPathway() { return this.currentPathway; }
     /** 设置当前途径 ID */
-    public void setCurrentPathway(String pathway) { this.currentPathway = pathway; }
+    public void setCurrentPathway(String pathway) { this.currentPathway = pathway; abilities = null; }
 
     /** 获取当前序列号 */
     public int getCurrentSequence() { return this.currentSequence; }
     /** 设置当前序列号 */
-    public void setCurrentSequence(int sequence) { this.currentSequence = sequence; }
+    public void setCurrentSequence(int sequence) { this.currentSequence = sequence; abilities = null; }
 
     /** 获取失控倒计时 Tick数 */
     public int getSdcTicks() { return this.sdcTicks; }
@@ -205,7 +287,9 @@ public class PlayerData {
     public List<String> getAbsorbedCharacteristics() { return this.absorbedCharacteristics; }
     /** 设置已吸收的非凡特性历史记录列表 */
     public void setAbsorbedCharacteristics(List<String> list) {
-        this.absorbedCharacteristics = list != null ? new ArrayList<>(list) : new ArrayList<>();
+        this.absorbedCharacteristics = list != null ? expandDivinities(list) : new ArrayList<>();
+        this.contaminatedCharacteristics.clear();
+        abilities = null;
     }
 
     /** 👁️ 获取当前是否激活了灵视 */

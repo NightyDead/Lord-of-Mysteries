@@ -1,6 +1,7 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.client.ClientDataCache;
+import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -14,19 +15,26 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  *
  * @param pathway  当前途径 ID（如 "fool"），"none" 表示凡人
  * @param sequence 当前序列号（0~9），10 表示凡人
+ * @param abilities 各途径实际拥有的序列，客户端按统一规则推导继承能力
  */
-public record SyncPathwayPacket(String pathway, int sequence) implements CustomPacketPayload {
+public record SyncPathwayPacket(String pathway, int sequence, AbilityProfile abilities) implements CustomPacketPayload {
+
+    public SyncPathwayPacket(String pathway, int sequence) {
+        this(pathway, sequence, AbilityProfile.single(pathway, sequence));
+    }
 
     /** 数据包的唯一标识 ID，注册名为 "lordofmysteries:sync_pathway" */
     public static final Type<SyncPathwayPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("lordofmysteries", "sync_pathway"));
 
-    /** 流式编解码器：按顺序写入/读取途径名称（String）和序列号（int） */
+    /** 同一途径的序列合并成一个位掩码，重复特性无需逐份同步。 */
     public static final StreamCodec<FriendlyByteBuf, SyncPathwayPacket> STREAM_CODEC = StreamCodec.of(
             (buf, packet) -> {
                 buf.writeUtf(packet.pathway);
                 buf.writeInt(packet.sequence);
+                buf.writeMap(packet.abilities.masks(), (b, path) -> b.writeUtf(path), (b, mask) -> b.writeVarInt(mask));
             },
-            buf -> new SyncPathwayPacket(buf.readUtf(), buf.readInt())
+            buf -> new SyncPathwayPacket(buf.readUtf(), buf.readInt(),
+                    new AbilityProfile(buf.readMap(b -> b.readUtf(), b -> b.readVarInt())))
     );
 
     @Override
@@ -41,10 +49,7 @@ public record SyncPathwayPacket(String pathway, int sequence) implements CustomP
      * @param context 网络上下文
      */
     public static void handle(SyncPathwayPacket payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            ClientDataCache.setPathway(payload.pathway());
-            ClientDataCache.setSequence(payload.sequence());
-        });
+        context.enqueueWork(() -> ClientDataCache.setIdentity(payload.pathway(), payload.sequence(), payload.abilities()));
     }
 
     /**

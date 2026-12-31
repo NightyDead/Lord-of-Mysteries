@@ -9,6 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 非凡途径注册中心
@@ -18,6 +20,22 @@ import java.util.Map;
 public class PathwayRegistry {
     /** 途径注册表，以 ResourceLocation 为键存储所有已注册的途径实例 */
     private static final Map<ResourceLocation, AbstractPathway> PATHWAYS = new HashMap<>();
+
+    /** 同一源质下的不同途径相邻。命运之轮没有相邻途径。 */
+    private static final List<Set<String>> GROUPS = List.of(
+            Set.of("fool", "error", "door"),
+            Set.of("visionary", "hanged_man", "sun", "tyrant", "white_tower"),
+            Set.of("darkness", "death", "twilight_giant"),
+            Set.of("red_priest", "demoness"),
+            Set.of("hermit", "paragon"),
+            Set.of("abyss", "chained"),
+            Set.of("moon", "mother"),
+            Set.of("justiciar", "black_emperor"),
+            Set.of("wheel_of_fortune"));
+
+    public static boolean areAdjacent(String from, String to) {
+        return !from.equals(to) && GROUPS.stream().anyMatch(group -> group.contains(from) && group.contains(to));
+    }
 
     static {
         // 注册占卜家（Fool）途径

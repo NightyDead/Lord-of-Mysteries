@@ -6,6 +6,7 @@ import com.nightydead.lordofmysteries.item.ModItems;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
@@ -14,7 +15,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/** 每种植物及其加工品在知识之书中共用一条记录。 */
+/** 知识之书和药师小屋共用的草药表，每种植株及其加工品对应一条记录。 */
 public enum Herb implements StringRepresentable {
     NIGHT_PERFUME_HERB(ModBlocks.NIGHT_PERFUME_HERB, ModItems.NIGHT_PERFUME_JUICE),
     GOLD_MINT_HERB(ModBlocks.GOLD_MINT_HERB, ModItems.GOLD_MINT_LEAF),
@@ -56,6 +57,10 @@ public enum Herb implements StringRepresentable {
 
     public Item plant() {
         return plant.asItem();
+    }
+
+    public Block plantBlock() {
+        return plant.get();
     }
 
     public Item product() {

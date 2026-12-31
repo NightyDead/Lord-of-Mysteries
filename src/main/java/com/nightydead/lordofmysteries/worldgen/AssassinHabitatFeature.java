@@ -1,28 +1,19 @@
 package com.nightydead.lordofmysteries.worldgen;
 
-import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.entity.ModEntities;
 import com.nightydead.lordofmysteries.entity.SerpentBird;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** 由数据包控制群系与密度。只在本区块内落点，避免相邻区块重复放巢。 */
 public final class AssassinHabitatFeature extends Feature<BlockStateConfiguration> {
-    public static final DeferredRegister<Feature<?>> FEATURES =
-            DeferredRegister.create(Registries.FEATURE, LordofMysteries.MODID);
-    static {
-        FEATURES.register("assassin_habitat", AssassinHabitatFeature::new);
-    }
-
     public AssassinHabitatFeature() {
         super(BlockStateConfiguration.CODEC);
     }

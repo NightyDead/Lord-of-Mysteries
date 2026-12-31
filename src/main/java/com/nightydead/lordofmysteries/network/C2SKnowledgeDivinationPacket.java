@@ -1,15 +1,15 @@
 package com.nightydead.lordofmysteries.network;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
-import com.nightydead.lordofmysteries.pathway.impl.fool.FoolPathway;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
-import com.nightydead.lordofmysteries.data.PlayerData;
+import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.data.PotionRecipeData;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
+import com.nightydead.lordofmysteries.skills.DivinationHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -82,7 +81,7 @@ public record C2SKnowledgeDivinationPacket() implements CustomPacketPayload {
 
             player.getExistingData(ModAttachments.PLAYER_DATA.get()).ifPresent(data -> {
                 // ==================== 校验：必须是占卜家途径的非凡者 ====================
-                if (!FoolPathway.isSeer(data.getCurrentPathway(), data.getCurrentSequence())) {
+                if (!data.getAbilities().has("fool", 9)) {
                     player.displayClientMessage(
                             Component.translatable("message.lordofmysteries.divination.not_seer", "知识载体"), true);
                     return;
@@ -145,19 +144,8 @@ public record C2SKnowledgeDivinationPacket() implements CustomPacketPayload {
                 // 灵性消耗应用同序列堆叠倍率（理智不享受折扣，与吸收机制一致）
                 int effectiveSpirit = Math.max(1, Math.round(spiritCost * data.getStackCostMultiplier()));
 
-                if (data.getSpirituality() < effectiveSpirit) {
-                    player.displayClientMessage(
-                            Component.translatable("message.lordofmysteries.divination.no_spirituality", effectiveSpirit), true);
-                    return;
-                }
-
-                // ==================== 扣除灵性 / 理智 ====================
-                data.addSpirituality(-effectiveSpirit);
-                data.addSanity(-sanityCost);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                PacketDistributor.sendToPlayer(player,
-                        new SyncSpiritualityPacket(data.getSpirituality(), data.getMaxSpiritual()));
-                PacketDistributor.sendToPlayer(player, new SyncSanityPacket(data.getSanity(), data.getMaxSanity()));
+                MysticalCost cost = MysticalCost.of(player, effectiveSpirit, sanityCost);
+                if (!DivinationHandler.tryPay(player, data, cost)) return;
 
                 // ==================== 知识载体转化为魔药配方（主材不消耗） ====================
                 ItemStack vessel = player.getItemInHand(vesselHand);
@@ -176,20 +164,15 @@ public record C2SKnowledgeDivinationPacket() implements CustomPacketPayload {
                     }
                 }
 
-                // ==================== 成功：增加消化度（与其它占卜一致） ====================
-                int gain = PlayerData.getDigestionGain(data.getCurrentSequence());
-                data.addDigestion(gain);
-                player.setData(ModAttachments.PLAYER_DATA.get(), data);
-                PacketDistributor.sendToPlayer(player,
-                        new SyncDigestionPacket(data.getDigestion(), data.getEffectiveMaxDigestion()));
+                DivinationHandler.rewardSuccess(player, data);
 
                 String pathKey = "pathway." + LordofMysteries.MODID + "." + recipe.pathway();
                 player.displayClientMessage(
                         Component.translatable("message.lordofmysteries.knowledge_divination.success",
-                                Component.translatable(pathKey), recipe.sequence(), effectiveSpirit, sanityCost), true);
+                                Component.translatable(pathKey), recipe.sequence(), cost.spirituality(), cost.sanity()), true);
 
                 // ==================== 理智归零：即时触发失控（15 秒倒计时） ====================
-                if (data.getSanity() <= 0 && data.getSdcTicks() == -1) {
+                if (cost.sanity() > 0 && data.getSanity() <= 0 && data.getSdcTicks() == -1) {
                     ModMysticalMechanics.triggerMadnessOnSanityZero(player, data);
                     player.setData(ModAttachments.PLAYER_DATA.get(), data);
                     ModMysticalMechanics.syncAllData(player, data);

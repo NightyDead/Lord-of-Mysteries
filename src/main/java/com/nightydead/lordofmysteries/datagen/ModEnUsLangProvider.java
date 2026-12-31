@@ -59,7 +59,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
-        add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "Find star crystal and lava octopus blood at the observatory. The apothecary has pure water and both juices. Craft leaves and powder from gold mint and dragon blood herb in its garden. Both ruins have a cauldron and a bottle.");
+        add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "The observatory holds star crystals and lava octopus blood. Apothecary cottages supply pure water, night perfume juice and poison hemlock juice. Gardens vary, so look for gold mint and dragon blood herb. Both sites have equipment to mix and bottle potions.");
         add("screen.lordofmysteries.knowledge.recipe.seer_ruins.title", "Tower and herb garden");
         add("screen.lordofmysteries.knowledge.journal.survey", "Look for survey maps in shipwreck map chests, cartographer houses, ruined portals and outposts. Each ruin also holds a map to the other. A red cross marks the site. A blank map means none was found nearby.");
         add("screen.lordofmysteries.knowledge.journal.survey.title", "Survey maps");
@@ -67,7 +67,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.journal.cottage.title", "Ruined Apothecary");
         add("screen.lordofmysteries.knowledge.journal.observatory", "Look for a broken stone tower crowned by a copper ring and a glowing crystal. A chest near the ground-floor shelves holds the Seer formula and its main ingredients.");
         add("screen.lordofmysteries.knowledge.journal.observatory.title", "Abandoned Observatory");
-        add("tooltip.lordofmysteries.potion.advancement", "For advancement. Mortals should start at Sequence 9.");
+        add("tooltip.lordofmysteries.potion.advancement", "Mortals have only a %s chance of success. Failure causes loss of control.");
         add("map.lordofmysteries.apothecary_ruin", "Ruined Apothecary Survey");
         add("map.lordofmysteries.abandoned_observatory", "Abandoned Observatory Survey");
         add("message.lordofmysteries.cauldron.finished_potion", "A finished potion cannot be used as an ingredient.");
@@ -113,6 +113,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
             // 途径显示名称
             String pathwayDisplay = PATHWAY_EN.getOrDefault(pathwayId, toDisplayName(pathwayId));
             add("pathway.lordofmysteries." + pathwayId, pathwayDisplay);
+            add(ModItems.getUniqueness(pathwayId), toDisplayName(engNames[9]) + " Uniqueness");
 
             for (int seq = 9; seq >= 0; seq--) {
                 int idx = 9 - seq;
@@ -396,6 +397,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.mortal", "No potion recipes learned yet");
         add("screen.lordofmysteries.knowledge.learned_recipes", "Learned Recipes");
         add("screen.lordofmysteries.knowledge.pathway_recipes", "Pathway Recipes");
+        add("screen.lordofmysteries.knowledge.creative", "In Creative mode, actions cost no Spirituality or Sanity. Successful divinations and valid acting still grant Digestion.");
         add("screen.lordofmysteries.knowledge.current_identity", "Current Identity");
         add("screen.lordofmysteries.knowledge.skills", "Mastered Skills");
         add("screen.lordofmysteries.knowledge.main_materials", "Then · Main ingredients (%s)");
@@ -451,11 +453,11 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.recipe.infusion", "A Beyonder must spend %s Spirituality to mix this potion.");
         add("screen.lordofmysteries.knowledge.recipe.missing", "Only the potion’s name survives. Its ingredients and preparation method are lost.");
         add("screen.lordofmysteries.knowledge.recipe.sources", "Ingredient sources");
-        add("screen.lordofmysteries.knowledge.recipe.caution", "Sanity must exceed %s before consumption.");
+        add("screen.lordofmysteries.knowledge.recipe.caution", "Sanity must exceed %s before consumption, except in Creative mode.");
         add("screen.lordofmysteries.knowledge.alchemy.empty.title", "Alchemy guide");
         add("screen.lordofmysteries.knowledge.alchemy.empty", "Learn a potion recipe or become a Beyonder to reveal the equipment and brewing instructions.");
         add("screen.lordofmysteries.knowledge.alchemy.tools.title", "Equipment");
-        add("screen.lordofmysteries.knowledge.alchemy.tools", "Both ruins have an alchemy cauldron and a glass bottle in the chest. To make your own cauldron, surround a regular cauldron with eight blackstone blocks in a crafting table.");
+        add("screen.lordofmysteries.knowledge.alchemy.tools", "The observatory and apothecary cottage each have an alchemy cauldron and a chest with a glass bottle. To craft an alchemy cauldron, surround a regular cauldron with eight blackstone blocks. Look for blackstone along underground lava lakes in the Overworld.");
         add("screen.lordofmysteries.knowledge.alchemy.order.title", "Ingredient order");
         add("screen.lordofmysteries.knowledge.alchemy.order", "Press [%s] on the cauldron to add one item. Add all auxiliary ingredients first, then the main ingredients. Order within each group is up to you. One pure characteristic of the same pathway and sequence can replace all main ingredients.");
         add("screen.lordofmysteries.knowledge.alchemy.check.title", "Checking ingredients");
@@ -466,7 +468,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.alchemy.risk", "A failed brew consumes the auxiliary ingredients and can drain nearby players’ health and Sanity. Mortals should begin with a Sequence 9 potion. Low Sanity, switching pathways or skipping a sequence can lead to loss of control.");
         add("screen.lordofmysteries.knowledge.abilities.empty.title", "Mortal");
         add("screen.lordofmysteries.knowledge.abilities.empty", "Becoming a Beyonder reveals the current pathway, sequence, abilities and potion digestion progress.");
-        add("screen.lordofmysteries.knowledge.abilities.advance", "Once the potion is fully digested, you may attempt to advance to Sequence %s, %s.");
+        add("screen.lordofmysteries.knowledge.abilities.advance", "Next in your pathway is Sequence %s, %s.");
         add("screen.lordofmysteries.knowledge.abilities.vision.title", "Spirit Vision");
         add("screen.lordofmysteries.knowledge.abilities.vision", "Press [%s] to toggle Spirit Vision. It highlights nearby creatures and drains Spirituality while active.");
         add("screen.lordofmysteries.knowledge.abilities.wheel", "Equip up to 4 skills in Wheel & HUD. Hold [%s] and point, then release to cast or select. Return to center to cancel. Press [%s] to cast the current skill.");
@@ -476,7 +478,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("screen.lordofmysteries.knowledge.abilities.knowledge", "Hold a Knowledge Vessel in one hand and a main ingredient in the other. A successful divination turns the vessel into the corresponding recipe. Divining a higher sequence costs more Spirituality and Sanity.");
         add("screen.lordofmysteries.knowledge.journal.apprentice.title", "Cleric ranks and recipes");
         add("screen.lordofmysteries.knowledge.journal.apprentice", "Clerics collect manuscripts from many pathways. Novices may offer Sequence 9, apprentices Sequence 8 and journeymen Sequence 7. A new offer may belong to a different pathway.");
-        add("screen.lordofmysteries.knowledge.recipe.mortal", "Mortals risk losing control if they drink this potion. Sequence 9 is the recommended starting point.");
+        add("screen.lordofmysteries.knowledge.recipe.mortal", "Mortals have only a %s chance of success with this potion. Failure causes loss of control. Begin with Sequence 9.");
 
         // ==================== Minecraft 结构名称翻译 ====================
         add("structure.minecraft.pillager_outpost", "Pillager Outpost");
@@ -530,25 +532,32 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("tooltip.lordofmysteries.characteristic.info", "Pathway: %s · Sequence %d");
         add("tooltip.lordofmysteries.characteristic.law", "§5\"The Law of Beyonder Characteristics Indestructibility\"");
         add("tooltip.lordofmysteries.characteristic.aggregated_title", "--- Aggregated Characteristics ---");
-        add("tooltip.lordofmysteries.characteristic.aggregated_warning", "§cDevouring directly shatters your sanity and causes instant loss of control! Separate it with a Ritual Altar first.");
+        add("tooltip.lordofmysteries.characteristic.aggregated_warning", "§cSwallowing this directly causes immediate loss of control! Separate the characteristics at a Ritual Altar first.");
         add("tooltip.lordofmysteries.potion.title", "--- Beyonder Potion ---");
         add("tooltip.lordofmysteries.potion.pathway", "Pathway: %s");
         add("tooltip.lordofmysteries.potion.sequence", "Sequence: %d");
         add("tooltip.lordofmysteries.potion.empty_warning", "§cEmpty — no pathway data!");
 
         // ==================== 获取方式描述 ====================
-        add("acquisition.lordofmysteries.potion_recipe.fool_9", "Lava Octopuses in Nether lava lakes may drop blood. It floats on lava without burning. Mining amethyst clusters without Silk Touch may yield Star Crystals. Heating a water bottle in a furnace or smoker produces Pure Water.");
+        add("acquisition.lordofmysteries.potion_recipe.fool_9", "Look for Lava Octopuses in Blackstone Lava Lakes in the Overworld (Y=-52 to -12). They are more common in Nether lava lakes. They may drop blood that floats on lava without burning. Mine amethyst clusters without Silk Touch for a chance at Star Crystals. Heat a water bottle in a furnace or smoker for Pure Water.");
         add("acquisition.lordofmysteries.potion_recipe.fool_8", "Adult goats may drop a horn crystal. On the day of a full moon, breaking a rose bush without Silk Touch may yield a Complete Human-Face Rose. Heating a water bottle in a furnace or smoker produces Pure Water.");
 
         // ==================== 非凡者系统消息 ====================
         add("message.lordofmysteries.absorption.start", "§d[Characteristics] §fYou try to forcefully absorb a mass of freshly raw characteristics...");
         add("message.lordofmysteries.sanity.collapse.irreversible", "§4[Sanity Collapse] §cThe remnant sanity failed to stand against the madness. Your loss of control has become irreversible...");
         add("message.lordofmysteries.sanity.collapse.immediate", "§4[Sanity Collapse] §cAlthough the potion was successfully integrated, your mental defense line completely shattered! You lost control due to zero sanity!");
-        add("message.lordofmysteries.sanity.collapse.aggregated", "§4[Sanity Collapse] §cForcibly devouring the raw aggregated characteristic shattered your sanity in an instant!");
+        add("message.lordofmysteries.sanity.collapse.aggregated", "§4[Contamination] §cYou lost control after swallowing an aggregated characteristic!");
         add("message.lordofmysteries.sanity.insufficient", "§c[Sanity Exhausted] §4Your mind can no longer endure another divine impact — sanity would reach zero!");
         add("message.lordofmysteries.rejection.mortal", "§c[Divine Rejection] §4A mortal flesh attempts to steal a high-order position without a proper ritual for %s!");
-        add("message.lordofmysteries.cross_pathway.miracle", "§4[Aberration] §eA miracle happened! You managed to forcefully contain a potion from a foreign pathway...");
         add("message.lordofmysteries.rejection.beyonder", "§c[Divine Imbalance] §4You did not perform the proper ritual for Sequence %d! The divinity tore your flesh apart instantly!");
+        add("itemGroup.uniqueness_tab", "Uniqueness");
+        add("message.lordofmysteries.cross_pathway.success", "§6[Pathway Change] §fYou advanced to the %s pathway, Sequence %s. You retain your earlier abilities.");
+        add("message.lordofmysteries.ability.restored", "§6[Ability Restored] §fYou have fully mastered the abilities of the %s.");
+        add("screen.lordofmysteries.knowledge.abilities.profile", "Ability Sources");
+        add("screen.lordofmysteries.knowledge.abilities.restore", "Inherited abilities operate at %1$s strength until you take their own potion. The chance of restoring full strength is %2$s. Skill descriptions show base values at full strength.");
+        add("screen.lordofmysteries.knowledge.abilities.cross_pathway", "With sufficient Sanity and the required ritual, your chance of advancing one Sequence by potion equals your digestion percentage. Full digestion guarantees success in your pathway. Neighboring pathways retain 80% of that chance and other pathways retain 50%.");
+        add("screen.lordofmysteries.knowledge.herb.regrowth.title", "Flowering and Propagation");
+        add("screen.lordofmysteries.knowledge.herb.regrowth", "Bone meal makes a sheared shadow poison flower bloom again. Apply it to a flowering plant to grow new plants on suitable ground nearby.");
         add("message.lordofmysteries.upgrade.success", "§6[Divine Resonance] §fYou successfully advanced to Sequence %d!");
         add("message.lordofmysteries.contamination.loss_of_control", "§c[Incomprehensible Contamination] §4You have lost control!");
         add("message.lordofmysteries.madness.whisper", "§5You hear incomprehensible murmurs... Consciousness fading away...");
@@ -557,6 +566,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("message.lordofmysteries.characteristic.dropped", "§e[Characteristic Precipitated] §fYour Beyonder characteristics have precipitated into an aggregated mass...");
         add("message.lordofmysteries.characteristic.transferred", "§e[Beyonder Characteristics] §fThe Aberration now carries your characteristics. Defeat it to recover them.");
         add("message.lordofmysteries.characteristic.stack", "§6[Resonance] §fYou successfully integrated an additional Sequence %d characteristic. Your abilities are enhanced!");
+        add("entity.lordofmysteries.lava_octopus", "Lava Octopus");
         add("entity.lordofmysteries.lost_control", "Aberration");
         add("entity.lordofmysteries.lost_control.named", "§4Aberrant %s");
         add("entity.lordofmysteries.madness_zombie", "§4Lost Control: %s");

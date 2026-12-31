@@ -1,9 +1,15 @@
 package com.nightydead.lordofmysteries.skills;
 
+import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.data.MysticalCost;
+import com.nightydead.lordofmysteries.data.PlayerData;
+import com.nightydead.lordofmysteries.network.SyncDigestionPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Mob;
@@ -14,34 +20,57 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 import java.util.*;
 
 /**
- * 占卜技能处理器 — 吉凶与矿物占卜
+ * 占卜结算、吉凶与矿物占卜
  * <p>
  * 玩家手持矿物类物品（矿石、粗矿、矿石块、锭、粒）时触发占卜，
  * 在 32 格半径内搜索对应的原矿，生成金色粒子轨迹指引方向
  */
 public class DivinationHandler {
+    private static final int FAILURE_SANITY_LOSS = 5;
+
+    public static boolean tryPay(ServerPlayer player, PlayerData data, MysticalCost cost) {
+        if (data.getSpirituality() < cost.spirituality()) {
+            player.displayClientMessage(Component.translatable(
+                    "message.lordofmysteries.divination.no_spirituality", cost.spirituality()), true);
+            return false;
+        }
+        cost.applyAndSync(player, data);
+        return true;
+    }
+
+    public static void penalizeFailedSearch(ServerPlayer player, PlayerData data) {
+        MysticalCost.of(player, 0, FAILURE_SANITY_LOSS).applyAndSync(player, data);
+    }
+
+    public static void rewardSuccess(ServerPlayer player, PlayerData data) {
+        data.addDigestion(PlayerData.getDigestionGain(data.getCurrentSequence()));
+        PacketDistributor.sendToPlayer(player,
+                new SyncDigestionPacket(data.getDigestion(), data.getEffectiveMaxDigestion()));
+    }
 
     /** 灵摆仅给出前路征兆，允许隔门探查，不加载未生成的区块。 */
     public static String readOmen(Player player) {
+        int range = Math.round(12 * player.getData(ModAttachments.PLAYER_DATA).getAbilities().power("fool", 9));
         var level = player.level();
         var forward = Vec3.directionFromRotation(0, player.getYRot());
         var start = player.position();
-        var area = player.getBoundingBox().expandTowards(forward.scale(12)).inflate(3);
+        var area = player.getBoundingBox().expandTowards(forward.scale(range)).inflate(3);
         boolean danger = false;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, area, m -> m.isAlive()
                 && (m instanceof Enemy || m.getTarget() == player) && !m.isAlliedTo(player))) {
             var offset = mob.position().subtract(start);
             double along = offset.dot(forward);
-            if (along < 0 || along > 12 || offset.lengthSqr() - along * along > 9) continue;
+            if (along < 0 || along > range || offset.lengthSqr() - along * along > 9) continue;
             if (mob.getTarget() == player || along <= 4) return "peril";
             danger = true;
         }
-        for (int i = 1; i <= 12; i++) {
+        for (int i = 1; i <= range; i++) {
             BlockPos pos = BlockPos.containing(start.add(forward.scale(i)));
             var chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()),
                     SectionPos.blockToSectionCoord(pos.getZ()));

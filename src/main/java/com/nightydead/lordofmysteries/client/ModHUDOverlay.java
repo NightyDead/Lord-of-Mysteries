@@ -75,9 +75,10 @@ public class ModHUDOverlay {
         var skill = ClientDataCache.getAvailableSelectedSkill();
         if (skill == null) return;
         int width = graphics.guiWidth(), height = graphics.guiHeight();
-        Component label = Component.translatable("hud.lordofmysteries.selected_skill", skill.name());
+        Component name = skill.displayName(ClientDataCache.getAbilities());
+        Component label = Component.translatable("hud.lordofmysteries.selected_skill", name);
         boolean narrow = width - font.width(label) - 29 < width / 2 + 96;
-        if (narrow) label = skill.name();
+        if (narrow) label = name;
         int textX = width - font.width(label) - 10;
         int iconX = narrow ? width - 26 : textX - 19;
         int y = height - 29;

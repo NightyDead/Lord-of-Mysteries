@@ -27,7 +27,7 @@ public final class AssassinVision {
         focusedAlertId = -1;
         int alertedId = ClientDataCache.getAssassinState().alertedEntityId();
         if (alertedId < 0 || !hasAssassinView(mc)) return;
-        var target = DemonessPathway.getFocusedMob(mc.player);
+        var target = DemonessPathway.getFocusedMob(mc.player, power());
         if (target != null && target.getId() == alertedId) focusedAlertId = alertedId;
     }
 
@@ -44,11 +44,16 @@ public final class AssassinVision {
                 && mc.player.isAlive() && !mc.player.isSpectator();
     }
 
-    public static boolean shouldBrighten() {
+    private static float power() {
+        return ClientDataCache.getAbilities().power("demoness", 9);
+    }
+
+    public static float nightVisionPower() {
         Minecraft mc = Minecraft.getInstance();
         return hasAssassinView(mc) && !ClientDataCache.isSpiritVisionActive()
                 && !mc.player.hasEffect(MobEffects.NIGHT_VISION) && !mc.player.hasEffect(MobEffects.CONDUIT_POWER)
-                && !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.hasEffect(MobEffects.DARKNESS);
+                && !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.hasEffect(MobEffects.DARKNESS)
+                ? power() : 0;
     }
 
     private static boolean canFocus(Minecraft mc) {
@@ -78,8 +83,8 @@ public final class AssassinVision {
     public static void onFov(ViewportEvent.ComputeFov event) {
         Minecraft mc = Minecraft.getInstance();
         if (!event.usedConfiguredFov() || !mc.options.keyUse.isDown() || !canFocus(mc)) return;
-        // 按透视投影的焦距放大 1.5 倍，保留玩家自己的基础视野。
+        // 只缩放鹰眼的额外倍率，保留玩家自己的基础视野。
         double halfAngle = Math.toRadians(event.getFOV()) / 2;
-        event.setFOV(2 * Math.toDegrees(Math.atan(Math.tan(halfAngle) / 1.5)));
+        event.setFOV(2 * Math.toDegrees(Math.atan(Math.tan(halfAngle) / (1 + 0.5 * power()))));
     }
 }
