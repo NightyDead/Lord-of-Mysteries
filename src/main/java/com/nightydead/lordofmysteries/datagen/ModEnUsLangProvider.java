@@ -59,6 +59,10 @@ public class ModEnUsLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("merchant.lordofmysteries.supply.nearby", "%1$s offers supplies at (%2$s, %3$s, %4$s). Sneak and interact with an empty main hand or paper.");
+        add("merchant.lordofmysteries.supply.wandering", "%1$s offers supplies at (%2$s, %3$s, %4$s). Sneak and interact with an empty main hand. Traders may be invisible at night.");
+        add("screen.lordofmysteries.knowledge.journal.outreach.title", "Supplies in the wild");
+        add("screen.lordofmysteries.knowledge.journal.outreach", "After a few minutes, mortals on the Overworld surface may meet a wandering trader if no supplier is nearby. With an empty main hand, use [%1$s] + [%2$s]. Trade kelp, cobblestone or logs for emeralds to buy paper, formulas and ingredients.");
         add("camp.lordofmysteries.merchant", "Caravan merchant");
         add("camp.lordofmysteries.herbalist", "Caravan herbalist");
         add("screen.lordofmysteries.knowledge.journal.camp.title", "Caravan camps");

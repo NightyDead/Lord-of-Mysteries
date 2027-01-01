@@ -59,17 +59,21 @@ public final class ApothecaryTrades {
             new Material("shadow_poison_flower_root", "demoness", ModItems.SHADOW_POISON_FLOWER_ROOT, 12, 5),
             new Material("serpent_bird_black_feather", "demoness", ModItems.SERPENT_BIRD_BLACK_FEATHER, 16, 8));
 
+    static boolean isSupplier(AbstractVillager trader) {
+        return trader.isAlive() && !trader.isBaby() && (trader instanceof WanderingTrader
+                || trader instanceof Villager villager && (villager.getVillagerData().getProfession() == VillagerProfession.CLERIC
+                || CampResidents.isResident(villager)));
+    }
+
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
         boolean borrow = event.getItemStack().is(Items.GLASS_BOTTLE);
-        if (event.getHand() != InteractionHand.MAIN_HAND || !(borrow || event.getItemStack().is(Items.PAPER))
+        boolean emptyHand = event.getItemStack().isEmpty();
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(borrow || emptyHand || event.getItemStack().is(Items.PAPER))
                 || !player.isShiftKeyDown() || player.isSpectator()
                 || !(event.getTarget() instanceof AbstractVillager trader)
-                || !(trader instanceof WanderingTrader || trader instanceof Villager villager
-                    && (villager.getVillagerData().getProfession() == VillagerProfession.CLERIC
-                        || CampResidents.isResident(villager)))
-                || trader.isBaby() || !trader.isAlive() || trader.isSleeping() || trader.isTrading()) return;
+                || !isSupplier(trader) || trader.isSleeping() || trader.isTrading()) return;
 
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(player.level().isClientSide));
@@ -80,7 +84,7 @@ public final class ApothecaryTrades {
     }
 
     // 和玩家背包一起保存。换商人、死亡或断线不影响订单，纸条只作提示，不能凭条重复领货。
-    private static CompoundTag ledger(ServerPlayer player) {
+    static CompoundTag ledger(ServerPlayer player) {
         CompoundTag data = player.getPersistentData();
         if (!data.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
             data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
@@ -154,6 +158,13 @@ public final class ApothecaryTrades {
         private void addSupplies() {
             offer(new ItemCost(Items.BEETROOT, 24), null, new ItemStack(Items.EMERALD));
             offer(new ItemCost(Items.OAK_LOG, 16), null, new ItemStack(Items.EMERALD));
+            for (Item wood : List.of(Items.SPRUCE_LOG, Items.BIRCH_LOG, Items.JUNGLE_LOG, Items.ACACIA_LOG,
+                    Items.DARK_OAK_LOG, Items.CHERRY_LOG, Items.MANGROVE_LOG)) {
+                offer(new ItemCost(wood, 16), null, new ItemStack(Items.EMERALD));
+            }
+            offer(new ItemCost(Items.KELP, 12), null, new ItemStack(Items.EMERALD));
+            offer(new ItemCost(Items.COBBLESTONE, 16), null, new ItemStack(Items.EMERALD));
+            offer(emeralds(1), null, new ItemStack(Items.PAPER, 4));
             for (var recipe : PotionRecipeRegistry.getAll()) {
                 if (!recipe.isDiscoverable() || recipe.sequence() != 9) continue;
                 var paper = new ItemStack(ModItems.POTION_RECIPE.get());

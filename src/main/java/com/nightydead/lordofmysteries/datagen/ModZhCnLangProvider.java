@@ -59,6 +59,10 @@ public class ModZhCnLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("merchant.lordofmysteries.supply.nearby", "附近的%1$s可提供药材。位置（%2$s，%3$s，%4$s），主手留空或持纸潜行交谈。");
+        add("merchant.lordofmysteries.supply.wandering", "附近的%1$s可提供药材。位置（%2$s，%3$s，%4$s），主手留空潜行交谈。夜间商人可能隐身。");
+        add("screen.lordofmysteries.knowledge.journal.outreach.title", "野外补给");
+        add("screen.lordofmysteries.knowledge.journal.outreach", "若附近没有药材商，凡人在主世界地表停留几分钟后，有机会遇到流浪商人。主手留空，按住[%1$s]对其按[%2$s]。海带、圆石或原木可换绿宝石，用于购买纸张、配方和药材。");
         add("camp.lordofmysteries.merchant", "商队行商");
         add("camp.lordofmysteries.herbalist", "随队药师");
         add("screen.lordofmysteries.knowledge.journal.camp.title", "商队营地");
