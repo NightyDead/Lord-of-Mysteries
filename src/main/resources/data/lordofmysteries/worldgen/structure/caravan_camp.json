@@ -1,0 +1,7 @@
+{
+  "type": "lordofmysteries:surface_ruin",
+  "camp": true,
+  "biomes": "#lordofmysteries:has_structure/caravan_camp",
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

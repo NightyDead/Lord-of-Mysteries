@@ -6,9 +6,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.nightydead.lordofmysteries.LordofMysteries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -23,17 +25,22 @@ public final class RuinStructure extends Structure {
     private static final DeferredRegister<StructurePieceType> PIECES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, LordofMysteries.MODID);
     private static final MapCodec<RuinStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            settingsCodec(instance), Codec.BOOL.fieldOf("observatory").forGetter(s -> s.observatory)
+            settingsCodec(instance), Codec.BOOL.optionalFieldOf("observatory", false).forGetter(s -> s.observatory),
+            Codec.BOOL.optionalFieldOf("camp", false).forGetter(s -> s.camp)
     ).apply(instance, RuinStructure::new));
     private static final Supplier<StructureType<RuinStructure>> TYPE = TYPES.register("surface_ruin", () -> () -> CODEC);
     static final Supplier<StructurePieceType> PIECE = PIECES.register("surface_ruin",
             () -> (StructurePieceType.ContextlessType) RuinPiece::new);
+    static final Supplier<StructurePieceType> CAMP_PIECE = PIECES.register("caravan_camp",
+            () -> (StructurePieceType.ContextlessType) CaravanCampPiece::new);
 
     private final boolean observatory;
+    private final boolean camp;
 
-    private RuinStructure(StructureSettings settings, boolean observatory) {
+    private RuinStructure(StructureSettings settings, boolean observatory, boolean camp) {
         super(settings);
         this.observatory = observatory;
+        this.camp = camp;
     }
 
     public static void register(IEventBus bus) {
@@ -48,6 +55,7 @@ public final class RuinStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (camp && overlapsRuin(context)) return Optional.empty();
         int x = context.chunkPos().getMiddleBlockX();
         int z = context.chunkPos().getMiddleBlockZ();
         int low = surface(context, x, z);
@@ -64,7 +72,19 @@ public final class RuinStructure extends Structure {
 
         BlockPos floor = new BlockPos(x, (low + high + 1) >> 1, z);
         return Optional.of(new GenerationStub(floor, builder ->
-                builder.addPiece(new RuinPiece(floor, context.random(), observatory))));
+                builder.addPiece(camp ? new CaravanCampPiece(floor, context.random())
+                        : new RuinPiece(floor, context.random(), observatory))));
+    }
+
+    private static boolean overlapsRuin(GenerationContext context) {
+        var sets = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        var pos = context.chunkPos();
+        for (String id : new String[]{"apothecary_ruin", "abandoned_observatory"}) {
+            var set = sets.get(ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, id));
+            if (set != null && set.placement() instanceof RandomSpreadStructurePlacement spread
+                    && spread.getPotentialStructureChunk(context.seed(), pos.x, pos.z).equals(pos)) return true;
+        }
+        return false;
     }
 
     private static int surface(GenerationContext context, int x, int z) {

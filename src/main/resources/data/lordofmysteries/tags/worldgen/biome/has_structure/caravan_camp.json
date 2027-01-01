@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#lordofmysteries:has_structure/surface_ruin",
+    "minecraft:desert",
+    "minecraft:beach",
+    "minecraft:snowy_beach",
+    "minecraft:jungle",
+    "minecraft:dark_forest",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:birch_forest",
+    "minecraft:windswept_forest",
+    "minecraft:badlands"
+  ]
+}

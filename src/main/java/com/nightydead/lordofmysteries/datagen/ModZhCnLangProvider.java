@@ -59,6 +59,10 @@ public class ModZhCnLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("camp.lordofmysteries.merchant", "商队行商");
+        add("camp.lordofmysteries.herbalist", "随队药师");
+        add("screen.lordofmysteries.knowledge.journal.camp.title", "商队营地");
+        add("screen.lordofmysteries.knowledge.journal.camp", "循炊烟寻找两顶帐篷。主手持纸，按住[%1$s]对行商或药师按[%2$s]，可采购材料、委托加工或领取订单。营地有制图台和公共炼药锅。");
         add("screen.lordofmysteries.knowledge.journal.fieldwork.title", "材料勘测");
         add("screen.lordofmysteries.knowledge.journal.fieldwork", "主手持纸，按住[%1$s]对制图台按[%2$s]。在野外也可手持空地图，对空气使用同样的按键。选取草药、紫晶洞或黑石熔岩湖，在周围各 8 个区块内勘测已生成的地形，核实产地后才消耗一份材料。");
         add("survey.lordofmysteries.geode", "紫晶洞勘探图");

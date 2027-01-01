@@ -362,6 +362,8 @@ public class KnowledgeScreen extends Screen {
         addHeading(text("journal.intro"), BODY);
         note("journal.observatory", Items.AMETHYST_SHARD, GOLD);
         note("journal.cottage", Items.FLOWER_POT, GREEN);
+        note("journal.camp", Items.CAMPFIRE, GOLD, minecraft.options.keyShift.getTranslatedKeyMessage(),
+                minecraft.options.keyUse.getTranslatedKeyMessage());
         note("journal.survey", Items.MAP, GOLD);
         note("journal.fieldwork", Items.PAPER, GREEN, minecraft.options.keyShift.getTranslatedKeyMessage(),
                 minecraft.options.keyUse.getTranslatedKeyMessage());

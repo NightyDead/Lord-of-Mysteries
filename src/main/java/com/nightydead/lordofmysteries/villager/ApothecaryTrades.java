@@ -6,6 +6,7 @@ import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.data.ModDataComponents;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.worldgen.CampResidents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -66,7 +67,8 @@ public final class ApothecaryTrades {
                 || !player.isShiftKeyDown() || player.isSpectator()
                 || !(event.getTarget() instanceof AbstractVillager trader)
                 || !(trader instanceof WanderingTrader || trader instanceof Villager villager
-                    && villager.getVillagerData().getProfession() == VillagerProfession.CLERIC)
+                    && (villager.getVillagerData().getProfession() == VillagerProfession.CLERIC
+                        || CampResidents.isResident(villager)))
                 || trader.isBaby() || !trader.isAlive() || trader.isSleeping() || trader.isTrading()) return;
 
         event.setCanceled(true);

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:paper",
+          "functions": [{ "function": "minecraft:set_count", "count": 4 }] }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:glass_bottle" }]
+    },
+    {
+      "rolls": 3,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:bread" },
+        { "type": "minecraft:item", "name": "minecraft:torch" },
+        { "type": "minecraft:item", "name": "minecraft:emerald" },
+        { "type": "minecraft:item", "name": "minecraft:bone_meal" }
+      ]
+    }
+  ]
+}
