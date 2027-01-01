@@ -4,6 +4,7 @@ import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.client.gui.KnowledgeScreen;
 import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress;
+import com.nightydead.lordofmysteries.data.SurveyJournal;
 import com.nightydead.lordofmysteries.item.ModItems;
 import com.nightydead.lordofmysteries.network.KnowledgeHintSeenPacket;
 import com.nightydead.lordofmysteries.pathway.AbilityProfile;
@@ -55,6 +56,10 @@ public final class KnowledgeGuide {
 
     public static Set<Herb> herbs() {
         return progress == null ? Set.of() : progress.herbs();
+    }
+
+    public static SurveyJournal journal() {
+        return progress == null ? SurveyJournal.EMPTY : progress.journal();
     }
 
     public static void bookOpened() {

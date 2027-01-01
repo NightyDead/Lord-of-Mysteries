@@ -51,6 +51,7 @@ public class ModMessages {
             SyncLearnedRecipesPacket.register(registrar);
             SyncKnowledgeProgressPacket.register(registrar);
             KnowledgeHintSeenPacket.register(registrar);
+            C2SJournalPacket.register(registrar);
             // 🗡️ 注册化纸为刀请求包（客户端 → 服务器）
             C2SPaperKnifePacket.register(registrar);
         });

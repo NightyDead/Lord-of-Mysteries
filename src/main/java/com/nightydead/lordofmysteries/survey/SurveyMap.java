@@ -1,10 +1,15 @@
 package com.nightydead.lordofmysteries.survey;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.nightydead.lordofmysteries.data.Herb;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,6 +26,21 @@ import java.util.ArrayList;
 public record SurveyMap(String kind, BlockPos entrance, BlockPos target) {
     public static final String KEY = "survey.lordofmysteries.";
     private static final String TAG = "lom_survey";
+    public static final Codec<SurveyMap> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("kind").forGetter(SurveyMap::kind),
+            BlockPos.CODEC.fieldOf("entrance").forGetter(SurveyMap::entrance),
+            BlockPos.CODEC.fieldOf("target").forGetter(SurveyMap::target)
+    ).apply(instance, SurveyMap::new));
+    public static final StreamCodec<ByteBuf, SurveyMap> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(128), SurveyMap::kind,
+            BlockPos.STREAM_CODEC, SurveyMap::entrance,
+            BlockPos.STREAM_CODEC, SurveyMap::target,
+            SurveyMap::new);
+
+    public SurveyMap {
+        entrance = entrance.immutable();
+        target = target.immutable();
+    }
 
     @Nullable
     public static Herb herb(String id) {

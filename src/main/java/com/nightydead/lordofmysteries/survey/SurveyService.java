@@ -3,6 +3,7 @@ package com.nightydead.lordofmysteries.survey;
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.block.ForageBlock;
 import com.nightydead.lordofmysteries.data.Herb;
+import com.nightydead.lordofmysteries.event.KnowledgeEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -104,8 +105,10 @@ public final class SurveyService {
                 var site = herb == null ? CaveSurvey.locate(chunk, kind.equals("geothermal")) : harvest(chunk, herb);
                 if (site != null && level.getWorldBorder().isWithinBounds(site.entrance())
                         && level.getWorldBorder().isWithinBounds(site.target())) {
-                    var map = new SurveyMap(kind, site.entrance(), site.target()).create(level);
+                    var survey = new SurveyMap(kind, site.entrance(), site.target());
+                    var map = survey.create(level);
                     if (!player.isCreative()) player.getMainHandItem().shrink(1);
+                    KnowledgeEvents.recordSurvey(player, survey);
                     if (!player.getInventory().add(map)) player.drop(map, false);
                     player.displayClientMessage(Component.translatable(SurveyMap.KEY + "found", site.entrance().toShortString()), false);
                     return false;

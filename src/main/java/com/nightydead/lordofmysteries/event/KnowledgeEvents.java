@@ -6,8 +6,10 @@ import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress.CliffClue;
 import com.nightydead.lordofmysteries.data.ModAttachments;
+import com.nightydead.lordofmysteries.data.SurveyJournal;
 import com.nightydead.lordofmysteries.entity.SerpentBird;
 import com.nightydead.lordofmysteries.network.SyncKnowledgeProgressPacket;
+import com.nightydead.lordofmysteries.survey.SurveyMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
@@ -96,6 +98,24 @@ public class KnowledgeEvents {
         }
     }
 
+    private static KnowledgeProgress collect(KnowledgeProgress progress, ItemStack stack) {
+        Herb herb = Herb.from(stack);
+        if (herb != null) return progress.discover(herb);
+        SurveyMap map = SurveyMap.read(stack);
+        return map == null ? progress : progress.withJournal(progress.journal().record(map, false));
+    }
+
+    public static void recordSurvey(ServerPlayer player, SurveyMap map) {
+        var current = player.getData(ModAttachments.KNOWLEDGE_PROGRESS);
+        updateJournal(player, current.journal().record(map, true));
+    }
+
+    public static void updateJournal(ServerPlayer player, SurveyJournal journal) {
+        var current = player.getData(ModAttachments.KNOWLEDGE_PROGRESS);
+        var updated = current.withJournal(journal);
+        if (updated != current) sync(player, updated);
+    }
+
     private static void sync(ServerPlayer player, KnowledgeProgress progress) {
         player.setData(ModAttachments.KNOWLEDGE_PROGRESS.get(), progress);
         PacketDistributor.sendToPlayer(player, new SyncKnowledgeProgressPacket(progress));
@@ -106,10 +126,8 @@ public class KnowledgeEvents {
         public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {
             // 只认玩家自己的格子。打开箱子或预览交易、合成产物不会解锁。
             if (menu.getSlot(index).container != player.getInventory()) return;
-            Herb herb = Herb.from(stack);
-            if (herb == null) return;
             var progress = player.getData(ModAttachments.KNOWLEDGE_PROGRESS.get());
-            var updated = progress.discover(herb);
+            var updated = collect(progress, stack);
             if (updated != progress) sync(player, updated);
         }
 

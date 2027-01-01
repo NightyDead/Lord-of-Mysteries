@@ -59,6 +59,19 @@ public class ModEnUsLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("screen.lordofmysteries.knowledge.tab.records", "Field notes");
+        add("screen.lordofmysteries.knowledge.records.pins", "Checklist");
+        add("screen.lordofmysteries.knowledge.records.maps", "Survey sites");
+        add("screen.lordofmysteries.knowledge.records.history", "The latest %s Overworld survey sites are saved here. Resources may have been collected since the survey.");
+        add("screen.lordofmysteries.knowledge.records.count", "Checklist (%1$s / %2$s)");
+        add("screen.lordofmysteries.knowledge.records.empty", "Select a learned formula on the left and click an ingredient to mark it. Survey maps are filed under Survey sites.");
+        add("screen.lordofmysteries.knowledge.records.remove", "Click an ingredient to remove it. The latest known survey site is shown where available.");
+        add("screen.lordofmysteries.knowledge.records.toggle", "Click an ingredient to add it to the checklist or remove it.");
+        add("screen.lordofmysteries.knowledge.records.full", "The checklist is full. Remove an ingredient first.");
+        add("screen.lordofmysteries.knowledge.records.manage", "Mark ingredients  ›");
+        add("screen.lordofmysteries.knowledge.records.stock", "In inventory × %s");
+        add("screen.lordofmysteries.knowledge.records.pinned", "[Marked] %s");
+        add("screen.lordofmysteries.knowledge.records.unpinned", "[Unmarked] %s");
         add("merchant.lordofmysteries.supply.nearby", "%1$s offers supplies at (%2$s, %3$s, %4$s). Sneak and interact with an empty main hand or paper.");
         add("merchant.lordofmysteries.supply.wandering", "%1$s offers supplies at (%2$s, %3$s, %4$s). Sneak and interact with an empty main hand. Traders may be invisible at night.");
         add("screen.lordofmysteries.knowledge.journal.outreach.title", "Supplies in the wild");

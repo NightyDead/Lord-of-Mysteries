@@ -10,6 +10,9 @@ import com.nightydead.lordofmysteries.data.Herb;
 import com.nightydead.lordofmysteries.data.KnowledgeProgress.CliffClue;
 import com.nightydead.lordofmysteries.data.MysticalCost;
 import com.nightydead.lordofmysteries.data.PotionRecipeRegistry;
+import com.nightydead.lordofmysteries.data.SurveyJournal;
+import com.nightydead.lordofmysteries.network.C2SJournalPacket;
+import com.nightydead.lordofmysteries.survey.SurveyMap;
 import com.nightydead.lordofmysteries.event.ModMysticalMechanics;
 import com.nightydead.lordofmysteries.pathway.AbilityProfile;
 import com.nightydead.lordofmysteries.recipe.PotionRecipe;
@@ -21,21 +24,27 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
@@ -76,7 +85,7 @@ public class KnowledgeScreen extends Screen {
     private final ItemStack bookIcon = new ItemStack(ModItems.KNOWLEDGE_VESSEL.get());
     /** 当前布局解析出的全部行（标题、卡片等），用于滚动渲染 */
     private final List<BookRow> rows = new ArrayList<>();
-    private enum Chapter { JOURNAL, HERBS, RECIPES, ALCHEMY, ABILITIES }
+    private enum Chapter { JOURNAL, RECORDS, HERBS, RECIPES, ALCHEMY, ABILITIES }
 
     // 同一次游戏中回来查材料时，回到刚才的章节和条目。离开存档后清空。
     private static final EnumMap<Chapter, String> BOOKMARKS = new EnumMap<>(Chapter.class);
@@ -86,6 +95,8 @@ public class KnowledgeScreen extends Screen {
     private Set<String> cachedLearned;
     private Set<Herb> cachedHerbs;
     private CliffClue cachedClue;
+    private SurveyJournal cachedJournal;
+    private final Map<Item, Integer> shownCounts = new HashMap<>();
     private String cachedPathway;
     private int cachedSequence;
     private AbilityProfile cachedAbilities;
@@ -203,7 +214,13 @@ public class KnowledgeScreen extends Screen {
                 for (BookRow row : rows) {
                     int y = originY + row.top();
                     if (y >= contentBottom) break;
-                    if (y + row.height() > contentTop) drawRow(graphics, row, y);
+                    if (y + row.height() > contentTop) {
+                        drawRow(graphics, row, y);
+                        if (row.action() != null && mouseX >= contentLeft && mouseX < contentRight
+                                && mouseY >= y && mouseY < y + row.height()) {
+                            graphics.renderOutline(contentLeft, y, contentRight - contentLeft, row.height(), GOLD);
+                        }
+                    }
                 }
             } finally {
                 graphics.disableScissor();
@@ -255,6 +272,18 @@ public class KnowledgeScreen extends Screen {
         refreshRows();
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        if (chapter != Chapter.RECORDS || minecraft.player == null || minecraft.player.tickCount % 10 != 0) return;
+        for (var entry : shownCounts.entrySet()) {
+            if (minecraft.player.getInventory().countItem(entry.getKey()) != entry.getValue()) {
+                cachedLearned = null;
+                break;
+            }
+        }
+    }
+
     /** 只在切换章节、发现新知识、身份或当前显示的进度变化时重排。 */
     private void refreshRows() {
         String pathway = ClientDataCache.getPathway();
@@ -270,6 +299,7 @@ public class KnowledgeScreen extends Screen {
                 && cachedCostExempt == costExempt
                 && cachedLearned.equals(learned) && cachedHerbs.equals(herbs)
                 && cachedClue == KnowledgeGuide.cliffClue()
+                && cachedJournal.equals(KnowledgeGuide.journal())
                 && cachedDigestion == digestion && cachedMaxDigestion == maximum) return;
         cachedPathway = pathway;
         cachedSequence = sequence;
@@ -277,6 +307,7 @@ public class KnowledgeScreen extends Screen {
         cachedLearned = learned;
         cachedHerbs = herbs;
         cachedClue = KnowledgeGuide.cliffClue();
+        cachedJournal = KnowledgeGuide.journal();
         cachedDigestion = digestion;
         cachedMaxDigestion = maximum;
         cachedCostExempt = costExempt;
@@ -293,6 +324,7 @@ public class KnowledgeScreen extends Screen {
         clearPage();
         switch (chapter) {
             case JOURNAL -> addJournal();
+            case RECORDS -> addRecords();
             case HERBS -> addHerbs();
             case RECIPES -> addRecipes(beyonder);
             case ALCHEMY -> addAlchemy(beyonder);
@@ -308,6 +340,7 @@ public class KnowledgeScreen extends Screen {
 
     private void clearPage() {
         rows.clear();
+        shownCounts.clear();
         contentHeight = 0;
         scrollGrabOffset = -1;
     }
@@ -419,7 +452,92 @@ public class KnowledgeScreen extends Screen {
     }
 
     /** 本途径优先，组内从序列 9 向上排列。未知配方不会因为预览下一序列而解锁。 */
-    private void addRecipes(boolean beyonder) {
+    private void addRecords() {
+        addEntry("pins", new ItemStack(Items.WRITABLE_BOOK), text("records.pins"), () -> {
+            addHeading(text("records.count", cachedJournal.pins().size(), SurveyJournal.MAX_PINS), GOLD);
+            addHeading(text(cachedJournal.pins().isEmpty() ? "records.empty" : "records.remove"), BODY);
+            for (String id : cachedJournal.pins()) addMaterialRow(id, true);
+        });
+        addEntry("maps", new ItemStack(Items.FILLED_MAP), text("records.maps"), () -> {
+            addHeading(text("records.maps"), GOLD);
+            addHeading(text("records.history", SurveyJournal.MAX_MAPS), BODY);
+            if (cachedJournal.maps().isEmpty()) note("journal.fieldwork", Items.PAPER, GREEN,
+                    minecraft.options.keyShift.getTranslatedKeyMessage(), minecraft.options.keyUse.getTranslatedKeyMessage());
+            for (SurveyMap map : cachedJournal.maps()) {
+                Herb herb = SurveyMap.herb(map.kind());
+                Item icon = herb != null ? herb.plant() : "geode".equals(map.kind()) ? Items.AMETHYST_SHARD : Items.BLACKSTONE;
+                addCard(map.title(), new ItemStack(icon), herb == null ? GOLD : GREEN, coordinates(map));
+            }
+        });
+        for (RecipeKey key : learnedKeys()) {
+            var recipe = PotionRecipeRegistry.get(key.pathway(), key.sequence());
+            if (recipe == null || recipe.mainMaterials().isEmpty() && recipe.auxiliaryMaterials().isEmpty()) continue;
+            var name = text("recipe.entry", key.sequence(), sequenceName(key.pathway(), key.sequence()));
+            var icon = stackOf(ModItems.getPurePotion(key.pathway(), key.sequence()));
+            addEntry(key.pathway() + ":" + key.sequence(), icon, name, () -> {
+                addHeading(name, GOLD);
+                addHeading(text("records.toggle"), BODY);
+                if (cachedJournal.pins().size() >= SurveyJournal.MAX_PINS) addHeading(text("records.full"), WARNING);
+                var ids = new LinkedHashSet<>(recipe.auxiliaryMaterials());
+                ids.addAll(recipe.mainMaterials());
+                for (String id : ids) addMaterialRow(id, false);
+            });
+        }
+    }
+
+    private static List<Paragraph> coordinates(SurveyMap map) {
+        var lines = new ArrayList<Paragraph>();
+        lines.add(new Paragraph(Component.translatable(SurveyMap.KEY + "mark", map.entrance().toShortString()), BODY));
+        if (!map.entrance().equals(map.target())) {
+            lines.add(new Paragraph(Component.translatable(SurveyMap.KEY + "target", map.target().toShortString()), MUTED));
+        }
+        return lines;
+    }
+
+    private void addMaterialRow(String id, boolean checklist) {
+        boolean pinned = cachedJournal.pins().contains(id);
+        ItemStack icon = materialIcon(id);
+        var details = new ArrayList<Paragraph>();
+        if (!icon.isEmpty() && minecraft.player != null) {
+            int count = shownCounts.computeIfAbsent(icon.getItem(), minecraft.player.getInventory()::countItem);
+            details.add(new Paragraph(text("records.stock", count), count == 0 ? WARNING : GREEN));
+        }
+        if (checklist) {
+            for (SurveyMap map : cachedJournal.maps()) {
+                if (!isSource(map, id)) continue;
+                details.add(new Paragraph(map.title(), GOLD));
+                details.addAll(coordinates(map));
+                break;
+            }
+        }
+        boolean enabled = pinned || cachedJournal.pins().size() < SurveyJournal.MAX_PINS;
+        addCard(text(pinned ? "records.pinned" : "records.unpinned", materialName(id)), icon,
+                pinned ? GOLD : MUTED, details, null, enabled ? () ->
+                        PacketDistributor.sendToServer(new C2SJournalPacket(id, !pinned)) : null);
+    }
+
+    private static boolean isSource(SurveyMap map, String material) {
+        return switch (map.kind()) {
+            case "geode" -> material.equals("star_crystal");
+            case "geothermal" -> material.equals("lava_octopus_blood");
+            default -> {
+                Herb herb = SurveyMap.herb(map.kind());
+                yield herb != null && (herb.isProduct(material)
+                        || herb == Herb.SHADOW_POISON_FLOWER && material.equals("shadow_poison_flower_root"));
+            }
+        };
+    }
+
+    private static ItemStack materialIcon(String id) {
+        if ("pure_water".equals(id)) return new ItemStack(ModItems.PURE_WATER.get());
+        for (String folder : List.of("main_material/", "auxiliary_material/")) {
+            var key = ResourceLocation.tryBuild(LordofMysteries.MODID, folder + id);
+            if (key != null && BuiltInRegistries.ITEM.containsKey(key)) return new ItemStack(BuiltInRegistries.ITEM.get(key));
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private Set<RecipeKey> learnedKeys() {
         var keys = new TreeSet<>(Comparator.comparing((RecipeKey key) -> !key.pathway().equals(cachedPathway))
                 .thenComparing(RecipeKey::pathway)
                 .thenComparing(RecipeKey::sequence, Comparator.reverseOrder()));
@@ -429,6 +547,11 @@ public class KnowledgeScreen extends Screen {
             int sequence = value.charAt(separator + 1) - '0';
             if (sequence >= 0 && sequence <= 9) keys.add(new RecipeKey(value.substring(0, separator), sequence));
         }
+        return keys;
+    }
+
+    private void addRecipes(boolean beyonder) {
+        var keys = learnedKeys();
         // 保留原有的本途径配方，包括指令设置的身份。
         if (beyonder) {
             for (int seq = cachedSequence; seq <= Math.min(9, cachedSequence + 1); seq++) {
@@ -471,6 +594,13 @@ public class KnowledgeScreen extends Screen {
             detail.add(new Paragraph(text("recipe.mortal", ModPotionItem.mortalChanceText(key.sequence())), WARNING));
         }
         addCard(name, icon, GOLD, detail);
+        String recipeId = key.pathway() + ":" + key.sequence();
+        if (cachedLearned.contains(recipeId)) {
+            addCard(text("records.manage"), new ItemStack(Items.WRITABLE_BOOK), GREEN, List.of(), null, () -> {
+                BOOKMARKS.put(Chapter.RECORDS, recipeId);
+                selectChapter(Chapter.RECORDS);
+            });
+        }
 
         addHeading(text("recipe.sources"), GOLD);
         if (key.sequence() == 9 && "fool".equals(key.pathway())) {
@@ -658,7 +788,7 @@ public class KnowledgeScreen extends Screen {
         wrap(lines, text, color, contentRight - contentLeft);
         if (!rows.isEmpty()) contentHeight += 3;
         int height = lineHeight() * lines.size();
-        rows.add(new BookRow(contentHeight, height, lines, false, color, ItemStack.EMPTY, null));
+        rows.add(new BookRow(contentHeight, height, lines, false, color, ItemStack.EMPTY, null, null));
         contentHeight += height + 2;
     }
 
@@ -668,6 +798,11 @@ public class KnowledgeScreen extends Screen {
     }
 
     private void addCard(Component title, ItemStack icon, int accent, List<Paragraph> details, ModSkills.SkillEntry skill) {
+        addCard(title, icon, accent, details, skill, null);
+    }
+
+    private void addCard(Component title, ItemStack icon, int accent, List<Paragraph> details, ModSkills.SkillEntry skill,
+                         Runnable action) {
         var lines = new ArrayList<BookLine>();
         int textWidth = contentRight - contentLeft - 2 * CARD_PADDING - (icon.isEmpty() ? 0 : ICON_SIZE + 6);
         wrap(lines, title, details.isEmpty() ? BODY : accent, textWidth);
@@ -675,7 +810,7 @@ public class KnowledgeScreen extends Screen {
             wrap(lines, detail.text(), detail.color(), textWidth);
         }
         int height = Math.max(icon.isEmpty() ? 0 : ICON_SIZE, lineHeight() * lines.size()) + 2 * CARD_PADDING;
-        rows.add(new BookRow(contentHeight, height, lines, true, accent, icon, skill));
+        rows.add(new BookRow(contentHeight, height, lines, true, accent, icon, skill, action));
         contentHeight += height + CARD_GAP;
     }
 
@@ -755,6 +890,16 @@ public class KnowledgeScreen extends Screen {
             }
             return true;
         }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && mouseX >= contentLeft && mouseX < contentRight
+                && mouseY >= contentTop && mouseY < contentBottom) {
+            double offset = mouseY - contentTop + (int) scrollOffset;
+            for (var row : rows) {
+                if (row.action() != null && offset >= row.top() && offset < row.top() + row.height()) {
+                    row.action().run();
+                    return true;
+                }
+            }
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -826,7 +971,7 @@ public class KnowledgeScreen extends Screen {
      * @param icon   行图标（无图标为空栈）
      */
     private record BookRow(int top, int height, List<BookLine> lines, boolean card, int accent, ItemStack icon,
-                           ModSkills.SkillEntry skill) {}
+                           ModSkills.SkillEntry skill, Runnable action) {}
 
     /** 配方唯一标识：途径 + 序列（用于已展示去重） */
     private record RecipeKey(String pathway, int sequence) {}
