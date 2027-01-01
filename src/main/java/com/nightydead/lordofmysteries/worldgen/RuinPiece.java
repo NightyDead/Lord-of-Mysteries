@@ -217,7 +217,7 @@ final class RuinPiece extends StructurePiece {
             placeBlock(level, Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.EAST),
                     3, 1, 6, box);
             put(3, 1, 7, ModBlocks.ALCHEMY_CAULDRON.get());
-            put(7, 1, 5, Blocks.BOOKSHELF);
+            put(7, 1, 5, Blocks.CARTOGRAPHY_TABLE);
             put(7, 2, 5, Blocks.BREWING_STAND);
             put(7, 1, 6, Blocks.SPRUCE_PLANKS);
             put(7, 2, 6, Blocks.LANTERN);

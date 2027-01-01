@@ -59,6 +59,20 @@ public class ModEnUsLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("screen.lordofmysteries.knowledge.journal.fieldwork.title", "Material surveys");
+        add("screen.lordofmysteries.knowledge.journal.fieldwork", "Hold paper in your main hand and use [%1$s] + [%2$s] on a cartography table. In the field, use the same keys with an empty map while facing air. Choose an herb, geode or blackstone lake. Surveys check generated terrain up to eight chunks in each direction, including unloaded areas. Supplies are spent only on a confirmed find.");
+        add("survey.lordofmysteries.geode", "Amethyst geode survey");
+        add("survey.lordofmysteries.geothermal", "Geothermal cave survey");
+        add("survey.lordofmysteries.herb", "%s gathering map");
+        add("survey.lordofmysteries.mark", "Red cross  %s");
+        add("survey.lordofmysteries.target", "Deposit or lake  %s");
+        add("survey.lordofmysteries.herb.note", "Live plants were sighted here. Harvesting may change the site.");
+        add("survey.lordofmysteries.geode.note", "The underground marker may require digging. Preserve budding amethyst.");
+        add("survey.lordofmysteries.geothermal.note", "The cross marks an underground approach. Follow the caves. Avoid digging straight down.");
+        add("survey.lordofmysteries.search", "Surveying nearby terrain. Keep holding the same item.");
+        add("survey.lordofmysteries.found", "Survey complete. Red cross at %s.");
+        add("survey.lordofmysteries.miss", "No site confirmed nearby. Nothing was used. Explore another area and try again.");
+        add("survey.lordofmysteries.menu", "Survey · Select a target");
         add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "The observatory holds star crystals and lava octopus blood. Apothecary cottages supply pure water, night perfume juice and poison hemlock juice. Gardens vary, so look for gold mint and dragon blood herb. Both sites have equipment to mix and bottle potions.");
         add("screen.lordofmysteries.knowledge.recipe.seer_ruins.title", "Tower and herb garden");
         add("screen.lordofmysteries.knowledge.journal.survey", "Look for survey maps in shipwreck map chests, cartographer houses, ruined portals and outposts. Each ruin also holds a map to the other. A red cross marks the site. A blank map means none was found nearby.");

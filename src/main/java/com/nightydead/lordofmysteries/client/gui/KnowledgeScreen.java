@@ -363,6 +363,8 @@ public class KnowledgeScreen extends Screen {
         note("journal.observatory", Items.AMETHYST_SHARD, GOLD);
         note("journal.cottage", Items.FLOWER_POT, GREEN);
         note("journal.survey", Items.MAP, GOLD);
+        note("journal.fieldwork", Items.PAPER, GREEN, minecraft.options.keyShift.getTranslatedKeyMessage(),
+                minecraft.options.keyUse.getTranslatedKeyMessage());
         addCliffNote();
         if (!cachedLearned.isEmpty()) note("journal.learned", ModItems.POTION_RECIPE.get(), GOLD);
         note("journal.ruins", Items.CHEST, GOLD, minecraft.options.keyUse.getTranslatedKeyMessage());

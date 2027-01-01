@@ -59,6 +59,20 @@ public class ModZhCnLangProvider extends LanguageProvider {
      */
     @Override
     protected void addTranslations() {
+        add("screen.lordofmysteries.knowledge.journal.fieldwork.title", "材料勘测");
+        add("screen.lordofmysteries.knowledge.journal.fieldwork", "主手持纸，按住[%1$s]对制图台按[%2$s]。在野外也可手持空地图，对空气使用同样的按键。选取草药、紫晶洞或黑石熔岩湖，在周围各 8 个区块内勘测已生成的地形，核实产地后才消耗一份材料。");
+        add("survey.lordofmysteries.geode", "紫晶洞勘探图");
+        add("survey.lordofmysteries.geothermal", "地热洞窟勘探图");
+        add("survey.lordofmysteries.herb", "%s采集图");
+        add("survey.lordofmysteries.mark", "红叉标记  %s");
+        add("survey.lordofmysteries.target", "矿体或湖面  %s");
+        add("survey.lordofmysteries.herb.note", "制图时此处有活株，采收后分布可能改变。");
+        add("survey.lordofmysteries.geode.note", "红叉为地下落脚点，可能需要开凿。请保留紫水晶母岩。");
+        add("survey.lordofmysteries.geothermal.note", "红叉为湖边地下通道，沿洞穴下行，切勿垂直挖掘。");
+        add("survey.lordofmysteries.search", "正在勘测附近地形，请保持手中物品不变。");
+        add("survey.lordofmysteries.found", "已绘制材料地图，红叉位于 %s。");
+        add("survey.lordofmysteries.miss", "附近未发现可确认的产地，未消耗物品。请前往其他区域再试。");
+        add("survey.lordofmysteries.menu", "勘测制图 · 选择目标");
         add("screen.lordofmysteries.knowledge.recipe.seer_ruins", "观测站藏有星水晶和拉瓦章鱼血液。药师小屋备有纯水、夜香草汁液和毒堇汁。各处药圃种植的草药不同，留意金薄荷与龙血草。两地都能调制和装瓶。");
         add("screen.lordofmysteries.knowledge.recipe.seer_ruins.title", "观测站与药圃");
         add("screen.lordofmysteries.knowledge.journal.survey", "沉船的地图箱、村庄制图师的箱子、废弃传送门和掠夺者前哨站有时藏有勘测图。两座遗迹也各留了一张。红叉标出目标，空图表示附近未找到对应遗迹。");
