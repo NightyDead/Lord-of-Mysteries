@@ -186,11 +186,7 @@ final class RuinPiece extends StructurePiece {
                         boolean post = (x == 2 || x == 8) && (z == 3 || z == 10 || z == 7);
                         for (int y = 1; y <= 4; y++) {
                             if (x == 5 && z == 3 && y <= 2) continue;
-                            if (!post && y == 2 && (x == 4 || x == 7 || z == 5 || z == 9)) {
-                                put(x, y, z, Blocks.GLASS_PANE);
-                            } else {
-                                put(x, y, z, post ? Blocks.STRIPPED_SPRUCE_LOG : y == 1 ? stone() : Blocks.OAK_PLANKS);
-                            }
+                            put(x, y, z, post ? Blocks.STRIPPED_SPRUCE_LOG : y == 1 ? stone() : Blocks.OAK_PLANKS);
                         }
                     }
                     int roofY = 8 - Math.abs(x - 5);
@@ -262,6 +258,23 @@ final class RuinPiece extends StructurePiece {
                 }
             }
             put(12, 2, 3, Blocks.LANTERN);
+            // 墙体完成后再嵌窗，门洞两边各留一根窗框。
+            for (int x : new int[]{3, 7}) {
+                window(x, 3);
+                window(x, 10);
+            }
+            for (int z : new int[]{5, 9}) {
+                window(2, z);
+                window(8, z);
+            }
+        }
+
+        private void window(int x, int z) {
+            BlockPos pos = getWorldPos(x, 2, z);
+            if (!box.isInside(pos)) return;
+            // 原版按世界方向计算连接，不能再用 placeBlock 旋转一次。
+            var pane = Block.updateFromNeighbourShapes(Blocks.GLASS_PANE.defaultBlockState(), level, pos);
+            level.setBlock(pos, pane, Block.UPDATE_CLIENTS);
         }
     }
 }
