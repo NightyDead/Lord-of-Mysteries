@@ -1,6 +1,5 @@
 package com.nightydead.lordofmysteries.entity;
 
-import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -80,8 +79,8 @@ public class IndestructibleItemEntity extends ItemEntity {
     }
 
     private void refreshLifetime() {
-        // 原版无限寿命的掉落物禁止合堆。特性改用定期续期，仍由原版核对拾取权限和物品组件。
-        if (getItem().getItem() instanceof CharacteristicItem && !isAbsoluteHovering()) {
+        // 原版无限寿命的掉落物禁止合堆。可堆叠的主材和特性定期续期，由原版核对拾取权限和物品组件。
+        if (getItem().isStackable() && !isAbsoluteHovering()) {
             if (getAge() == Short.MIN_VALUE || getAge() >= 0) setExtendedLifetime();
         } else {
             setUnlimitedLifetime();

@@ -32,13 +32,13 @@ public class MainMaterialItem extends Item {
 
     /**
      * 创建魔药主材的默认属性
-     * 不可堆叠、抗火、稀有品质
+     * 同种主材按原版规则堆叠，每组最多 64 件，保留抗火与稀有品质。
      *
      * @return 配置好的物品属性
      */
     public static Properties createDefaultProperties() {
         return new Item.Properties()
-                .stacksTo(1)
+                .stacksTo(64)
                 .fireResistant() // 🛡️ 遵从神秘学第一定律：主材同样不可被凡火销毁
                 .rarity(Rarity.RARE);
     }

@@ -7,6 +7,8 @@ import com.nightydead.lordofmysteries.data.BrewRecovery;
 import com.nightydead.lordofmysteries.data.ModAttachments;
 import com.nightydead.lordofmysteries.entity.IndestructibleItemEntity;
 import com.nightydead.lordofmysteries.item.ModItems;
+import com.nightydead.lordofmysteries.item.custom.MainMaterialItem;
+import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -52,9 +54,7 @@ public final class CharacteristicStackTests {
             }
         }
         test.assertTrue(bundle(1).getMaxStackSize() == 64, "聚合物上限错误");
-        for (Item item : List.of(ModItems.getPurePotion("fool", 9), ModItems.getUniqueness("fool"), ModItems.STAR_CRYSTAL.get())) {
-            test.assertTrue(new ItemStack(item).getMaxStackSize() == 1, "误改其他物品 " + item);
-        }
+        test.assertTrue(new ItemStack(ModItems.getUniqueness("fool")).getMaxStackSize() == 1, "唯一性不能堆叠");
         var inventory = new SurvivalPlayer(test).getInventory();
         inventory.add(new ItemStack(seer(), 63));
         inventory.add(new ItemStack(seer(), 2));
@@ -70,6 +70,36 @@ public final class CharacteristicStackTests {
         inventory.add(renamed);
         test.assertTrue(ItemStack.matches(inventory.getItem(4), bundle(5)) && inventory.getFreeSlot() == 8,
                 "不同途径、序列、聚合顺序、混合成分或名称被错误合并");
+        test.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void mainMaterials(GameTestHelper test) {
+        var player = new SurvivalPlayer(test);
+        var inventory = player.getInventory();
+        var pos = player.blockPosition().east();
+        test.getLevel().setBlockAndUpdate(pos, ModBlocks.ALCHEMY_CAULDRON.get().defaultBlockState());
+        var pot = (AlchemyCauldronBlockEntity) test.getLevel().getBlockEntity(pos);
+        for (var entry : ModItems.ITEMS.getEntries()) {
+            var item = entry.get();
+            if (item instanceof ModPotionItem) {
+                test.assertTrue(new ItemStack(item).getMaxStackSize() == 1, "成品魔药应为一格一瓶 " + item);
+            }
+            if (!(item instanceof MainMaterialItem)) continue;
+            inventory.clearContent();
+            inventory.selected = 0;
+            inventory.add(new ItemStack(item, 63));
+            inventory.add(new ItemStack(item, 2));
+            test.assertTrue(inventory.getItem(0).getCount() == 64 && inventory.getItem(1).getCount() == 1,
+                    "主材应满 64 件另起一组 " + item);
+            click(player, pos);
+            test.assertTrue(player.getMainHandItem().getCount() == 63 && pot.getItems().size() == 1
+                    && ItemStack.matches(pot.getItems().getFirst(), new ItemStack(item)), "投料应只取一份 " + item);
+            inventory.selected = 2;
+            click(player, pos);
+            test.assertTrue(pot.isEmpty() && inventory.countItem(item) == 65 && inventory.getItem(0).getCount() == 64,
+                    "取回的主材应合回原有堆叠 " + item);
+        }
         test.succeed();
     }
 
@@ -157,14 +187,18 @@ public final class CharacteristicStackTests {
         var pos = test.absolutePos(new BlockPos(1, 1, 1));
         level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
         for (int count : List.of(12, 20)) {
-            var drop = new IndestructibleItemEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, bundle(count));
-            drop.setDeltaMovement(Vec3.ZERO);
-            level.addFreshEntity(drop);
+            for (var stack : List.of(bundle(count), new ItemStack(ModItems.STAR_CRYSTAL.get(), count))) {
+                var drop = new IndestructibleItemEntity(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, stack);
+                drop.setDeltaMovement(Vec3.ZERO);
+                level.addFreshEntity(drop);
+            }
         }
         test.runAfterDelay(45, () -> {
             var drops = level.getEntitiesOfClass(IndestructibleItemEntity.class, new AABB(pos), e -> e.isAlive());
-            test.assertTrue(drops.size() == 1 && ItemStack.matches(drops.getFirst().getItem(), bundle(32))
-                    && drops.getFirst().getAge() < 0, "地面特性合堆或续期失败");
+            test.assertTrue(drops.size() == 2 && drops.stream().allMatch(drop -> drop.getAge() < 0)
+                    && drops.stream().anyMatch(drop -> ItemStack.matches(drop.getItem(), bundle(32)))
+                    && drops.stream().anyMatch(drop -> ItemStack.matches(drop.getItem(), new ItemStack(ModItems.STAR_CRYSTAL.get(), 32))),
+                    "地面特性或主材合堆、续期失败");
             test.succeed();
         });
     }
