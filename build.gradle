@@ -42,6 +42,17 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// 只在显式启动生存验收时加载测试类与空场地，发布包仍然只包含 main。
+def survivalTests = providers.gradleProperty('survivalTests').isPresent()
+if (survivalTests) {
+    sourceSets {
+        gameTest {
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+    }
+}
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -76,6 +87,7 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            if (survivalTests) gameDirectory = layout.buildDirectory.dir("survival-tests")
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -111,6 +123,7 @@ neoForge {
         // multi mod projects should define one per mod
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            if (survivalTests) sourceSet(sourceSets.gameTest)
         }
     }
 }
