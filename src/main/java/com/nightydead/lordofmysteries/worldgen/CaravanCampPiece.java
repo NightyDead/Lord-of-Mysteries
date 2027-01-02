@@ -2,8 +2,10 @@ package com.nightydead.lordofmysteries.worldgen;
 
 import com.nightydead.lordofmysteries.LordofMysteries;
 import com.nightydead.lordofmysteries.block.ModBlocks;
+import com.nightydead.lordofmysteries.data.Herb;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -13,17 +15,25 @@ import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.storage.loot.LootTable;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** 两顶帐篷背靠营地后沿，门前的两条小径绕过信号篝火。 */
 final class CaravanCampPiece extends StructurePiece {
@@ -61,8 +71,30 @@ final class CaravanCampPiece extends StructurePiece {
         site.tent(10, Blocks.CYAN_WOOL, Blocks.CYAN_CARPET);
         site.courtyard();
         site.stalls();
+        site.garden();
         CampResidents.place(level, getWorldPos(2, 1, 7), getWorldPos(10, 1, 7));
         placed = true;
+    }
+
+    /** 沿用自然生成的 <草药 ID>_placed 配置。当地品种不足时由商队带来的草药补齐。 */
+    static List<Herb> gardenHerbs(Registry<PlacedFeature> features, Set<Biome> biomes, RandomSource random) {
+        var local = new ArrayList<Herb>();
+        var other = new ArrayList<Herb>();
+        for (Herb herb : Herb.values()) {
+            var id = ResourceLocation.fromNamespaceAndPath(LordofMysteries.MODID, herb.id() + "_placed");
+            var feature = features.get(id);
+            if (feature != null && biomes.stream().anyMatch(b -> b.getGenerationSettings().hasFeature(feature))) {
+                local.add(herb);
+            } else {
+                other.add(herb);
+            }
+        }
+        var rows = new ArrayList<Herb>(2);
+        while (rows.size() < 2 && (!local.isEmpty() || !other.isEmpty())) {
+            var pool = local.isEmpty() ? other : local;
+            rows.add(pool.remove(random.nextInt(pool.size())));
+        }
+        return rows;
     }
 
     private final class Site {
@@ -143,11 +175,29 @@ final class CaravanCampPiece extends StructurePiece {
             }
             put(1, 1, 2, Blocks.HAY_BLOCK);
             put(1, 1, 3, Blocks.BARREL);
-            for (int x = 10; x <= 11; x++) {
-                put(x, 0, 2, Blocks.GRASS_BLOCK);
-                put(x, 0, 3, Blocks.GRASS_BLOCK);
-                put(x, 1, 2, ModBlocks.GOLD_MINT_HERB.get());
-                put(x, 1, 3, ModBlocks.DRAGON_BLOOD_HERB.get());
+        }
+
+        private void garden() {
+            // 营地位于区块中心，只取本区块与相邻八个区块的群系，不扫描植株。
+            var center = getWorldPos(6, 1, 6);
+            var biomes = new HashSet<Biome>();
+            for (int dx = -16; dx <= 16; dx += 16) {
+                for (int dz = -16; dz <= 16; dz += 16) {
+                    biomes.add(level.getBiome(center.offset(dx, 0, dz)).value());
+                }
+            }
+            var rows = gardenHerbs(level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE), biomes, random);
+            for (int row = 0; row < rows.size(); row++) {
+                int z = 2 + row;
+                Block plant = rows.get(row).plantBlock();
+                for (int x = 10; x <= 11; x++) {
+                    put(x, 0, z, Blocks.GRASS_BLOCK);
+                    if (plant instanceof DoublePlantBlock) {
+                        DoublePlantBlock.placeAt(level, plant.defaultBlockState(), getWorldPos(x, 1, z), Block.UPDATE_CLIENTS);
+                    } else {
+                        put(x, 1, z, plant);
+                    }
+                }
             }
         }
 

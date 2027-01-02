@@ -1,14 +1,17 @@
 package com.nightydead.lordofmysteries.block;
 
+import com.nightydead.lordofmysteries.worldgen.CampResidents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -50,6 +53,8 @@ public class HerbBlock extends FlowerBlock implements BonemealableBlock {
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (entity instanceof LivingEntity livingEntity && entity.getType() != EntityType.BEE) {
+            // 药圃可能种有毒堇和曼陀罗。只豁免营地人员接触草药造成的中毒。
+            if (effect == MobEffects.POISON && entity instanceof Villager villager && CampResidents.isResident(villager)) return;
             livingEntity.addEffect(new MobEffectInstance(this.effect, this.effectDuration));
         }
     }

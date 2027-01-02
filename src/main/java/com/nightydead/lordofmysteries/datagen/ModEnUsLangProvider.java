@@ -79,7 +79,7 @@ public class ModEnUsLangProvider extends LanguageProvider {
         add("camp.lordofmysteries.merchant", "Caravan merchant");
         add("camp.lordofmysteries.herbalist", "Caravan herbalist");
         add("screen.lordofmysteries.knowledge.journal.camp.title", "Caravan camps");
-        add("screen.lordofmysteries.knowledge.journal.camp", "Look for smoke rising between two tents. Hold paper and use [%1$s] + [%2$s] on a merchant or herbalist for supplies, processing and orders. A cartography table and public cauldron are available in camp.");
+        add("screen.lordofmysteries.knowledge.journal.camp", "Look for smoke between two tents. Gardens favor local herbs. Camps have a cartography table and a public cauldron. Hold paper and use [%1$s] + [%2$s] on a merchant or herbalist for supplies, processing and orders.");
         add("screen.lordofmysteries.knowledge.journal.fieldwork.title", "Material surveys");
         add("screen.lordofmysteries.knowledge.journal.fieldwork", "Hold paper in your main hand and use [%1$s] + [%2$s] on a cartography table. In the field, use the same keys with an empty map while facing air. Choose an herb, geode or blackstone lake. Surveys check generated terrain up to eight chunks in each direction, including unloaded areas. Supplies are spent only on a confirmed find.");
         add("survey.lordofmysteries.geode", "Amethyst geode survey");
