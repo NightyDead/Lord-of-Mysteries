@@ -1,6 +1,5 @@
 package com.nightydead.lordofmysteries;
 
-import com.mojang.authlib.GameProfile;
 import com.nightydead.lordofmysteries.block.AlchemyCauldronBlockEntity;
 import com.nightydead.lordofmysteries.block.ModBlocks;
 import com.nightydead.lordofmysteries.data.ModAttachments;
@@ -20,19 +19,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
@@ -74,22 +70,10 @@ public final class SurvivalStartTests {
         new Expedition(test, "demoness").drinkFromRuin(HUT);
     }
 
-    private static final class Explorer extends FakePlayer {
-        Explorer(ServerLevel level) {
-            super(level, new GameProfile(UUID.randomUUID(), "Explorer"));
-            gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
-        }
-
-        void drink() {
-            getMainHandItem().use(level(), this, MAIN_HAND);
-            completeUsingItem();
-        }
-    }
-
     private static final class Expedition {
         final GameTestHelper test;
         final ServerLevel level;
-        final Explorer player;
+        final SurvivalPlayer player;
         final PlayerData data;
         final String pathway;
         final BlockPos pot;
@@ -101,8 +85,7 @@ public final class SurvivalStartTests {
             this.test = test;
             this.pathway = pathway;
             level = test.getLevel();
-            player = new Explorer(level);
-            player.setPos(test.absolutePos(new BlockPos(1, 1, 1)).getBottomCenter());
+            player = new SurvivalPlayer(test);
             data = player.getData(ModAttachments.PLAYER_DATA);
             test.assertTrue(!player.isCreative() && !player.isSpectator() && data.getCurrentSequence() == 10
                     && data.getAbsorbedCharacteristics().isEmpty() && player.getInventory().isEmpty(), "非空白凡人角色");
@@ -258,7 +241,7 @@ public final class SurvivalStartTests {
         void drink(ItemStack potion) {
             test.assertTrue(potion.is(ModItems.getPurePotion(pathway, 9)), "装瓶结果错误");
             player.setItemInHand(MAIN_HAND, potion);
-            player.drink();
+            player.consumeHeld();
             test.assertTrue(player.getMainHandItem().is(Items.GLASS_BOTTLE), "饮用后未返还空瓶");
             test.assertTrue(pathway.equals(data.getCurrentPathway()) && data.getCurrentSequence() == 9
                     && data.getAbsorbedCharacteristics().size() == 1 && data.getAbilities().owns(pathway, 9), "晋升或能力异常");

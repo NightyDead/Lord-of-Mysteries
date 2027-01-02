@@ -86,22 +86,14 @@ public class RitualAltarBlockEntity extends BlockEntity {
         return ItemStack.EMPTY;
     }
 
-    /** 更新指定索引的物品并同步 */
-    public void setItem(int index, ItemStack stack) {
-        if (index >= 0 && index < items.size()) {
-            items.set(index, stack);
-            setChanged();
-            syncToClient();
-        }
-    }
-
-    /** 移除指定索引的物品并同步 */
-    public void removeItemAt(int index) {
-        if (index >= 0 && index < items.size()) {
-            items.remove(index);
-            setChanged();
-            syncToClient();
-        }
+    /** 只从整组中取一件分离。将尚未分完的一件留在最前，下次继续处理它。 */
+    void finishSeparation(int index, ItemStack remainder) {
+        ItemStack group = items.get(index);
+        group.shrink(1);
+        if (group.isEmpty()) items.remove(index);
+        if (!remainder.isEmpty()) items.add(index, remainder);
+        setChanged();
+        syncToClient();
     }
 
     // ==================== NBT 序列化 ====================

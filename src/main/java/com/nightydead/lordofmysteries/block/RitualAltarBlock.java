@@ -102,7 +102,7 @@ public class RitualAltarBlock extends Block implements EntityBlock {
         }
 
         // 其他物品 → 放置到祭坛上
-        altar.addItem(stack.copy());
+        altar.addItem(stack);
         if (!player.isCreative()) {
             stack.setCount(0);
         }
@@ -198,11 +198,7 @@ public class RitualAltarBlock extends Block implements EntityBlock {
 
         cost.apply(data);
         dustStack.consume(1, player);
-        if (items.isEmpty()) {
-            altar.removeItemAt(aggIndex);
-        } else {
-            altar.setItem(aggIndex, BrewRecovery.pack(items));
-        }
+        altar.finishSeparation(aggIndex, BrewRecovery.pack(items));
 
         LightningBolt lightning = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
         lightning.moveTo(Vec3.atBottomCenterOf(pos.above()));

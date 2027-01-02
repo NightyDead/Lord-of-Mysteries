@@ -36,13 +36,13 @@ public class CharacteristicItem extends Item {
 
     /**
      * 创建非凡特性的默认属性
-     * 不可堆叠、抗火、罕见品质、可食用并附带负面效果
+     * 纯净特性和聚合物均按原版规则比较物品及全部组件，每组最多 64 份。
      *
      * @return 配置好的物品属性
      */
     public static Properties createDefaultProperties() {
         return new Item.Properties()
-                .stacksTo(1)
+                .stacksTo(64)
                 .fireResistant()
                 .rarity(Rarity.UNCOMMON)
                 .food(new FoodProperties.Builder()

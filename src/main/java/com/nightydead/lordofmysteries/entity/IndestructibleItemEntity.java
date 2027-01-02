@@ -1,16 +1,18 @@
 package com.nightydead.lordofmysteries.entity;
 
+import com.nightydead.lordofmysteries.item.custom.CharacteristicItem;
 import com.nightydead.lordofmysteries.item.custom.ModPotionItem;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
@@ -29,10 +31,9 @@ public class IndestructibleItemEntity extends ItemEntity {
 
     /** 是否正在进行维度转移的标志位，防止重复触发 */
     private boolean isTransferringDimension = false;
-    /** 运行时悬浮状态标志 */
-    private boolean isHoveringRuntime = false;
-    /** 悬浮状态是否已从 NBT 初始化 */
-    private boolean isHoveringInitialized = false;
+    /** 悬浮属于掉落实体，写进物品组件会让打捞后的特性无法与同类合堆。 */
+    private static final EntityDataAccessor<Boolean> HOVERING =
+            SynchedEntityData.defineId(IndestructibleItemEntity.class, EntityDataSerializers.BOOLEAN);
 
     /**
      * 构造不可破坏物品实体（通过 EntityType 创建）
@@ -75,52 +76,44 @@ public class IndestructibleItemEntity extends ItemEntity {
     public void setItem(ItemStack stack) {
         super.setItem(stack);
         this.setInvulnerable(!(stack.getItem() instanceof ModPotionItem));
+        refreshLifetime();
     }
 
-    /**
-     * 获取实体的绝对悬浮状态
-     * 首次调用时从物品 NBT 中读取悬浮标志并缓存
-     *
-     * @return 是否处于悬浮状态
-     */
+    private void refreshLifetime() {
+        // 原版无限寿命的掉落物禁止合堆。特性改用定期续期，仍由原版核对拾取权限和物品组件。
+        if (getItem().getItem() instanceof CharacteristicItem && !isAbsoluteHovering()) {
+            if (getAge() == Short.MIN_VALUE || getAge() >= 0) setExtendedLifetime();
+        } else {
+            setUnlimitedLifetime();
+        }
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(HOVERING, false);
+    }
+
     public boolean isAbsoluteHovering() {
-        if (this.isHoveringInitialized) return this.isHoveringRuntime;
-
-        ItemStack stack = this.getItem();
-        if (stack.isEmpty()) return false;
-
-        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        if (customData != null) {
-            this.isHoveringRuntime = customData.copyTag().getBoolean("IsAbsoluteHovering");
-            this.isHoveringInitialized = true;
-            return this.isHoveringRuntime;
-        }
-        return false;
+        return getEntityData().get(HOVERING);
     }
 
-    /**
-     * 设置实体的悬浮状态
-     * 同时更新运行时标志、重力状态和物品 NBT 数据
-     *
-     * @param hovering 是否启用悬浮
-     */
     public void setAbsoluteHovering(boolean hovering) {
-        this.isHoveringRuntime = hovering;
-        this.isHoveringInitialized = true;
-        this.setNoGravity(hovering);
+        getEntityData().set(HOVERING, hovering);
+        setNoGravity(hovering);
+        refreshLifetime();
+    }
 
-        ItemStack stack = this.getItem();
-        if (!stack.isEmpty()) {
-            CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-            if (customData.copyTag().getBoolean("IsAbsoluteHovering") != hovering) {
-                stack.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, cd ->
-                        cd.update(tag -> {
-                            if (hovering) tag.putBoolean("IsAbsoluteHovering", true);
-                            else tag.remove("IsAbsoluteHovering");
-                        })
-                );
-            }
-        }
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (isAbsoluteHovering()) tag.putBoolean("IsAbsoluteHovering", true);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setAbsoluteHovering(tag.getBoolean("IsAbsoluteHovering"));
     }
 
     /**
@@ -203,7 +196,7 @@ public class IndestructibleItemEntity extends ItemEntity {
         }
 
         if (!this.level().isClientSide() && this.tickCount % 20 == 0) {
-            this.setUnlimitedLifetime();
+            refreshLifetime();
         }
     }
 
